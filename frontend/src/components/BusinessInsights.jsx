@@ -3,7 +3,7 @@ import { createChallenge, enableCohort, getBusinessAnalytics, getBusinessChallen
 
 export default function BusinessInsights() {
   const [challenges, setChallenges] = useState([]);
-  const [form, setForm] = useState({ title: '', target: '', startDate: '', endDate: '' });
+  const [form, setForm] = useState({ title: '', metric: 'steps', target: '', startDate: '', endDate: '' });
   const [cohort, setCohort] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [leaderboard, setLeaderboard] = useState(null);
@@ -23,7 +23,7 @@ export default function BusinessInsights() {
     try {
       await createChallenge({ ...form, target: Number(form.target) });
       setChallenges((await getBusinessChallenges()).challenges);
-      setForm({ title: '', target: '', startDate: '', endDate: '' });
+      setForm({ title: '', metric: 'steps', target: '', startDate: '', endDate: '' });
     } catch (err) { setError(err.message); }
   };
   const enable = async () => {
@@ -75,7 +75,13 @@ export default function BusinessInsights() {
         {error && <div className="alert-error" role="alert">{error}</div>}
         <form onSubmit={submit}>
           <div className="form-group"><label htmlFor="challenge-title">Challenge title</label><input id="challenge-title" required maxLength={150} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-          <div className="form-group"><label htmlFor="challenge-target">Step target</label><input id="challenge-target" type="number" min="1" max="2000000000" required value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} /></div>
+          <div className="form-group"><label htmlFor="challenge-metric">Challenge metric</label><select id="challenge-metric" value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })}>
+            <option value="steps">Daily Steps</option>
+            <option value="active_minutes">Active Minutes</option>
+            <option value="workouts">Workout Sessions</option>
+            <option value="sleep_consistency">Sleep Consistency (7h+ nights)</option>
+          </select></div>
+          <div className="form-group"><label htmlFor="challenge-target">Target</label><input id="challenge-target" type="number" min="1" max="2000000000" required value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} /></div>
           <div className="form-group"><label htmlFor="challenge-start">Start date</label><input id="challenge-start" type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></div>
           <div className="form-group"><label htmlFor="challenge-end">End date</label><input id="challenge-end" type="date" required value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} /></div>
           <button type="submit" className="submit-btn">Create challenge</button>

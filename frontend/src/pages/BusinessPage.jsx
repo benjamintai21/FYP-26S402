@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { deleteBusinessItem, getBusinessItems, saveBusinessItem, getBusinessEventRegistrations } from '../api';
+import { deleteBusinessItem, getBusinessItems, saveBusinessItem, getBusinessEventRegistrations, getBusinessProducts, createBusinessProduct, deleteBusinessProduct } from '../api';
 import BusinessInsights from '../components/BusinessInsights';
 
 const INITIAL = {
   services: { title: '', category: 'personal_training', description: '', price: '', schedule: '' },
   events: { title: '', description: '', dateTime: '', venue: '', capacity: 30 },
   posts: { title: '', type: 'announcement', body: '', expiresAt: '' },
+  products: { title: '', type: 'partner_perk', description: '', price: '0', redeemCode: '', validUntil: '2026-12-31', locations: '' },
 };
 
 export default function BusinessPage() {
@@ -15,13 +16,15 @@ export default function BusinessPage() {
   const [form, setForm] = useState(INITIAL.services);
   const [editing, setEditing] = useState(null);
   const [items, setItems] = useState([]);
+  const [viewingItem, setViewingItem] = useState(null);
   const [attendeesData, setAttendeesData] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
     let active = true;
-    getBusinessItems(resource).then((data) => { if (active) setItems(data.items); })
+    const loader = resource === 'products' ? getBusinessProducts() : getBusinessItems(resource);
+    loader.then((data) => { if (active) setItems(data.items || []); })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [resource]);
@@ -41,10 +44,15 @@ export default function BusinessPage() {
     setMessage('');
     try {
       const body = { ...form };
-      if (resource === 'services') body.price = Number(body.price);
+      if (resource === 'services' || resource === 'products') body.price = Number(body.price || 0);
       if (resource === 'events') body.capacity = Number(body.capacity);
-      await saveBusinessItem(resource, body, editing);
-      setItems((await getBusinessItems(resource)).items);
+      if (resource === 'products') {
+        await createBusinessProduct(body);
+        setItems((await getBusinessProducts()).items || []);
+      } else {
+        await saveBusinessItem(resource, body, editing);
+        setItems((await getBusinessItems(resource)).items);
+      }
       setForm(INITIAL[resource]);
       setEditing(null);
       setMessage('Saved successfully.');
@@ -54,9 +62,15 @@ export default function BusinessPage() {
     if (!window.confirm(resource === 'events' ? 'Cancel this event?' : 'Remove this item?')) return;
     setError('');
     try {
-      const result = await deleteBusinessItem(resource, item.id);
-      setItems((await getBusinessItems(resource)).items);
-      setMessage(result.message);
+      if (resource === 'products') {
+        const result = await deleteBusinessProduct(item.id);
+        setItems((await getBusinessProducts()).items || []);
+        setMessage(result.message);
+      } else {
+        const result = await deleteBusinessItem(resource, item.id);
+        setItems((await getBusinessItems(resource)).items);
+        setMessage(result.message);
+      }
     } catch (err) { setError(err.message); }
   };
   const viewAttendees = async (eventItem) => {
@@ -70,7 +84,7 @@ export default function BusinessPage() {
     <main className="dashboard-container">
       <header className="page-header"><h1>Business portal</h1><p>Welcome, {user.name}. Manage your published offerings.</p></header>
       <div className="form-group"><label htmlFor="business-resource">Manage</label><select id="business-resource" value={resource} onChange={(e) => selectResource(e.target.value)}>
-        <option value="services">Services</option><option value="events">Events</option><option value="posts">Posts</option>
+        <option value="services">Services</option><option value="events">Events</option><option value="posts">Posts</option><option value="products">Store Perks & Programs</option>
       </select></div>
       {error && <div className="alert-error" role="alert">{error}</div>}
       {message && <p role="status">{message}</p>}
@@ -93,6 +107,12 @@ export default function BusinessPage() {
               <div className="form-group"><label htmlFor="post-type">Post type</label><select id="post-type" name="type" value={form.type} onChange={change}><option value="announcement">Announcement</option><option value="tip">Tip</option><option value="promotion">Promotion</option></select></div>
               <div className="form-group"><label htmlFor="post-expiry">Expiry (optional, local)</label><input id="post-expiry" name="expiresAt" type="datetime-local" value={form.expiresAt || ''} onChange={change} /></div>
             </>}
+            {resource === 'products' && <>
+              <div className="form-group"><label htmlFor="prod-type">Store Offering Type</label><select id="prod-type" name="type" value={form.type} onChange={change}><option value="partner_perk">Sponsored Perk / Voucher</option><option value="partner_program">Partner Training Program</option></select></div>
+              <div className="form-group"><label htmlFor="prod-price">Price (SGD, 0 for free perk)</label><input id="prod-price" type="number" min="0" max="9999" step="0.01" name="price" value={form.price} onChange={change} required /></div>
+              <div className="form-group"><label htmlFor="prod-code">Voucher / Redeem Code (optional)</label><input id="prod-code" name="redeemCode" maxLength={40} value={form.redeemCode || ''} onChange={change} placeholder="e.g. H360-APEX20" /></div>
+              <div className="form-group"><label htmlFor="prod-loc">Outlets / Locations</label><input id="prod-loc" name="locations" maxLength={200} value={form.locations || ''} onChange={change} placeholder="e.g. Marina Bay, Orchard" /></div>
+            </>}
             <div className="form-group"><label htmlFor="business-description">{resource === 'posts' ? 'Post' : 'Description'}</label><textarea id="business-description" name={resource === 'posts' ? 'body' : 'description'} value={resource === 'posts' ? form.body : form.description} onChange={change} maxLength={5000} required /></div>
             <button type="submit" className="submit-btn">{editing ? 'Save changes' : 'Publish'}</button>
             {editing && <button type="button" className="btn-outline" onClick={() => { setEditing(null); setForm(INITIAL[resource]); }}>Cancel editing</button>}
@@ -104,12 +124,13 @@ export default function BusinessPage() {
           {items.map((item) => <div key={item.id} className="form-group">
             <strong>{item.title}</strong>
             <span>{resource === 'events' ? `${item.dateTime} · ${item.venue} · ${item.status}` : resource === 'services' ? `${item.schedule} · ${item.price}` : item.type}</span>
-            <div>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
+              <button type="button" className="btn-outline" onClick={() => setViewingItem(item)}>View Details</button>
               {resource === 'events' && (
-                <button type="button" className="btn-outline" style={{ marginRight: '0.5rem' }} onClick={() => viewAttendees(item)}>Attendees</button>
+                <button type="button" className="btn-outline" onClick={() => viewAttendees(item)}>Attendees</button>
               )}
               {(resource !== 'events' || item.status === 'scheduled') && <>
-                <button type="button" className="btn-outline" onClick={() => { setForm(item); setEditing(item.id); }}>Edit</button>{' '}
+                {resource !== 'products' && <button type="button" className="btn-outline" onClick={() => { setForm(item); setEditing(item.id); }}>Edit</button>}
                 <button type="button" className="btn-outline" onClick={() => remove(item)}>{resource === 'events' ? 'Cancel event' : 'Remove'}</button>
               </>}
             </div>
@@ -117,6 +138,44 @@ export default function BusinessPage() {
         </section>
       </div>
       <BusinessInsights />
+
+      {viewingItem && (
+        <div className="modal-overlay" onClick={() => setViewingItem(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2>{viewingItem.title}</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', margin: '1rem 0' }}>
+              {resource === 'services' && (
+                <>
+                  <p><strong>Category:</strong> {viewingItem.category?.replace(/_/g, ' ')}</p>
+                  <p><strong>Price:</strong> SGD ${Number(viewingItem.price || 0).toFixed(2)}</p>
+                  <p><strong>Schedule:</strong> {viewingItem.schedule}</p>
+                  <p><strong>Description:</strong></p>
+                  <p className="sub-text" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{viewingItem.description}</p>
+                </>
+              )}
+              {resource === 'events' && (
+                <>
+                  <p><strong>Status:</strong> {viewingItem.status}</p>
+                  <p><strong>Date & Time:</strong> {viewingItem.dateTime}</p>
+                  <p><strong>Venue:</strong> {viewingItem.venue}</p>
+                  <p><strong>Capacity:</strong> {viewingItem.capacity}</p>
+                  <p><strong>Description:</strong></p>
+                  <p className="sub-text" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{viewingItem.description}</p>
+                </>
+              )}
+              {resource === 'posts' && (
+                <>
+                  <p><strong>Type:</strong> {viewingItem.type}</p>
+                  {viewingItem.expiresAt && <p><strong>Expires At:</strong> {viewingItem.expiresAt}</p>}
+                  <p><strong>Content:</strong></p>
+                  <p className="sub-text" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{viewingItem.body}</p>
+                </>
+              )}
+            </div>
+            <button type="button" className="submit-btn" onClick={() => setViewingItem(null)}>Close</button>
+          </div>
+        </div>
+      )}
 
       {attendeesData && (
         <div className="modal-overlay" onClick={() => setAttendeesData(null)}>

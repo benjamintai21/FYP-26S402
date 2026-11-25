@@ -2,7 +2,7 @@ import { useWorkout } from '../context/WorkoutContext';
 import Icon from './Icon';
 
 export default function RecommendationCard({ recommendation, explanation, recommendationId, planLevel = 0, shapFactors = [] }) {
-  const { startWorkout } = useWorkout();
+  const { openTrackerPreview } = useWorkout();
 
   const handleStartRecommendedSession = () => {
     const recText = recommendation || '';
@@ -28,7 +28,7 @@ export default function RecommendationCard({ recommendation, explanation, recomm
       targetRpeCap = 10;
     }
 
-    startWorkout(modality, intensity, {
+    openTrackerPreview(modality, intensity, {
       title: recommendation,
       targetDuration: duration,
       targetRpeCap,

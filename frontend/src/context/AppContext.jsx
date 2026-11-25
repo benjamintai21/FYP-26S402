@@ -8,6 +8,7 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
   const [history, setHistory] = useState([]);
   const [latest, setLatest] = useState(null);
+  const [rewardToast, setRewardToast] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -160,6 +161,15 @@ export function AppProvider({ children }) {
       const result = await logMetrics(metrics);
       const trends = await getTrends();
       setHistory(trends.logs || []);
+      if (result.pointsBalance != null) {
+        setUser((prev) => (prev ? { ...prev, points_balance: result.pointsBalance } : prev));
+      }
+      if ((result.pointsEarned && result.pointsEarned > 0) || (result.completedGoals && result.completedGoals.length > 0)) {
+        setRewardToast({
+          pointsEarned: result.pointsEarned || 0,
+          completedGoals: result.completedGoals || [],
+        });
+      }
       const nextLatest = { ...result, metrics };
       setLatest(nextLatest);
       return nextLatest;
@@ -175,6 +185,8 @@ export function AppProvider({ children }) {
     user,
     history,
     latest,
+    rewardToast,
+    clearRewardToast: () => setRewardToast(null),
     loading,
     error,
     register,

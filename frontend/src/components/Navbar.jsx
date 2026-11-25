@@ -8,7 +8,7 @@ const MEMBER_MOBILE_TABS = [
   { to: '/dashboard', label: 'Today', icon: 'home' },
   { to: '/marketplace', label: 'Explore', icon: 'compass' },
   { to: '/log', label: 'Record', icon: 'activity', center: true },
-  { to: '/store', label: 'Store', icon: 'shopping-bag' },
+  { to: '/rewards', label: 'Rewards', icon: 'trophy' },
   { to: '/profile', label: 'You', icon: 'user' },
 ];
 
@@ -74,7 +74,7 @@ export default function Navbar() {
               <>
                 <li><NavLink to="/dashboard" className={linkClass}>Today</NavLink></li>
                 <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
-                <li><NavLink to="/store" className={linkClass}>Store</NavLink></li>
+                <li><NavLink to="/rewards" className={linkClass}>Rewards</NavLink></li>
                 {user.role === 'admin' && <li><NavLink to="/admin" className={linkClass}>Admin</NavLink></li>}
               </>
             ) : (
@@ -87,7 +87,7 @@ export default function Navbar() {
             <>
               <li><NavLink to="/" end className={linkClass}>Home</NavLink></li>
               <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
-              <li><NavLink to="/store" className={linkClass}>Store</NavLink></li>
+              <li><NavLink to="/rewards" className={linkClass}>Rewards</NavLink></li>
               <li><NavLink to="/about" className={linkClass}>About</NavLink></li>
             </>
           )}
@@ -194,33 +194,17 @@ export default function Navbar() {
                     </div>
 
                     <Link to="/profile" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
-                      <Icon name="user" size={16} /> <span>Profile & Baselines</span>
+                      <Icon name="user" size={16} /> <span>{member ? 'Account, Goals & Plus' : 'Profile'}</span>
                     </Link>
 
                     {member && (
-                      <Link to="/profile?tab=goals" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
-                        <Icon name="target" size={16} /> <span>Goals & Preferences</span>
-                      </Link>
-                    )}
-
-                    {member && (
-                      <Link to="/profile?tab=membership" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
-                        <Icon name="shield" size={16} /> <span>Membership & Plus</span>
-                      </Link>
-                    )}
-
-                    {user.role === 'premium' && (
                       <Link to="/premium" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
-                        <Icon name="sparkles" size={16} /> <span>Plus Generators</span>
+                        <Icon name="sparkles" size={16} /> <span>Plus Studio</span>
                       </Link>
                     )}
 
-                    <Link to="/about" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
-                      <Icon name="book" size={16} /> <span>About & Ethics</span>
-                    </Link>
-
-                    <Link to="/privacy" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
-                      <Icon name="shield" size={16} /> <span>Privacy Policy (PDPA)</span>
+                    <Link to="/more" className="more-row" style={{ padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.88rem' }}>
+                      <Icon name="compass" size={16} /> <span>All Tools & Info</span>
                     </Link>
 
                     <div style={{ borderTop: '1px solid #f1f5f9', marginTop: '0.35rem', paddingTop: '0.35rem' }}>
@@ -281,9 +265,9 @@ export default function Navbar() {
                 <span className="mobile-tab-icon"><Icon name="compass" size={21} /></span>
                 <span>Explore</span>
               </NavLink>
-              <NavLink to="/store" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-                <span className="mobile-tab-icon"><Icon name="shopping-bag" size={21} /></span>
-                <span>Store</span>
+              <NavLink to="/rewards" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
+                <span className="mobile-tab-icon"><Icon name="trophy" size={21} /></span>
+                <span>Rewards</span>
               </NavLink>
               <NavLink to="/login" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
                 <span className="mobile-tab-icon"><Icon name="user" size={21} /></span>

@@ -4,7 +4,8 @@ const getApiBase = () => {
   // or explicitly loaded from 10.0.2.2. Do NOT route to 10.0.2.2 in desktop browser responsive/emulation mode.
   const isCapacitor = window.location.protocol === 'capacitor:' || Boolean(window.Capacitor?.isNativePlatform?.());
   if (isCapacitor && /Android/i.test(navigator.userAgent)) {
-    return 'http://10.0.2.2:5000/api';
+    // Physical device over Wi-Fi (PC IP: 192.168.10.128). If using Emulator, change to http://10.0.2.2:5000/api
+    return 'http://192.168.10.128:5000/api';
   }
   if (window.location.hostname === '10.0.2.2') {
     return 'http://10.0.2.2:5000/api';
@@ -165,7 +166,9 @@ export const deletePremiumPlan = (planId) => apiCall(`/premium/plans/${planId}`,
 export const getPremiumArticles = () => apiCall('/articles', { method: 'GET' });
 export const getGoalInsights = () => apiCall('/premium/goal-insights', { method: 'GET' });
 export const getProducts = () => apiCall('/products', { method: 'GET' });
-export const purchaseProduct = (productId) => apiCall(`/products/${productId}/purchase`, { method: 'POST' });
+export const purchaseProduct = (productId, options = {}) => apiCall(`/products/${productId}/purchase`, { method: 'POST', body: JSON.stringify(options) });
+export const redeemProductWithPoints = (productId) => apiCall(`/products/${productId}/redeem`, { method: 'POST' });
+export const getPoints = () => apiCall('/points', { method: 'GET' });
 export const getPurchases = () => apiCall('/purchases', { method: 'GET' });
 export const getChallenges = () => apiCall('/challenges', { method: 'GET' });
 export const getBusinessChallenges = () => apiCall('/business/challenges', { method: 'GET' });
@@ -185,16 +188,27 @@ export const getActivities = () => apiCall('/activities', { method: 'GET' });
 export const saveActivity = (activity) => apiCall('/activities', { method: 'POST', body: JSON.stringify(activity) });
 export const deleteActivity = (id) => apiCall(`/activities/${id}`, { method: 'DELETE' });
 export const getBusinessEventRegistrations = (eventId) => apiCall(`/business/events/${eventId}/registrations`, { method: 'GET' });
+export const getBusinessProducts = () => apiCall('/business/products', { method: 'GET' });
+export const createBusinessProduct = (data) => apiCall('/business/products', { method: 'POST', body: JSON.stringify(data) });
+export const deleteBusinessProduct = (id) => apiCall(`/business/products/${id}`, { method: 'DELETE' });
 
-export const getAdminUsers = (page = 1, perPage = 20, role) => {
+export const getAdminUsers = (page = 1, perPage = 20, role, q = '') => {
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
   if (role) params.set('role', role);
+  if (q && q.trim()) params.set('q', q.trim());
   return apiCall(`/admin/users?${params.toString()}`, { method: 'GET' });
 };
 export const getAdminUserDetail = (userId) => apiCall(`/admin/users/${userId}`, { method: 'GET' });
-export const patchAdminUserStatus = (userId, isActive) => apiCall(`/admin/users/${userId}/status`, { method: 'PATCH', body: JSON.stringify({ is_active: isActive }) });
+export const patchAdminUserStatus = (userId, statusOrActive) => {
+  const body = typeof statusOrActive === 'string'
+    ? { status: statusOrActive }
+    : { is_active: statusOrActive };
+  return apiCall(`/admin/users/${userId}/status`, { method: 'PATCH', body: JSON.stringify(body) });
+};
 export const getAdminFeedback = (page = 1, perPage = 50) => apiCall(`/admin/feedback?page=${page}&per_page=${perPage}`, { method: 'GET' });
 export const patchAdminFeedbackVisibility = (feedbackId, isPublic) => apiCall(`/admin/feedback/${feedbackId}/visibility`, { method: 'PATCH', body: JSON.stringify({ isPublic }) });
+export const getAdminArticles = () => apiCall('/admin/articles', { method: 'GET' });
+export const submitArticle = (data) => apiCall('/articles/submit', { method: 'POST', body: JSON.stringify(data) });
 export const patchAdminArticleStatus = (articleId, status) => apiCall(`/admin/articles/${articleId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
 export const putAdminPlans = (data) => apiCall('/admin/plans', { method: 'PUT', body: JSON.stringify(data) });
 export const getAdminFairnessAudit = (dimension = 'age_bracket') => apiCall(`/admin/fairness-audit?dimension=${dimension}`, { method: 'GET' });

@@ -42,7 +42,7 @@
 
 ## 4. Repository Layout & Key Paths
 ```text
-Healthy365/
+Healthy360/
 ├── backend/
 │   ├── app.py                      # Flask REST API endpoints, RBAC, XAI & business/admin routes
 │   ├── database.py                 # SQLAlchemy engine & working-dir-independent .env loader

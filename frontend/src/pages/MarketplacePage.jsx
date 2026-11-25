@@ -13,8 +13,13 @@ export default function MarketplacePage() {
   const [data, setData] = useState({ services: [], events: [], posts: [] });
   const [notifications, setNotifications] = useState([]);
   const [activeCategory, setActiveCategory] = useState('all'); // 'all' | 'events' | 'services' | 'bookings' | 'posts' | 'challenges'
+  const [serviceFilter, setServiceFilter] = useState('all');
+  const [openSpotsOnly, setOpenSpotsOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [bookingModal, setBookingModal] = useState(null); // { resource, item, mode: 'reserve' | 'ticket' | 'cancel' }
+  const [bookingPrefs, setBookingPrefs] = useState({ slot: 'Morning (7am – 11am)', level: 'All Levels', note: '' });
+  const [bookingRef, setBookingRef] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -41,6 +46,41 @@ export default function MarketplacePage() {
     return () => { active = false; };
   }, [member]);
 
+  const openBookingModal = (resource, item, mode = 'reserve') => {
+    setError('');
+    setBookingPrefs({ slot: 'Morning (7am – 11am)', level: 'All Levels', note: '' });
+    setBookingRef('');
+    setBookingModal({ resource, item, mode });
+  };
+
+  const downloadCalendarInvite = (item) => {
+    const start = item.dateTime ? new Date(item.dateTime) : new Date();
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Healthy360//Marketplace//EN',
+      'BEGIN:VEVENT',
+      `SUMMARY:${item.title}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `LOCATION:${item.venue || item.schedule || 'Healthy360 Partner Studio'}`,
+      `DESCRIPTION:${(item.description || '').replace(/\n/g, ' ')}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(item.title || 'session').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const handleReserve = async (resource, id, title) => {
     setError('');
     setMessage('');
@@ -48,6 +88,8 @@ export default function MarketplacePage() {
     try {
       const res = await reserveOffering(resource, id);
       setMessage(res.message || `Successfully reserved spot for "${title}"!`);
+      const refCode = `H360-${resource === 'events' ? 'EVT' : 'SVC'}-${String(id).padStart(3, '0')}`;
+      setBookingRef(refCode);
 
       // Optimistic UI update
       setData((prev) => {
@@ -68,6 +110,8 @@ export default function MarketplacePage() {
         });
         return next;
       });
+
+      setBookingModal((prev) => (prev && prev.item.id === id ? { ...prev, mode: 'ticket' } : prev));
 
       // Background fresh fetch to guarantee state sync
       loadData(true);
@@ -106,6 +150,7 @@ export default function MarketplacePage() {
         return next;
       });
 
+      setBookingModal(null);
       loadData(true);
     } catch (err) {
       setError(err.message || 'Could not cancel reservation.');
@@ -142,8 +187,12 @@ export default function MarketplacePage() {
     );
   };
 
-  const filteredEvents = data.events.filter(matchesSearch);
-  const filteredServices = data.services.filter(matchesSearch);
+  const filteredEvents = data.events
+    .filter((item) => !openSpotsOnly || !item.is_full)
+    .filter(matchesSearch);
+  const filteredServices = data.services
+    .filter((item) => serviceFilter === 'all' || item.category === serviceFilter)
+    .filter(matchesSearch);
   const filteredPosts = data.posts.filter(matchesSearch);
 
   // My Bookings (events + services where is_reserved is true)
@@ -311,10 +360,10 @@ export default function MarketplacePage() {
                       type="button"
                       className="btn-outline btn-sm"
                       style={{ color: '#dc2626', borderColor: '#fca5a5' }}
-                      onClick={() => handleCancel('events', evt.id, evt.title)}
+                      onClick={() => openBookingModal('events', evt, 'cancel')}
                       disabled={busyId === `events-${evt.id}`}
                     >
-                      {busyId === `events-${evt.id}` ? 'Cancelling...' : 'Cancel Booking'}
+                      {busyId === `events-${evt.id}` ? 'Cancelling...' : 'Manage / Cancel'}
                     </button>
                   </div>
                 </div>
@@ -343,10 +392,10 @@ export default function MarketplacePage() {
                       type="button"
                       className="btn-outline btn-sm"
                       style={{ color: '#dc2626', borderColor: '#fca5a5' }}
-                      onClick={() => handleCancel('services', svc.id, svc.title)}
+                      onClick={() => openBookingModal('services', svc, 'cancel')}
                       disabled={busyId === `services-${svc.id}`}
                     >
-                      {busyId === `services-${svc.id}` ? 'Cancelling...' : 'Cancel Booking'}
+                      {busyId === `services-${svc.id}` ? 'Cancelling...' : 'Manage / Cancel'}
                     </button>
                   </div>
                 </div>
@@ -359,9 +408,17 @@ export default function MarketplacePage() {
       {/* SECTION: EVENTS & WORKSHOPS */}
       {(activeCategory === 'all' || activeCategory === 'events') && (
         <section>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Fitness Events & Workshops</h2>
-            <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>{filteredEvents.length} upcoming</span>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#475569', cursor: 'pointer', fontWeight: 500 }}>
+              <input
+                type="checkbox"
+                checked={openSpotsOnly}
+                onChange={(e) => setOpenSpotsOnly(e.target.checked)}
+                style={{ width: 'auto', margin: 0 }}
+              />
+              Open spots only ({filteredEvents.length})
+            </label>
           </div>
 
           {filteredEvents.length === 0 ? (
@@ -404,16 +461,23 @@ export default function MarketplacePage() {
 
                   <div style={{ marginTop: '1.25rem', paddingTop: '0.75rem', borderTop: '1px solid #f3f4f6' }}>
                     {item.is_reserved ? (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ color: '#059669', fontSize: '0.85rem', fontWeight: 600 }}>Spot Reserved</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          className="btn-outline btn-sm"
+                          style={{ color: '#059669', borderColor: '#10b981' }}
+                          onClick={() => openBookingModal('events', item, 'ticket')}
+                        >
+                          🎟️ View Pass
+                        </button>
                         <button
                           type="button"
                           className="btn-outline btn-sm"
                           style={{ color: '#dc2626', borderColor: '#fca5a5' }}
-                          onClick={() => handleCancel('events', item.id, item.title)}
+                          onClick={() => openBookingModal('events', item, 'cancel')}
                           disabled={busyId === `events-${item.id}`}
                         >
-                          {busyId === `events-${item.id}` ? 'Cancelling...' : 'Cancel'}
+                          Cancel
                         </button>
                       </div>
                     ) : member ? (
@@ -421,10 +485,10 @@ export default function MarketplacePage() {
                         type="button"
                         className="submit-btn"
                         style={{ width: '100%', padding: '0.65rem' }}
-                        onClick={() => handleReserve('events', item.id, item.title)}
+                        onClick={() => openBookingModal('events', item, 'reserve')}
                         disabled={item.is_full || busyId === `events-${item.id}`}
                       >
-                        {busyId === `events-${item.id}` ? 'Booking...' : item.is_full ? 'Event Full' : 'Reserve Spot'}
+                        {item.is_full ? 'Event Full' : 'View Details & Reserve →'}
                       </button>
                     ) : !user ? (
                       <Link to="/login" className="btn-outline" style={{ display: 'block', textAlign: 'center', width: '100%' }}>
@@ -442,9 +506,33 @@ export default function MarketplacePage() {
       {/* SECTION: SERVICES & MEMBERSHIPS */}
       {(activeCategory === 'all' || activeCategory === 'services') && (
         <section>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Fitness Services & Studio Classes</h2>
             <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>{filteredServices.length} offerings</span>
+          </div>
+          <div className="scroll-tabs" style={{ marginBottom: '1rem' }}>
+            {[
+              { id: 'all', label: 'All Services' },
+              { id: 'personal_training', label: 'Personal Training' },
+              { id: 'group_class', label: 'Group Class' },
+              { id: 'gym_membership', label: 'Gym Membership' },
+              { id: 'wellness_program', label: 'Wellness Program' },
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className="btn-outline btn-sm"
+                style={{
+                  borderRadius: '999px',
+                  background: serviceFilter === cat.id ? '#eff6ff' : '#ffffff',
+                  borderColor: serviceFilter === cat.id ? '#3b82f6' : '#e5e7eb',
+                  color: serviceFilter === cat.id ? '#1d4ed8' : '#4b5563',
+                }}
+                onClick={() => setServiceFilter(cat.id)}
+              >
+                {cat.label}
+              </button>
+            ))}
           </div>
 
           {filteredServices.length === 0 ? (
@@ -478,16 +566,23 @@ export default function MarketplacePage() {
 
                   <div style={{ marginTop: '1.25rem', paddingTop: '0.75rem', borderTop: '1px solid #f3f4f6' }}>
                     {item.is_reserved ? (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ color: '#059669', fontSize: '0.85rem', fontWeight: 600 }}>Service Reserved</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          className="btn-outline btn-sm"
+                          style={{ color: '#059669', borderColor: '#10b981' }}
+                          onClick={() => openBookingModal('services', item, 'ticket')}
+                        >
+                          🎟️ View Pass
+                        </button>
                         <button
                           type="button"
                           className="btn-outline btn-sm"
                           style={{ color: '#dc2626', borderColor: '#fca5a5' }}
-                          onClick={() => handleCancel('services', item.id, item.title)}
+                          onClick={() => openBookingModal('services', item, 'cancel')}
                           disabled={busyId === `services-${item.id}`}
                         >
-                          {busyId === `services-${item.id}` ? 'Cancelling...' : 'Cancel'}
+                          Cancel
                         </button>
                       </div>
                     ) : member ? (
@@ -495,10 +590,10 @@ export default function MarketplacePage() {
                         type="button"
                         className="submit-btn"
                         style={{ width: '100%', padding: '0.65rem' }}
-                        onClick={() => handleReserve('services', item.id, item.title)}
+                        onClick={() => openBookingModal('services', item, 'reserve')}
                         disabled={busyId === `services-${item.id}`}
                       >
-                        {busyId === `services-${item.id}` ? 'Reserving...' : 'Reserve Service'}
+                        View Details & Reserve →
                       </button>
                     ) : !user ? (
                       <Link to="/login" className="btn-outline" style={{ display: 'block', textAlign: 'center', width: '100%' }}>
@@ -556,6 +651,182 @@ export default function MarketplacePage() {
           </div>
           <Community member={Boolean(member)} />
         </section>
+      )}
+      {/* INTERACTIVE BOOKING / PASS / CANCEL MODAL */}
+      {bookingModal && (
+        <div className="modal-overlay" onClick={() => setBookingModal(null)}>
+          <div className="modal" style={{ maxWidth: '500px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+            {bookingModal.mode === 'reserve' && (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <div>
+                    <span style={{ background: '#eff6ff', color: '#1d4ed8', fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                      {bookingModal.resource === 'events' ? 'WORKSHOP / EVENT BOOKING' : 'FITNESS SERVICE BOOKING'}
+                    </span>
+                    <h2 style={{ margin: '0.4rem 0 0 0', fontSize: '1.3rem' }}>{bookingModal.item.title}</h2>
+                    <p className="sub-text" style={{ margin: '0.15rem 0 0 0', fontSize: '0.85rem' }}>Hosted by {bookingModal.item.business}</p>
+                  </div>
+                  <button type="button" className="btn-outline btn-sm" onClick={() => setBookingModal(null)}>✕</button>
+                </div>
+
+                <p style={{ fontSize: '0.9rem', color: '#374151', lineHeight: 1.5, margin: '0 0 1rem 0' }}>
+                  {bookingModal.item.description}
+                </p>
+
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem', marginBottom: '1rem', fontSize: '0.86rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  {bookingModal.resource === 'events' ? (
+                    <>
+                      <div>📅 <strong>Date & Time:</strong> {formatDateTime(bookingModal.item.dateTime)}</div>
+                      <div>📍 <strong>Venue:</strong> {bookingModal.item.venue}</div>
+                      <div>
+                        👥 <strong>Availability:</strong> {bookingModal.item.spots_left} of {bookingModal.item.capacity} spots left
+                        <div style={{ width: '100%', height: '6px', background: '#e2e8f0', borderRadius: '999px', marginTop: '0.35rem', overflow: 'hidden' }}>
+                          <div style={{
+                            width: `${Math.min(100, Math.round(((bookingModal.item.registered_count || 0) / (bookingModal.item.capacity || 1)) * 100))}%`,
+                            height: '100%',
+                            background: '#10b981',
+                          }} />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>🏷️ <strong>Category:</strong> {bookingModal.item.category?.replace(/_/g, ' ')}</div>
+                      <div>🕒 <strong>Schedule:</strong> {bookingModal.item.schedule}</div>
+                      <div>💰 <strong>Fee:</strong> SGD ${Number(bookingModal.item.price || 0).toFixed(2)}</div>
+                    </>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                  {bookingModal.resource === 'services' ? (
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label htmlFor="booking-slot">Preferred Time Slot</label>
+                      <select
+                        id="booking-slot"
+                        value={bookingPrefs.slot}
+                        onChange={(e) => setBookingPrefs({ ...bookingPrefs, slot: e.target.value })}
+                      >
+                        <option value="Morning (7am – 11am)">Morning (7am – 11am)</option>
+                        <option value="Afternoon (12pm – 5pm)">Afternoon (12pm – 5pm)</option>
+                        <option value="Evening (6pm – 9pm)">Evening (6pm – 9pm)</option>
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label htmlFor="booking-level">Experience Level</label>
+                      <select
+                        id="booking-level"
+                        value={bookingPrefs.level}
+                        onChange={(e) => setBookingPrefs({ ...bookingPrefs, level: e.target.value })}
+                      >
+                        <option value="All Levels">All Levels Welcome</option>
+                        <option value="Beginner">Beginner / First-Timer</option>
+                        <option value="Intermediate">Intermediate</option>
+                      </select>
+                    </div>
+                  )}
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label htmlFor="booking-note">Note for Instructor (optional)</label>
+                    <input
+                      id="booking-note"
+                      type="text"
+                      placeholder="e.g., First session, knee recovery focus..."
+                      value={bookingPrefs.note}
+                      onChange={(e) => setBookingPrefs({ ...bookingPrefs, note: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => setBookingModal(null)}>
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    className="submit-btn"
+                    style={{ flex: 2 }}
+                    disabled={busyId === `${bookingModal.resource}-${bookingModal.item.id}`}
+                    onClick={() => handleReserve(bookingModal.resource, bookingModal.item.id, bookingModal.item.title)}
+                  >
+                    {busyId === `${bookingModal.resource}-${bookingModal.item.id}` ? 'Confirming...' : 'Confirm Reservation ✓'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {bookingModal.mode === 'ticket' && (
+              <>
+                <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+                  <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.6rem auto', fontSize: '1.5rem', fontWeight: 700 }}>
+                    ✓
+                  </div>
+                  <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.7rem', borderRadius: '999px' }}>
+                    CONFIRMED BOOKING PASS
+                  </span>
+                  <h2 style={{ margin: '0.5rem 0 0.2rem 0', fontSize: '1.3rem' }}>{bookingModal.item.title}</h2>
+                  <p className="sub-text" style={{ margin: 0, fontSize: '0.85rem' }}>
+                    Ref: <strong>{bookingRef || `H360-${bookingModal.resource === 'events' ? 'EVT' : 'SVC'}-${String(bookingModal.item.id).padStart(3, '0')}`}</strong>
+                  </p>
+                </div>
+
+                <div style={{ background: '#f8fafc', border: '1.5px dashed #10b981', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.88rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  <div>🏢 <strong>Host:</strong> {bookingModal.item.business}</div>
+                  {bookingModal.resource === 'events' ? (
+                    <>
+                      <div>📅 <strong>When:</strong> {formatDateTime(bookingModal.item.dateTime)}</div>
+                      <div>📍 <strong>Where:</strong> {bookingModal.item.venue}</div>
+                      <div>🎯 <strong>Level:</strong> {bookingPrefs.level}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div>🕒 <strong>Schedule:</strong> {bookingModal.item.schedule}</div>
+                      <div>⏰ <strong>Preferred Slot:</strong> {bookingPrefs.slot}</div>
+                    </>
+                  )}
+                  {bookingPrefs.note && <div>📝 <strong>Note:</strong> {bookingPrefs.note}</div>}
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ flex: 1 }}
+                    onClick={() => downloadCalendarInvite(bookingModal.item)}
+                  >
+                    📅 Add to Calendar (.ics)
+                  </button>
+                  <button type="button" className="submit-btn" style={{ flex: 1 }} onClick={() => setBookingModal(null)}>
+                    Done
+                  </button>
+                </div>
+              </>
+            )}
+
+            {bookingModal.mode === 'cancel' && (
+              <>
+                <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.25rem' }}>Cancel Reservation?</h2>
+                <p className="sub-text" style={{ margin: '0 0 1rem 0', fontSize: '0.92rem' }}>
+                  Are you sure you want to cancel your booking for <strong>{bookingModal.item.title}</strong>? Your spot will be released to other members immediately.
+                </p>
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => setBookingModal(null)}>
+                    Keep Booking
+                  </button>
+                  <button
+                    type="button"
+                    className="submit-btn"
+                    style={{ flex: 1, background: '#dc2626' }}
+                    disabled={busyId === `${bookingModal.resource}-${bookingModal.item.id}`}
+                    onClick={() => handleCancel(bookingModal.resource, bookingModal.item.id, bookingModal.item.title)}
+                  >
+                    {busyId === `${bookingModal.resource}-${bookingModal.item.id}` ? 'Cancelling...' : 'Yes, Release Spot'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </main>
   );

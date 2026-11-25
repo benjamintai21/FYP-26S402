@@ -8,6 +8,7 @@ import {
   deleteGoal,
   getPreferences,
   savePreferences,
+  getPremiumPlans,
   getSubscription,
   updateSubscription,
 } from '../api';
@@ -21,6 +22,12 @@ const EMPTY_GOAL = {
   unit: 'steps',
   deadline: '',
   status: 'active',
+};
+
+const joinList = (val) => {
+  if (Array.isArray(val)) return val.join(', ');
+  if (typeof val === 'string') return val;
+  return '';
 };
 
 const splitItems = (text) =>
@@ -70,6 +77,7 @@ export default function ProfilePage() {
 
   // --- MEMBERSHIP STATE ---
   const [subData, setSubData] = useState(null);
+  const [freeQuota, setFreeQuota] = useState(null);
   const [subLoading, setSubLoading] = useState(false);
   const [subMessage, setSubMessage] = useState('');
   const [subError, setSubError] = useState('');
@@ -84,9 +92,9 @@ export default function ProfilePage() {
           if (!active) return;
           setGoals(goalRes.goals || []);
           setPreferences({
-            workout: (prefRes.workout || []).join(', '),
-            dietary: (prefRes.dietary || []).join(', '),
-            availableMinutes: prefRes.availableMinutes ?? 45,
+            workout: joinList(prefRes?.workout),
+            dietary: joinList(prefRes?.dietary),
+            availableMinutes: prefRes?.availableMinutes ?? 45,
           });
         })
         .catch((err) => {
@@ -106,9 +114,11 @@ export default function ProfilePage() {
     if (isMember && activeTab === 'membership') {
       let active = true;
       setSubLoading(true);
-      getSubscription()
-        .then((res) => {
-          if (active) setSubData(res);
+      Promise.all([getSubscription(), getPremiumPlans().catch(() => null)])
+        .then(([res, planRes]) => {
+          if (!active) return;
+          setSubData(res);
+          if (planRes?.quota) setFreeQuota(planRes.quota);
         })
         .catch((err) => {
           if (active) setSubError(err.message);
@@ -402,14 +412,48 @@ export default function ProfilePage() {
               </div>
 
               {isBusiness && (
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
-                    Business Entity Name
-                  </span>
-                  <div style={{ fontWeight: 600, fontSize: '1rem', marginTop: '0.2rem' }}>
-                    {user?.businessName || user?.name}
+                <>
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                      Business Entity Name
+                    </span>
+                    <div style={{ fontWeight: 600, fontSize: '1rem', marginTop: '0.2rem' }}>
+                      {user?.businessName || user?.name}
+                    </div>
                   </div>
-                </div>
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                      Specialty / Category
+                    </span>
+                    <div style={{ fontWeight: 600, fontSize: '1rem', marginTop: '0.2rem' }}>
+                      {user?.businessCategory || 'Not specified'}
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                      Operating Location
+                    </span>
+                    <div style={{ fontWeight: 600, fontSize: '1rem', marginTop: '0.2rem' }}>
+                      {user?.businessLocation || 'Not specified'}
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                      Public Contact
+                    </span>
+                    <div style={{ fontWeight: 600, fontSize: '1rem', marginTop: '0.2rem' }}>
+                      {user?.businessContact || 'Not specified'}
+                    </div>
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                      About Business
+                    </span>
+                    <div style={{ fontSize: '0.95rem', marginTop: '0.2rem', color: '#374151' }}>
+                      {user?.businessDescription || 'No description added yet.'}
+                    </div>
+                  </div>
+                </>
               )}
 
               <div>
@@ -526,6 +570,11 @@ export default function ProfilePage() {
               {goalsMessage}
             </div>
           )}
+
+          {/* Auto-Sync & Points Info */}
+          <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', lineHeight: 1.45 }}>
+            <strong>Auto-Synced with Daily Check-Ins & Workouts:</strong> Logging a daily check-in (+15 pts) automatically updates your <em>Steps</em> & <em>Sleep Hours</em> goals, while logging workouts (+25 pts) advances <em>Workout Days</em> & <em>Recovery Days</em> goals. Completing any goal awards <strong>+100 Healthy360 Points</strong>!
+          </div>
 
           {/* Active Goals List */}
           <section className="card">
@@ -906,13 +955,30 @@ export default function ProfilePage() {
               ))}
             </div>
 
-            {user?.role === 'premium' && (
-              <div style={{ marginTop: '1.25rem' }}>
-                <Link to="/premium" className="submit-btn" style={{ padding: '0.55rem 1.25rem', fontSize: '0.88rem' }}>
-                  Open Plus Generators Hub →
-                </Link>
+            {user?.role === 'registered' && freeQuota && (
+              <div
+                style={{
+                  marginTop: '1rem',
+                  padding: '0.75rem 1rem',
+                  borderRadius: '8px',
+                  background: freeQuota.remaining > 0 ? '#eff6ff' : '#fef2f2',
+                  border: `1px solid ${freeQuota.remaining > 0 ? '#bfdbfe' : '#fecaca'}`,
+                  color: freeQuota.remaining > 0 ? '#1e40af' : '#b91c1c',
+                  fontSize: '0.88rem',
+                  fontWeight: 600,
+                }}
+              >
+                {freeQuota.remaining > 0
+                  ? `Free Tier Generator Quota: ${freeQuota.remaining} of ${freeQuota.limit} generations remaining this month`
+                  : `Free Tier Generator Quota Exhausted (${freeQuota.used}/${freeQuota.limit} used this month)`}
               </div>
             )}
+
+            <div style={{ marginTop: '1.25rem' }}>
+              <Link to="/premium" className="submit-btn" style={{ padding: '0.55rem 1.25rem', fontSize: '0.88rem' }}>
+                {user?.role === 'premium' ? 'Open Plus Generators Hub →' : 'Open AI Generators Studio →'}
+              </Link>
+            </div>
           </section>
         </div>
       )}

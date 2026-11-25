@@ -14,6 +14,7 @@ import RegisterPage from './pages/RegisterPage';
 import OnboardingPage from './pages/OnboardingPage';
 import Dashboard from './pages/Dashboard';
 import LoggingPage from './pages/LoggingPage';
+import CheckInPage from './pages/CheckInPage';
 import ExplorerPage from './pages/ExplorerPage';
 import BusinessPage from './pages/BusinessPage';
 import AdminPage from './pages/AdminPage';
@@ -26,6 +27,7 @@ import SubscriptionPage from './pages/SubscriptionPage';
 import PremiumPage from './pages/PremiumPage';
 import StorePage from './pages/StorePage';
 import MorePage from './pages/MorePage';
+import FeedbackPage from './pages/FeedbackPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import { MEMBER_ROLES } from './roles';
@@ -56,11 +58,14 @@ export default function App() {
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/dashboard" element={<ProtectedRoute roles={MEMBER_ROLES}><Dashboard /></ProtectedRoute>} />
               <Route path="/log" element={<ProtectedRoute roles={MEMBER_ROLES}><LoggingPage /></ProtectedRoute>} />
+              <Route path="/checkin" element={<ProtectedRoute roles={MEMBER_ROLES}><CheckInPage /></ProtectedRoute>} />
               <Route path="/explorer" element={<ProtectedRoute roles={MEMBER_ROLES}><ExplorerPage /></ProtectedRoute>} />
+              <Route path="/feedback" element={<ProtectedRoute roles={MEMBER_ROLES}><FeedbackPage /></ProtectedRoute>} />
               <Route path="/goals" element={<ProtectedRoute roles={MEMBER_ROLES}><GoalsPage /></ProtectedRoute>} />
               <Route path="/subscription" element={<ProtectedRoute roles={MEMBER_ROLES} requireOnboarded={false}><SubscriptionPage /></ProtectedRoute>} />
               <Route path="/premium" element={<ProtectedRoute roles={['registered', 'premium']}><PremiumPage /></ProtectedRoute>} />
               <Route path="/store" element={<ProtectedRoute roles={['registered', 'premium']}><StorePage /></ProtectedRoute>} />
+              <Route path="/rewards" element={<ProtectedRoute roles={['registered', 'premium']}><StorePage /></ProtectedRoute>} />
               <Route path="/business" element={<ProtectedRoute roles={['business']} requireOnboarded={false}><BusinessPage /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute roles={['admin']} requireOnboarded={false}><AdminPage /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute roles={['registered', 'premium', 'business']} requireOnboarded={false}><ProfilePage /></ProtectedRoute>} />
@@ -69,7 +74,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             <footer className="site-footer">
-              Healthy365 • Non-clinical lifestyle guidance only • Not medical advice • <a href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy Policy & PDPA</a>
+              Healthy360 • Non-clinical lifestyle guidance only • Not medical advice • <a href="/about" style={{ color: 'inherit', textDecoration: 'underline' }}>About & Ethics</a> • <a href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy Policy & PDPA</a>
             </footer>
           </div>
         </BrowserRouter>

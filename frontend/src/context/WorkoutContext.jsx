@@ -97,8 +97,9 @@ export function WorkoutProvider({ children }) {
     setSummaryData(null);
   }, []);
 
-  const openTrackerPreview = useCallback((modality = 'running', recommendationMeta = null) => {
+  const openTrackerPreview = useCallback((modality = 'running', initialIntensity = 'moderate', recommendationMeta = null) => {
     setModalityId(modality);
+    setIntensity(initialIntensity);
     setRecMeta(recommendationMeta);
     setSeconds(0);
     setDistanceKm('');

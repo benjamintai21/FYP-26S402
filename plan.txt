@@ -207,7 +207,7 @@ Revamp the entire onboarding funnel into a high-converting, personalized assessm
 - [x] **Personalized Blueprint & Unlock Gates:**
   - Displays calibrated tier badge, plain-English explanation, visual TreeSHAP impact attribution bars, key What-If habit lever, and 7-day progression roadmap.
   - **Unlock Gate for Unregistered Users:** Choice between **"Register Free to Unlock Core Protocol"** and **"Purchase Plus (SGD $9.90/mo or $95/yr) to Unlock Full Protocol"** with unified checkout.
-  - Auto-commit pending onboarding questionnaire baseline upon signup in [frontend/src/pages/RegisterPage.jsx](file:///e:/UNI/csit321/Healthy365/frontend/src/pages/RegisterPage.jsx).
+  - Auto-commit pending onboarding questionnaire baseline upon signup in [frontend/src/pages/RegisterPage.jsx](file:///e:/UNI/csit321/Healthy360/frontend/src/pages/RegisterPage.jsx).
 - [x] **Verification:**
   - Added unit test `test_onboarding_assessment_uses_ml_model_and_persists_goals` in `backend/tests/test_account_storage.py`.
   - All **46 backend unit tests pass** (`pytest tests/ -v`).
@@ -232,3 +232,63 @@ Comprehensive overhaul of the Discover / Marketplace explore page (`/marketplace
   - Extended `test_business_profile_and_event_registrations` in `backend/tests/test_account_storage.py` to verify booking, live capacity depletion, cancellation, and capacity restoration.
   - All **47 backend unit tests pass** (`pytest tests/ -v`).
   - Production frontend build clean with zero warnings or errors (`npm run build`).
+
+---
+
+## Phase 15: Live Workout Tracker, Closed-Loop XAI & UI/Navigation Overhaul *(Completed)*
+
+Redesigned the consumer app around a Strava/Runkeeper-inspired workflow with real-time workout recording, closed-loop ML feedback, and responsive home/navigation alignment:
+
+- [x] **Live Workout Recorder & Floating Multitasking Overlay (`WorkoutContext`, `WorkoutTracker`, `LoggingPage.jsx`):**
+  - Full-screen workout session recorder supporting activity types (walking, running, cycling, HIIT, strength, yoga), live timer, real-time calorie counter, pause/resume/finish controls.
+  - Minimizable floating workout bar allowing users to browse other pages while a session runs in the background, with 1-click maximize.
+  - Post-workout summary modal to edit duration, rate perceived exertion (RPE 1–10), add notes/photos, and view past sessions in an interactive calendar & history view.
+- [x] **Closed-Loop XAI Integration (`RecommendationCard.jsx`, `backend/ml/`, `backend/app.py`):**
+  - One-tap **"Start Recommended Workout"** pre-filling activity type, target duration, and intensity cap from today's recommendation.
+  - Live XAI guardrail warnings during logging when high exertion conflicts with a recovery recommendation.
+  - Fed completed workout duration, RPE, and adherence (`yesterday_training_load`) back into XGBoost + SHAP next-day predictions.
+- [x] **Premium Studio & UI Alignment (`PremiumPage.jsx`, `HomePage.jsx`, `App.css`):**
+  - Added rotating non-repetitive workout & meal templates (`WORKOUT_TEMPLATES`, `MEAL_TEMPLATES`) in `/api/premium/plans`.
+  - Fixed HomePage alignment (flex step cards, equal-height hero buttons, symmetric 50/50 pricing grid, mobile billing toggle, and structured feedback cards).
+- [x] **Verification:**
+  - **49 passing backend tests** (`pytest tests/ -q`) and clean `npm run build`.
+
+---
+
+## Phase 16: System Admin Governance Completion *(Completed)*
+
+Complete the remaining System Admin user stories (`backend/database/userstories.txt` lines 86–92):
+
+- [x] **Admin User Search (`backend/app.py`, `AdminPage.jsx`):** Add `q` query filtering (name, email, `user_id`) to `GET /api/admin/users` and a live search input in `AdminPage.jsx`.
+- [x] **Account Status Lifecycle (`backend/models.py`, `backend/database/schema.sql`, `backend/app.py`, `AdminPage.jsx`):** Support distinct `active`, `suspended` (temporary), and `deactivated` (disabled) account states in `PATCH /api/admin/users/<id>/status` and Admin UI controls.
+- [x] **Subscription Plan Management UI (`AdminPage.jsx`):** Replace the stub `fetchPlans()` with a full **Plans** tab wired to `GET /api/plans/public` and `PUT /api/admin/plans` so admins can edit plan names, pricing, benefits, and active flags.
+- [x] **Verification:** Added `test_admin_search_three_state_status_and_plan_management` (**50 passing backend tests**) and clean `npm run build`.
+
+---
+
+## Phase 17: Business Portal Detail Views & Richer Profile *(Completed)*
+
+Complete the remaining Business User stories (`backend/database/userstories.txt` lines 64–65, 67, 75):
+
+- [x] **Service & Posting Detail Modals (`BusinessPage.jsx`):** Added a **View Details** button and read-only detail modal for published services (category, price, schedule, description), events (date/time, venue, capacity, status, description), and postings (type, expiry, body).
+- [x] **Extended Business Profile (`backend/models.py`, `backend/database/schema.sql`, `backend/app.py`, `ProfileEditPage.jsx`, `ProfilePage.jsx`):** Added `business_profile_json` to `User` (with safe migration) and exposed `businessCategory`, `businessLocation`, `businessContact`, and `businessDescription` in `/api/profile`, `ProfileEditPage.jsx`, and `ProfilePage.jsx`.
+- [x] **Verification:** Covered by `test_business_extended_profile_and_free_tier_quota` (**51 passing backend tests**) and clean `npm run build`.
+
+---
+
+## Phase 18: Free-Tier Usage Quotas & Freemium Visibility *(Completed)*
+
+Complete the Registered User free-tier quota story (`backend/database/userstories.txt` line 40):
+
+- [x] **Free-Tier Quota Tracking (`backend/app.py`):** Enabled `registered` users to generate up to **2 free AI workout/meal plans per month** (`FREE_MONTHLY_GENERATOR_QUOTA = 2`) while keeping `premium` unlimited, returning live `quota` metadata (`limit`, `used`, `remaining`, `unlimited`) and returning `403` once exhausted.
+- [x] **Quota Counter UI (`PremiumPage.jsx`):** Displayed a live remaining-quota banner (`Free Tier Quota: X of 2 generations remaining this month` or exhaustion prompt with upgrade link) and enabled generation buttons until free quota runs out.
+- [x] **Verification:** Covered by `test_business_extended_profile_and_free_tier_quota` (**51 passing backend tests**) and clean `npm run build`.
+
+---
+
+## Phase 19: Rewards Hub, Mobile Polish & Workflow Separation *(Completed)*
+
+- [x] **Healthy360 Rewards & Partner Storefront (`StorePage.jsx`, `backend/app.py`, `backend/models.py`):** Renamed `/store` to **Healthy360 Rewards** (`/rewards` + `/store`), added points earning (`+15` daily check-in, `+25` workout log, `+100` goal completion) and partner voucher redemption, separated Plus generators into `/premium`, and fixed library filtering/icons.
+- [x] **Mobile UX & Layout Polish (`App.css`, `Navbar.jsx`, `PremiumPage.jsx`):** Consolidated top/bottom navigation, fixed mobile calendar overflow, horizontal scroll-tab indicators, and `PremiumPage` mobile alignment.
+- [x] **Dedicated Check-In, Feedback & Ready-to-Start Workout Modal (`CheckInPage.jsx`, `LoggingPage.jsx`, `FeedbackPage.jsx`, `Dashboard.jsx`, `WorkoutContext.jsx`):** Split Daily Biometrics & Wearable Sync into `/checkin`, kept `/log` focused on Workout Tracker & Calendar, relocated Share Feedback to `/feedback`, and opened the workout modal in `READY TO START` (`idle`) state so the timer starts only when the user clicks **START WORKOUT**.
+- [x] **Verification:** **55 passing backend tests** and clean `npm --prefix frontend run build`.

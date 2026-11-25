@@ -14,6 +14,9 @@ class User(Base):
     name = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default='registered')
     is_active = Column(Boolean, nullable=False, default=True)
+    account_status = Column(String(20), nullable=False, default='active')
+    business_profile_json = Column(JSON, nullable=True)
+    points_balance = Column(Integer, nullable=False, default=0)
     session_version = Column(Integer, nullable=False, default=0)
     reset_token_hash = Column(String(255), nullable=True)
     reset_token_expires_at = Column(DateTime, nullable=True)
@@ -223,11 +226,20 @@ class EducationalArticle(Base):
     __tablename__ = 'educational_articles'
 
     article_id = Column(Integer, primary_key=True, autoincrement=True)
+    author_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    author_name = Column(String(120), nullable=False, default='Dr. Tan Wei Ming')
+    author_credentials = Column(String(200), nullable=False, default='MSc Sports & Exercise Science')
     title = Column(String(200), nullable=False)
     category = Column(String(30), nullable=False)
     summary = Column(String(500), nullable=False)
     content_body = Column(Text, nullable=False)
-    approval_status = Column(String(20), nullable=False)
+    read_time_minutes = Column(Integer, nullable=False, default=6)
+    references_json = Column(JSON, nullable=True)
+    is_premium_only = Column(Boolean, nullable=False, default=True)
+    approval_status = Column(String(20), nullable=False, default='pending')
+    reviewed_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+    published_at = Column(DateTime, nullable=True)
 
 
 class Challenge(Base):
@@ -295,11 +307,15 @@ class Product(Base):
 
     product_id = Column(Integer, primary_key=True, autoincrement=True)
     product_code = Column(String(50), unique=True, nullable=False)
-    product_type = Column(String(20), nullable=False)  # 'meal_plan', 'workout_plan', 'article'
+    product_type = Column(String(20), nullable=False)  # 'meal_plan', 'workout_plan', 'article', 'partner_perk', 'partner_program'
+    business_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    sponsor_name = Column(String(150), nullable=True)
+    is_sponsored = Column(Boolean, nullable=False, default=False)
     title = Column(String(200), nullable=False)
     description = Column(Text, nullable=False)
     content_json = Column(JSON, nullable=False)  # structured plan/article content
     price_cents = Column(Integer, nullable=False)  # price in cents (SGD)
+    points_cost = Column(Integer, nullable=False, default=0)
     currency = Column(String(3), nullable=False, default='SGD')
     is_active = Column(Boolean, nullable=False, default=True)
     premium_only = Column(Boolean, nullable=False, default=False)  # if true, only premium users can purchase
@@ -319,6 +335,18 @@ class Purchase(Base):
     purchased_at = Column(DateTime(timezone=True), server_default=func.now())
 
     product = relationship('Product')
+
+
+class PointTransaction(Base):
+    __tablename__ = 'point_transactions'
+
+    tx_id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    amount = Column(Integer, nullable=False)
+    source_type = Column(String(40), nullable=False)
+    reference_key = Column(String(120), nullable=True)
+    description = Column(String(255), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class SystemAuditLog(Base):

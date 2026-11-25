@@ -1,161 +1,32 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useWorkout } from '../context/WorkoutContext';
 import ShapBreakdown from '../components/ShapBreakdown';
 import WhatIfExplorer from '../components/WhatIfExplorer';
-import { submitFeedback } from '../api';
+import { getPremiumPlans } from '../api';
 import Icon from '../components/Icon';
 
 const Trends = lazy(() => import('../components/Trends'));
 
-function Likert({ label, value, onChange }) {
-  return (
-    <div className="form-group" style={{ marginBottom: '1rem' }}>
-      <label style={{ fontSize: '0.88rem', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>{label}</label>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            style={{
-              flex: 1,
-              padding: '0.5rem',
-              borderRadius: '8px',
-              border: `1.5px solid ${n === value ? '#10b981' : '#d1d5db'}`,
-              background: n === value ? '#10b981' : '#ffffff',
-              color: n === value ? '#ffffff' : '#374151',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-            onClick={() => onChange(n)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function FeedbackSection({ recommendation, onAdherenceSaved }) {
-  const [adhered, setAdhered] = useState(
-    recommendation.adherence === 'completed'
-      ? 'completed'
-      : recommendation.adherence === 'modified'
-      ? 'modified'
-      : recommendation.adherence === 'skipped'
-      ? 'skipped'
-      : null
-  );
-  const [clarity, setClarity] = useState(null);
-  const [trust, setTrust] = useState(null);
-  const [comment, setComment] = useState('');
-  const [publish, setPublish] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const submit = async () => {
-    setError('');
-    setMessage('');
-    setSubmitting(true);
-    try {
-      const result = await submitFeedback({
-        clarity,
-        trust,
-        comment,
-        public: publish,
-        recommendation_id: recommendation.recommendation_id,
-        adherence: adhered,
-      });
-      if (adhered !== null) onAdherenceSaved(recommendation.recommendation_id, adhered);
-      setMessage(result.message || 'Thank you! Your feedback helps us improve explainability.');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <section className="card" style={{ maxWidth: '680px' }}>
-      <div className="card-header" style={{ marginBottom: '1.25rem' }}>
-        <h3 style={{ fontSize: '1.2rem', margin: 0 }}>Rate Today's Recommendation</h3>
-        <span className="sub-text">Helps us evaluate whether AI rationales are clear, trustworthy, and actionable</span>
-      </div>
-
-      <div style={{ marginBottom: '1.25rem' }}>
-        <label style={{ fontSize: '0.88rem', fontWeight: 600, display: 'block', marginBottom: '0.4rem' }}>
-          Did you follow today’s pacing guidance?
-        </label>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {[
-            { id: 'completed', label: '✓ Completed' },
-            { id: 'modified', label: '~ Modified' },
-            { id: 'skipped', label: '✕ Skipped' },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              style={{
-                flex: 1,
-                padding: '0.55rem',
-                borderRadius: '8px',
-                border: `1.5px solid ${adhered === opt.id ? '#10b981' : '#d1d5db'}`,
-                background: adhered === opt.id ? '#ecfdf5' : '#ffffff',
-                color: adhered === opt.id ? '#065f46' : '#374151',
-                fontWeight: 600,
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-              }}
-              onClick={() => setAdhered(opt.id)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <Likert label="The explanation and SHAP factors were clear (1 = Unclear, 5 = Very Clear)" value={clarity} onChange={setClarity} />
-      <Likert label="I trust this pacing recommendation (1 = Low Trust, 5 = High Trust)" value={trust} onChange={setTrust} />
-
-      <div className="form-group" style={{ marginBottom: '1rem' }}>
-        <label htmlFor="feedback-comment" style={{ fontSize: '0.88rem', fontWeight: 600 }}>Comment or observation (optional)</label>
-        <textarea
-          id="feedback-comment"
-          maxLength={1000}
-          rows={3}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="e.g. The recommendation matched my energy level well today..."
-        />
-      </div>
-
-      <label className="consent" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', marginBottom: '1.25rem', cursor: 'pointer', lineHeight: 1.4 }}>
-        <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} style={{ marginTop: '0.2rem' }} />
-        <span>Share this review publicly on the Healthy360 landing page anonymously (no personal health metrics will be shared).</span>
-      </label>
-
-      {message && <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem', borderRadius: '8px', marginBottom: '1rem', fontSize: '0.9rem' }}>{message}</div>}
-      {error && <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>{error}</div>}
-
-      <button type="button" className="submit-btn" onClick={submit} disabled={submitting} style={{ padding: '0.65rem 1.75rem', fontSize: '0.95rem' }}>
-        {submitting ? 'Submitting Feedback...' : 'Submit Feedback'}
-      </button>
-    </section>
-  );
-}
-
 export default function Dashboard() {
-  const { user, latest, history, error, updateRecommendationAdherence, importSampleWearable } = useApp();
-  const { startWorkout } = useWorkout();
+  const { user, latest, history, error, rewardToast, clearRewardToast, updateRecommendationAdherence, importSampleWearable } = useApp();
+  const { openTrackerPreview } = useWorkout();
   const navigate = useNavigate();
 
   // Tabbed view state: 'plan' | 'explain' | 'trends' | 'feedback'
   const [activeTab, setActiveTab] = useState('plan');
   const [adherenceMsg, setAdherenceMsg] = useState('');
   const [syncingWearable, setSyncingWearable] = useState(false);
+  const [freeQuota, setFreeQuota] = useState(null);
+
+  useEffect(() => {
+    if (user?.role === 'registered') {
+      getPremiumPlans()
+        .then((res) => { if (res?.quota) setFreeQuota(res.quota); })
+        .catch(() => {});
+    }
+  }, [user?.role]);
 
   const handleStartRecommendedSession = () => {
     if (!latest) return;
@@ -182,7 +53,7 @@ export default function Dashboard() {
       targetRpeCap = 10;
     }
 
-    startWorkout(modality, intensity, {
+    openTrackerPreview(modality, intensity, {
       title: latest.recommendation,
       targetDuration: duration,
       targetRpeCap,
@@ -225,9 +96,41 @@ export default function Dashboard() {
     }
   };
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const checkedInToday = history.some((entry) => entry.date === todayIso);
+  const streakDays = (() => {
+    const dates = new Set(history.map((e) => e.date).filter(Boolean));
+    let count = 0;
+    const d = new Date();
+    if (!dates.has(d.toISOString().slice(0, 10))) {
+      d.setDate(d.getDate() - 1);
+    }
+    while (dates.has(d.toISOString().slice(0, 10))) {
+      count += 1;
+      d.setDate(d.getDate() - 1);
+    }
+    return count;
+  })();
+
   return (
     <main className="dashboard-container" id="dashboard" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {error && <div className="alert-error" role="alert">{error}</div>}
+      {rewardToast && (
+        <div style={{ background: '#ecfdf5', border: '1.5px solid #10b981', color: '#065f46', padding: '0.85rem 1rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '0.92rem', fontWeight: 600 }}>
+            🏆 <strong>+{rewardToast.pointsEarned} Healthy360 Points earned!</strong>
+            {rewardToast.completedGoals?.length > 0 && (
+              <span> · Goal completed: {rewardToast.completedGoals.join(', ')}</span>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <Link to="/rewards" className="btn-outline btn-sm" style={{ background: '#ffffff', borderColor: '#10b981', color: '#065f46' }}>
+              Redeem Rewards
+            </Link>
+            <button type="button" className="btn-outline btn-sm" onClick={clearRewardToast}>✕</button>
+          </div>
+        </div>
+      )}
       {history.some((entry) => entry.is_simulated) && (
         <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', padding: '0.65rem 1rem', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Icon name="info" size={16} /> Trends include simulated sample wearable logs (excluded from PDPA challenge metrics).
@@ -242,7 +145,15 @@ export default function Dashboard() {
             {todayFormatted} · Daily adaptive lifestyle guidance grounded in verifiable biometric drivers.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <Link
+            to="/rewards"
+            className="btn-outline"
+            style={{ padding: '0.5rem 0.9rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderColor: '#10b981', color: '#065f46', background: '#ecfdf5', fontWeight: 700, textDecoration: 'none' }}
+          >
+            <Icon name="trophy" size={15} />
+            {(user?.points_balance ?? 0).toLocaleString()} pts
+          </Link>
           <button
             type="button"
             className="btn-outline"
@@ -253,12 +164,35 @@ export default function Dashboard() {
             <Icon name="refresh" size={15} />
             {syncingWearable ? 'Syncing...' : 'Sync Wearable'}
           </button>
-          <Link to="/log" className="submit-btn" style={{ padding: '0.5rem 1.15rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Icon name="activity" size={15} />
+          <Link to="/checkin" className="submit-btn" style={{ padding: '0.5rem 1.15rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+            <Icon name="sliders" size={15} />
             Daily Check-In
           </Link>
         </div>
       </header>
+
+      {/* COMPACT STREAK & TODAY'S HABIT CHECKLIST */}
+      <section className="card" style={{ padding: '1rem 1.25rem', background: '#fafdfb', border: '1px solid #d1fae5' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#fef3c7', color: '#92400e', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 700 }}>
+              <Icon name="flame" size={14} /> {streakDays}-Day Streak
+            </span>
+            <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0f172a' }}>Today’s Habit Checklist</span>
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem' }}>
+            <Link to="/checkin" style={{ textDecoration: 'none', padding: '0.3rem 0.65rem', borderRadius: '999px', background: checkedInToday ? '#ecfdf5' : '#ffffff', border: `1px solid ${checkedInToday ? '#10b981' : '#cbd5e1'}`, color: checkedInToday ? '#065f46' : '#334155', fontWeight: 600 }}>
+              {checkedInToday ? '✓ Check-In Done' : '○ Daily Check-In (+15 pts)'}
+            </Link>
+            <Link to="/log" style={{ textDecoration: 'none', padding: '0.3rem 0.65rem', borderRadius: '999px', background: '#ffffff', border: '1px solid #cbd5e1', color: '#334155', fontWeight: 600 }}>
+              ○ Log Workout (+25 pts)
+            </Link>
+            <Link to="/profile?tab=goals" style={{ textDecoration: 'none', padding: '0.3rem 0.65rem', borderRadius: '999px', background: '#ffffff', border: '1px solid #cbd5e1', color: '#334155', fontWeight: 600 }}>
+              ○ Goals (+100 pts)
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* EMPTY STATE IF NO RECOMMENDATION YET */}
       {!latest ? (
@@ -274,7 +208,7 @@ export default function Dashboard() {
             Complete your quick 30-second biometric check-in or sync your wearable band to run today’s XGBoost machine learning model.
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Link to="/log" className="submit-btn" style={{ padding: '0.75rem 2rem', fontSize: '1rem', fontWeight: 600 }}>
+            <Link to="/checkin" className="submit-btn" style={{ padding: '0.75rem 2rem', fontSize: '1rem', fontWeight: 600 }}>
               Start Today’s Check-In
             </Link>
             <button type="button" className="btn-outline" onClick={handleQuickWearableSync} disabled={syncingWearable} style={{ padding: '0.75rem 1.5rem', fontSize: '1rem' }}>
@@ -364,6 +298,9 @@ export default function Dashboard() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151' }}>Did you complete today's plan?</span>
                 {adherenceMsg && <span style={{ color: '#059669', fontSize: '0.82rem', fontWeight: 700 }}>✓ {adherenceMsg}</span>}
+                <Link to="/feedback" style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, textDecoration: 'underline' }}>
+                  Rate & share feedback
+                </Link>
               </div>
               <div className="rec-adherence-btns" style={{ display: 'flex', gap: '0.4rem' }}>
                 <button
@@ -428,7 +365,6 @@ export default function Dashboard() {
                 { id: 'plan', label: "Today's Guidance & Recourse", icon: 'compass' },
                 { id: 'explain', label: 'Why This Plan? (SHAP Explainability)', icon: 'chart' },
                 { id: 'trends', label: '7 & 30-Day Trends', icon: 'activity' },
-                { id: 'feedback', label: 'Share Feedback', icon: 'shield' },
               ].map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
@@ -503,23 +439,30 @@ export default function Dashboard() {
                             PLUS UNLOCKED
                           </span>
                         ) : (
-                          <span style={{ background: '#f3f4f6', color: '#6b7280', fontSize: '0.72rem', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
-                            PREMIUM
+                          <span style={{ background: freeQuota && freeQuota.remaining === 0 ? '#fef2f2' : '#eff6ff', color: freeQuota && freeQuota.remaining === 0 ? '#b91c1c' : '#1d4ed8', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                            {freeQuota ? `${freeQuota.remaining}/${freeQuota.limit} FREE LEFT` : '2 FREE / MO'}
                           </span>
                         )}
                       </div>
                       <p className="sub-text" style={{ fontSize: '0.85rem', margin: 0 }}>
                         Generate a 30-min walking, cycling, or yoga routine specifically calibrated for {latest.recommendation}.
                       </p>
+                      {user.role === 'registered' && freeQuota && (
+                        <p style={{ fontSize: '0.8rem', fontWeight: 600, margin: '0.5rem 0 0 0', color: freeQuota.remaining > 0 ? '#1e40af' : '#b91c1c' }}>
+                          {freeQuota.remaining > 0
+                            ? `Free Tier Quota: ${freeQuota.remaining} of ${freeQuota.limit} generations remaining this month.`
+                            : `Monthly free quota reached (${freeQuota.used}/${freeQuota.limit}). Upgrade for unlimited plans.`}
+                        </p>
+                      )}
                     </div>
                     <div style={{ marginTop: '1rem' }}>
-                      {user.role === 'premium' ? (
+                      {user.role === 'premium' || !freeQuota || freeQuota.remaining > 0 ? (
                         <Link to="/premium" className="submit-btn" style={{ display: 'block', textAlign: 'center' }}>
-                          Generate Custom Workout
+                          {user.role === 'premium' ? 'Generate Custom Workout' : 'Try AI Plan Generator'}
                         </Link>
                       ) : (
                         <Link to="/subscription" className="btn-outline" style={{ display: 'block', textAlign: 'center' }}>
-                          Upgrade to Plus to Unlock
+                          Upgrade to Plus for Unlimited
                         </Link>
                       )}
                     </div>
@@ -561,15 +504,6 @@ export default function Dashboard() {
                   <Trends history={history} />
                 </Suspense>
               </div>
-            )}
-
-            {/* TAB 4: SHARE FEEDBACK */}
-            {activeTab === 'feedback' && (
-              <FeedbackSection
-                key={latest.recommendation_id}
-                recommendation={latest}
-                onAdherenceSaved={updateRecommendationAdherence}
-              />
             )}
           </div>
         </>

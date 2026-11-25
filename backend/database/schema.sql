@@ -23,6 +23,9 @@ CREATE TABLE users (
     onboarded BOOLEAN NOT NULL DEFAULT FALSE,
     role ENUM('registered', 'premium', 'business', 'admin') NOT NULL DEFAULT 'registered',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    account_status ENUM('active', 'suspended', 'deactivated') NOT NULL DEFAULT 'active',
+    business_profile_json JSON NULL,
+    points_balance INT NOT NULL DEFAULT 0,
     session_version INT NOT NULL DEFAULT 0,
     reset_token_hash VARCHAR(255) NULL,
     reset_token_expires_at DATETIME NULL,
@@ -202,10 +205,14 @@ CREATE TABLE generated_plans (
 CREATE TABLE educational_articles (
     article_id INT AUTO_INCREMENT PRIMARY KEY,
     author_id INT NOT NULL,
+    author_name VARCHAR(120) NOT NULL DEFAULT 'Dr. Tan Wei Ming',
+    author_credentials VARCHAR(200) NOT NULL DEFAULT 'MSc Sports & Exercise Science',
     title VARCHAR(200) NOT NULL,
     category ENUM('sleep_science', 'recovery_pacing', 'nutrition_habits', 'cardio_training') NOT NULL,
     summary VARCHAR(500) NOT NULL,
     content_body TEXT NOT NULL,
+    read_time_minutes INT NOT NULL DEFAULT 6,
+    references_json JSON NULL,
     is_premium_only BOOLEAN NOT NULL DEFAULT TRUE,
     approval_status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     reviewed_by INT NULL,
@@ -387,11 +394,15 @@ CREATE TABLE fairness_audits (
 CREATE TABLE products (
     product_id INT AUTO_INCREMENT PRIMARY KEY,
     product_code VARCHAR(50) NOT NULL UNIQUE,
-    product_type ENUM('meal_plan', 'workout_plan', 'article', 'subscription') NOT NULL,
+    product_type ENUM('meal_plan', 'workout_plan', 'article', 'subscription', 'partner_perk', 'partner_program') NOT NULL,
+    business_user_id INT NULL,
+    sponsor_name VARCHAR(150) NULL,
+    is_sponsored BOOLEAN NOT NULL DEFAULT FALSE,
     title VARCHAR(200) NOT NULL,
     description TEXT NOT NULL,
     content_json JSON NOT NULL,
     price_cents INT NOT NULL,
+    points_cost INT NOT NULL DEFAULT 0,
     currency CHAR(3) NOT NULL DEFAULT 'SGD',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     premium_only BOOLEAN NOT NULL DEFAULT FALSE,
@@ -410,6 +421,18 @@ CREATE TABLE purchases (
     CONSTRAINT fk_purchase_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_purchase_product FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
     INDEX idx_purchases_user (user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE point_transactions (
+    tx_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    amount INT NOT NULL,
+    source_type VARCHAR(40) NOT NULL,
+    reference_key VARCHAR(120) NULL,
+    description VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_points_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_points_user (user_id)
 ) ENGINE=InnoDB;
 
 -- ============================================================================

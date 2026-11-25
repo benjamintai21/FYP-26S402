@@ -45,7 +45,7 @@ export default function ActivityLog() {
     currentCalories,
     activeModality,
     lastSavedTimestamp,
-    startWorkout,
+    openTrackerPreview,
     maximizeWorkout,
     pauseWorkout,
     resumeWorkout,
@@ -109,9 +109,9 @@ export default function ActivityLog() {
     fetchActivities();
   }, [lastSavedTimestamp]);
 
-  // Launch Full-Screen Workout
+  // Launch Full-Screen Workout (ready to start, timer starts when user presses Start)
   const handleLaunchLiveWorkout = () => {
-    startWorkout(selectedLiveModality, selectedLiveIntensity);
+    openTrackerPreview(selectedLiveModality, selectedLiveIntensity);
   };
 
   // Quick Log Modality Change

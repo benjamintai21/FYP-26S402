@@ -140,6 +140,15 @@ export default function MorePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
           {member && (
             <NavCard
+              to="/checkin"
+              icon="sliders"
+              title="Daily Biometrics & Wearable Sync"
+              description="Log today's sleep, resting heart rate, steps, and fatigue or sync your wearable device."
+            />
+          )}
+
+          {member && (
+            <NavCard
               to="/explorer"
               icon="sliders"
               title="What-If Recourse Explorer"
@@ -158,10 +167,10 @@ export default function MorePage() {
           )}
 
           <NavCard
-            to="/store"
-            icon="shopping-bag"
-            title="Healthy360 Store"
-            description="Explore expert-reviewed training routines, nutrition guides, and downloadable healthy habit modules."
+            to="/rewards"
+            icon="trophy"
+            title="Healthy360 Rewards"
+            description="Redeem your earned Healthy360 Points for sponsor perks, partner vouchers, and exclusive discounts."
           />
 
           <NavCard
@@ -179,6 +188,15 @@ export default function MorePage() {
           Transparency, Privacy & Platform
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+          {member && (
+            <NavCard
+              to="/feedback"
+              icon="shield"
+              title="Share Feedback & AI Trust Rating"
+              description="Rate how clear and trustworthy today's AI pacing guidance was and share optional comments."
+            />
+          )}
+
           <NavCard
             to="/about"
             icon="book"

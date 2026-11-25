@@ -363,10 +363,18 @@ def test_subscription_purchase_promotes_to_premium():
 
 
 def test_premium_plan_access_and_unsupported_restrictions():
+    from app import FREE_MONTHLY_GENERATOR_QUOTA
     client = app.test_client()
     _, member = register(client)
     headers = {'Authorization': f"Bearer {member['token']}"}
-    assert client.get('/api/premium/plans', headers=headers).status_code == 403
+    free_get = client.get('/api/premium/plans', headers=headers)
+    assert free_get.status_code == 200
+    assert free_get.get_json()['quota'] == {
+        'limit': FREE_MONTHLY_GENERATOR_QUOTA,
+        'used': 0,
+        'remaining': FREE_MONTHLY_GENERATOR_QUOTA,
+        'unlimited': False,
+    }
     db = SessionLocal()
     try:
         user = db.query(User).filter_by(user_id=member['user']['user_id']).one()
@@ -929,6 +937,320 @@ def test_logged_workout_strain_feeds_back_into_next_day_shap_prediction():
 
     # Explanation text references yesterday's high-strain session
     assert "yesterday's high-strain session (45 min @ RPE 8)" in data['explanation']
+
+
+def test_admin_search_three_state_status_and_plan_management():
+    client = app.test_client()
+    _, target = register(client)
+    target_uid = target['user']['user_id']
+    target_email = target['user']['email']
+
+    _, admin_reg = register(client)
+    db = SessionLocal()
+    try:
+        admin_user = db.query(User).filter_by(user_id=admin_reg['user']['user_id']).one()
+        admin_user.role = 'admin'
+        db.commit()
+        admin_token = create_access_token(admin_user.user_id, admin_user.session_version)
+        admin_headers = {'Authorization': f"Bearer {admin_token}"}
+
+        # 1. Search by email substring
+        search_res = client.get(f'/api/admin/users?q={target_email}', headers=admin_headers)
+        assert search_res.status_code == 200
+        found = search_res.get_json()['users']
+        assert len(found) == 1
+        assert found[0]['user_id'] == target_uid
+        assert found[0]['account_status'] == 'active'
+
+        # 2. Suspend -> Deactivate -> Activate lifecycle
+        susp = client.patch(f'/api/admin/users/{target_uid}/status', headers=admin_headers, json={'status': 'suspended'})
+        assert susp.status_code == 200
+        assert susp.get_json()['user']['account_status'] == 'suspended'
+        assert susp.get_json()['user']['is_active'] is False
+
+        deact = client.patch(f'/api/admin/users/{target_uid}/status', headers=admin_headers, json={'status': 'deactivated'})
+        assert deact.status_code == 200
+        assert deact.get_json()['user']['account_status'] == 'deactivated'
+        assert deact.get_json()['user']['is_active'] is False
+
+        act = client.patch(f'/api/admin/users/{target_uid}/status', headers=admin_headers, json={'status': 'active'})
+        assert act.status_code == 200
+        assert act.get_json()['user']['account_status'] == 'active'
+        assert act.get_json()['user']['is_active'] is True
+
+        # 3. Admin updates subscription plan metadata
+        plan_res = client.put('/api/admin/plans', headers=admin_headers, json={
+            'tier_code': 'premium',
+            'plan_name': 'Healthy360 Plus Pro',
+            'price_monthly': 12.50,
+            'currency': 'SGD',
+            'benefits': ['Unlimited AI Plans', 'Priority Insights'],
+            'is_active': True,
+        })
+        assert plan_res.status_code == 200
+        updated_plan = plan_res.get_json()['plan']
+        assert updated_plan['planName'] == 'Healthy360 Plus Pro'
+        assert updated_plan['priceMonthly'] == 12.50
+        assert updated_plan['benefits'] == ['Unlimited AI Plans', 'Priority Insights']
+    finally:
+        db.close()
+
+
+def test_business_extended_profile_and_free_tier_quota():
+    client = app.test_client()
+
+    # 1. Business extended profile fields
+    _, biz = register(client, role='business')
+    biz_headers = {'Authorization': f"Bearer {biz['token']}"}
+    upd = client.put('/api/profile', headers=biz_headers, json={
+        'businessName': 'Apex Wellness SG',
+        'businessCategory': 'Yoga & Mindfulness',
+        'businessLocation': '10 Marina Blvd, Singapore',
+        'businessContact': 'hello@apexwellness.sg',
+        'businessDescription': 'Boutique studio specializing in recovery yoga.',
+    })
+    assert upd.status_code == 200
+    u = upd.get_json()['user']
+    assert u['businessName'] == 'Apex Wellness SG'
+    assert u['businessCategory'] == 'Yoga & Mindfulness'
+    assert u['businessLocation'] == '10 Marina Blvd, Singapore'
+    assert u['businessContact'] == 'hello@apexwellness.sg'
+    assert u['businessDescription'] == 'Boutique studio specializing in recovery yoga.'
+
+    # 2. Free-tier generator monthly quota
+    from app import FREE_MONTHLY_GENERATOR_QUOTA
+    _, reg = register(client)
+    reg_headers = {'Authorization': f"Bearer {reg['token']}"}
+    assert client.post('/api/log-metrics', headers=reg_headers, json={
+        'sleep': 7.5, 'heartRate': 68, 'steps': 8000, 'fatigue': 4,
+    }).status_code == 200
+
+    for i in range(FREE_MONTHLY_GENERATOR_QUOTA):
+        res = client.post('/api/premium/plans', headers=reg_headers, json={'type': 'workout' if i % 2 == 0 else 'meal'})
+        assert res.status_code == 201
+        assert res.get_json()['quota']['remaining'] == FREE_MONTHLY_GENERATOR_QUOTA - (i + 1)
+
+    over = client.post('/api/premium/plans', headers=reg_headers, json={'type': 'workout'})
+    assert over.status_code == 403
+    assert 'limit reached' in over.get_json()['error'].lower()
+
+
+def test_professional_article_submission_approval_and_byline():
+    client = app.test_client()
+    _, biz = register(client, role='business')
+    biz_headers = {'Authorization': f"Bearer {biz['token']}"}
+
+    # Business professional submits an evidence-based article
+    sub = client.post('/api/articles/submit', headers=biz_headers, json={
+        'title': 'HRV-Guided Recovery Pacing',
+        'authorName': 'Dr. Marcus Tan, DPT',
+        'authorCredentials': 'Registered Sports Physiotherapist',
+        'category': 'recovery_pacing',
+        'readTimeMinutes': 7,
+        'summary': 'Using heart rate variability trends to pace weekly training.',
+        'content': 'Full evidence-based guide on parasympathetic recovery...',
+        'references': ['Plews et al. (2013). Training adaptation and HRV. Sports Med.'],
+    })
+    assert sub.status_code == 201
+    art = sub.get_json()['article']
+    assert art['status'] == 'pending'
+    assert art['authorName'] == 'Dr. Marcus Tan, DPT'
+
+    # Premium user cannot see pending article yet
+    _, prem = register(client)
+    prem_headers = {'Authorization': f"Bearer {prem['token']}"}
+    db = SessionLocal()
+    try:
+        prem_u = db.query(User).filter_by(user_id=prem['user']['user_id']).one()
+        prem_u.role = 'premium'
+        _, admin_reg = register(client)
+        admin_u = db.query(User).filter_by(user_id=admin_reg['user']['user_id']).one()
+        admin_u.role = 'admin'
+        db.commit()
+        admin_token = create_access_token(admin_u.user_id, admin_u.session_version)
+        admin_headers = {'Authorization': f"Bearer {admin_token}"}
+    finally:
+        db.close()
+
+    assert client.get('/api/articles', headers=prem_headers).get_json()['articles'] == []
+
+    # Admin reviews and approves
+    queue = client.get('/api/admin/articles', headers=admin_headers)
+    assert queue.status_code == 200
+    assert len(queue.get_json()['articles']) == 1
+
+    approve = client.patch(f"/api/admin/articles/{art['id']}/status", headers=admin_headers, json={'status': 'approved'})
+    assert approve.status_code == 200
+    assert approve.get_json()['article']['status'] == 'approved'
+
+    # Premium user now sees approved article with author credentials & references
+    live = client.get('/api/articles', headers=prem_headers).get_json()['articles']
+    assert len(live) == 1
+    assert live[0]['authorCredentials'] == 'Registered Sports Physiotherapist'
+    assert live[0]['references'] == ['Plews et al. (2013). Training adaptation and HRV. Sports Med.']
+
+
+def test_partner_storefront_perks_and_business_publishing():
+    client = app.test_client()
+    _, biz = register(client, role='business')
+    biz_headers = {'Authorization': f"Bearer {biz['token']}"}
+
+    # Business partner publishes a free sponsored perk to the Store
+    pub = client.post('/api/business/products', headers=biz_headers, json={
+        'type': 'partner_perk',
+        'title': '15% Off Recovery Cryo & Massage',
+        'description': 'Partner sponsor perk for Healthy360 members.',
+        'price': 0,
+        'redeemCode': 'H360-CRYO15',
+        'locations': 'Tanjong Pagar Studio',
+    })
+    assert pub.status_code == 201
+    item = pub.get_json()['item']
+    assert item['isSponsored'] is True
+    assert item['content']['redeemCode'] == 'H360-CRYO15'
+
+    # Registered member sees the partner perk in Store catalog and can claim it
+    _, reg = register(client)
+    reg_headers = {'Authorization': f"Bearer {reg['token']}"}
+    catalog = client.get('/api/products', headers=reg_headers).get_json()['products']
+    perk = next((p for p in catalog if p['id'] == item['id']), None)
+    assert perk is not None
+    assert perk['is_sponsored'] is True
+
+    claim = client.post(f"/api/products/{perk['id']}/purchase", headers=reg_headers)
+    assert claim.status_code == 201
+
+    # Business removes the perk
+    rem = client.delete(f"/api/business/products/{item['id']}", headers=biz_headers)
+    assert rem.status_code == 200
+
+
+def test_points_earning_and_perk_redemption():
+    client = app.test_client()
+    _, biz = register(client, role='business')
+    biz_headers = {'Authorization': f"Bearer {biz['token']}"}
+    today = date.today().isoformat()
+    ch = client.post('/api/business/challenges', headers=biz_headers, json={
+        'title': 'Points Step Sprint', 'target': 5000, 'startDate': today, 'endDate': today,
+    }).get_json()['challenge']
+
+    _, reg = register(client)
+    reg_headers = {'Authorization': f"Bearer {reg['token']}"}
+
+    # 1. Join challenge (+50 pts)
+    join_res = client.post(f"/api/challenges/{ch['id']}/participation", headers=reg_headers, json={'consent': True})
+    assert join_res.status_code == 201
+    assert join_res.get_json()['pointsEarned'] == 50
+    assert join_res.get_json()['pointsBalance'] == 50
+
+    # 2. Complete a fitness goal (+100 pts)
+    goal_res = client.post('/api/goals', headers=reg_headers, json={
+        'title': 'Hit 8k Steps', 'category': 'steps', 'target': 8000, 'current': 8000,
+        'unit': 'steps', 'deadline': today, 'status': 'completed',
+    })
+    assert goal_res.status_code == 201
+    assert goal_res.get_json()['pointsBalance'] == 150
+
+    # 3. Log a workout activity (+25 pts)
+    act_res = client.post('/api/activities', headers=reg_headers, json={
+        'title': 'Evening Walk', 'date': today, 'duration': 30, 'notes': 'Good pace',
+    })
+    assert act_res.status_code == 201
+
+    pts = client.get('/api/points', headers=reg_headers).get_json()
+    assert pts['pointsBalance'] == 175
+    assert len(pts['transactions']) == 3
+
+    # 4. Redeem a sponsor perk (50 pts)
+    catalog = client.get('/api/products', headers=reg_headers).get_json()['products']
+    perk = next(p for p in catalog if p['code'] == 'sponsor_purefuel_recovery')
+    redeem = client.post(f"/api/products/{perk['id']}/redeem", headers=reg_headers)
+    assert redeem.status_code == 201
+    assert redeem.get_json()['pointsSpent'] == 50
+    assert redeem.get_json()['pointsBalance'] == 125
+
+    # 5. Purchase a paid item using points discount
+    paid = next(p for p in catalog if p['price_cents'] > 0 and not p['premium_only'])
+    disc = client.post(f"/api/products/{paid['id']}/purchase", headers=reg_headers, json={'usePointsDiscount': True})
+    assert disc.status_code == 201
+    assert disc.get_json()['discountCents'] == 125
+    assert disc.get_json()['pointsBalance'] == 0
+
+
+def test_multi_type_challenges_and_checkin_goal_points_sync():
+    client = app.test_client()
+    _, biz = register(client, role='business')
+    biz_headers = {'Authorization': f"Bearer {biz['token']}"}
+    today = date.today().isoformat()
+
+    # 1. Business creates an Active Minutes challenge (non-step challenge)
+    ch_res = client.post('/api/business/challenges', headers=biz_headers, json={
+        'title': '30-Min Active Burst',
+        'metric': 'active_minutes',
+        'target': 30,
+        'startDate': today,
+        'endDate': today,
+    })
+    assert ch_res.status_code == 201
+    ch = ch_res.get_json()['challenge']
+    assert ch['metric'] == 'active_minutes'
+
+    _, reg = register(client)
+    reg_headers = {'Authorization': f"Bearer {reg['token']}"}
+
+    # 2. Member sets active daily steps & sleep goals
+    goal_res = client.post('/api/goals', headers=reg_headers, json={
+        'title': 'Walk 8k Today', 'category': 'steps', 'target': 8000, 'current': 0,
+        'unit': 'steps', 'deadline': today, 'status': 'active',
+    })
+    assert goal_res.status_code == 201
+    goal_id = goal_res.get_json()['goal']['id']
+
+    sleep_goal_res = client.post('/api/goals', headers=reg_headers, json={
+        'title': 'Sleep 7.5 Hours', 'category': 'sleep', 'target': 7.5, 'current': 0,
+        'unit': 'hours', 'deadline': today, 'status': 'active',
+    })
+    assert sleep_goal_res.status_code == 201
+
+    # 3. Member submits a daily check-in with 9000 steps & 8.0h sleep -> +15 + 100 + 100 = 215 pts
+    ci_res = client.post('/api/log-metrics', headers=reg_headers, json={
+        'sleep': 8.0, 'heartRate': 68, 'steps': 9000, 'fatigue': 4,
+    })
+    assert ci_res.status_code == 200
+    ci_data = ci_res.get_json()
+    assert ci_data['pointsEarned'] == 215
+    assert ci_data['pointsBalance'] == 215
+    assert 'Walk 8k Today' in ci_data['completedGoals']
+    assert 'Sleep 7.5 Hours' in ci_data['completedGoals']
+
+    # Verify goal is marked completed in /api/goals
+    goals_list = client.get('/api/goals', headers=reg_headers).get_json()['goals']
+    updated_goal = next(g for g in goals_list if g['id'] == goal_id)
+    assert updated_goal['status'] == 'completed'
+    assert updated_goal['current'] == 9000
+
+    # 4. Member joins Active Minutes challenge (+50 pts) and logs a 40-min workout (+25 pts)
+    join_res = client.post(f"/api/challenges/{ch['id']}/participation", headers=reg_headers, json={'consent': True})
+    assert join_res.status_code == 201
+    assert join_res.get_json()['pointsBalance'] == 265
+
+    client.post('/api/activities', headers=reg_headers, json={
+        'title': 'Tempo Run', 'date': today, 'duration': 40, 'notes': 'Strong run',
+    })
+
+    # 5. Viewing leaderboard scores 40 active_minutes >= 30 target -> awards +150 completion bonus!
+    lb = client.get(f"/api/challenges/{ch['id']}/leaderboard", headers=reg_headers).get_json()
+    assert lb['standings'][0]['score'] == 40
+    assert lb['currentUserRank'] == 1
+
+    pts = client.get('/api/points', headers=reg_headers).get_json()
+    assert pts['pointsBalance'] == 440  # 215 + 50 + 25 + 150
+
+
+
+
+
+
 
 
 

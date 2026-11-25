@@ -583,7 +583,7 @@ export default function HomePage() {
       </section>
 
       {/* PRICING & SUBSCRIPTION SECTION */}
-      <section className="features-section" id="pricing">
+      <section className="pricing-section" id="pricing">
         <div className="section-header">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
             <Icon name="sparkles" size={14} /> Transparent & Flexible Plans
@@ -592,8 +592,8 @@ export default function HomePage() {
           <p className="sub-text">Choose the right level of support for your lifestyle journey. Upgrade or cancel anytime.</p>
 
           {/* Billing Cycle Toggle */}
-          <div style={{ display: 'flex', justifyContent: 'center', margin: '1.5rem 0 0.5rem 0' }}>
-            <div style={{ display: 'inline-flex', background: '#f3f4f6', padding: '0.35rem', borderRadius: '999px', border: '1px solid #e5e7eb' }}>
+          <div className="billing-toggle-wrap">
+            <div className="billing-toggle-pill">
               <button
                 type="button"
                 style={{
@@ -639,7 +639,7 @@ export default function HomePage() {
         </div>
 
         {/* Plan Cards */}
-        <div className="responsive-card-grid" style={{ maxWidth: '960px', margin: '0 auto' }}>
+        <div className="pricing-cards-grid">
           {/* Core Plan */}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '1px solid #e5e7eb' }}>
             <div>
@@ -747,15 +747,26 @@ export default function HomePage() {
       </section>
 
       {/* PUBLIC FEEDBACK */}
-      <section className="card">
-        <h2>Public feedback</h2>
-        <p className="sub-text">Feedback is shared by other real users</p>
+      <section className="feedback-section">
+        <div className="section-header">
+          <h2>Community Feedback</h2>
+          <p className="sub-text">Direct reflections and ratings shared by active members</p>
+        </div>
         {feedbackError && <p className="alert-error" role="alert">Could not load feedback: {feedbackError}</p>}
-        {!feedbackError && feedback.length === 0 && <p className="sub-text">No public feedback yet.</p>}
-        {feedback.map((item) => <div className="form-group" key={item.id}>
-          <p>{item.comment || 'No written comment.'}</p>
-          <span className="sub-text">{item.clarity ? `Clarity: ${item.clarity}/5` : ''} {item.trust ? `Trust: ${item.trust}/5` : ''}</span>
-        </div>)}
+        {!feedbackError && feedback.length === 0 && <p className="sub-text" style={{ textAlign: 'center' }}>No public feedback yet.</p>}
+        {!feedbackError && feedback.length > 0 && (
+          <div className="feedback-grid">
+            {feedback.map((item) => (
+              <div className="feedback-card" key={item.id}>
+                <p className="feedback-comment">"{item.comment || 'No written comment.'}"</p>
+                <div className="feedback-meta">
+                  {item.clarity ? <span className="feedback-badge clarity">Clarity: {item.clarity}/5</span> : null}
+                  {item.trust ? <span className="feedback-badge trust">Trust: {item.trust}/5</span> : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );

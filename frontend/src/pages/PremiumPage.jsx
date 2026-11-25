@@ -7,6 +7,10 @@ import {
   getPremiumArticles,
   getPremiumPlans,
   deletePremiumPlan,
+  getProducts,
+  getPurchases,
+  purchaseProduct,
+  redeemProductWithPoints,
 } from '../api';
 import Icon from '../components/Icon';
 
@@ -50,11 +54,18 @@ export default function PremiumPage() {
   const isPremium = user?.role === 'premium';
 
   const [plans, setPlans] = useState([]);
+  const [quota, setQuota] = useState(null);
   const [articles, setArticles] = useState([]);
+  const [articleFilter, setArticleFilter] = useState('all');
+  const [activeArticle, setActiveArticle] = useState(null);
+  const [curatedPrograms, setCuratedPrograms] = useState([]);
+  const [programFilter, setProgramFilter] = useState('all');
+  const [ownedIds, setOwnedIds] = useState(new Set());
+  const [activeProgram, setActiveProgram] = useState(null);
   const [insights, setInsights] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all'); // 'all' | 'workout' | 'meal'
   const [modality, setModality] = useState('walking');
-  const [dietary, setDietary] = useState('vegan');
+  const [dietary, setDietary] = useState('high_protein');
   const [duration, setDuration] = useState(30);
 
   const [loading, setLoading] = useState(true);
@@ -66,23 +77,30 @@ export default function PremiumPage() {
 
   useEffect(() => {
     let active = true;
+    const tasks = [getPremiumPlans(), getProducts().catch(() => null), getPurchases().catch(() => null)];
     if (isPremium) {
-      Promise.all([getPremiumPlans(), getPremiumArticles(), getGoalInsights()])
-        .then(([planData, articleData, insightData]) => {
-          if (!active) return;
-          setPlans(planData.plans || []);
-          setArticles(articleData.articles || []);
-          setInsights(insightData.insights || []);
-        })
-        .catch((err) => {
-          if (active) setError(err.message);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    } else {
-      setLoading(false);
+      tasks.push(getPremiumArticles(), getGoalInsights());
     }
+    Promise.all(tasks)
+      .then(([planData, prodData, purchData, articleData, insightData]) => {
+        if (!active) return;
+        setPlans(planData.plans || []);
+        if (planData.quota) setQuota(planData.quota);
+        if (prodData?.products) {
+          setCuratedPrograms(prodData.products.filter((p) => ['meal_plan', 'workout_plan', 'partner_program'].includes(p.type)));
+        }
+        if (purchData?.purchases) {
+          setOwnedIds(new Set(purchData.purchases.map((p) => p.product_id)));
+        }
+        if (articleData) setArticles(articleData.articles || []);
+        if (insightData) setInsights(insightData.insights || []);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -96,6 +114,7 @@ export default function PremiumPage() {
       const options = type === 'workout' ? { modality, duration } : { dietary };
       const res = await generatePremiumPlan(type, options);
       setPlans(res.plans || []);
+      if (res.quota) setQuota(res.quota);
       const newPlan = res.plans?.[0];
       setMessage(`Generated new ${type === 'workout' ? 'workout routine' : 'meal blueprint'}: "${newPlan?.title || 'Plan'}"`);
     } catch (err) {
@@ -139,14 +158,14 @@ export default function PremiumPage() {
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="sparkles" size={14} /> Healthy360 Plus Studio
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: '2rem' }}>AI Workout & Nutrition Generators</h1>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+            <h1 style={{ margin: 0 }}>AI Workout & Nutrition Generators</h1>
             <p className="sub-text" style={{ margin: '0.25rem 0 0 0', fontSize: '0.95rem' }}>
               Adaptive routines and whole-food meal blueprints calibrated to today's XGBoost recovery state.
             </p>
           </div>
-          <span className={`role-badge role-${user?.role}`} style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}>
+          <span className={`role-badge role-${user?.role}`} style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem', flexShrink: 0 }}>
             {user?.role?.toUpperCase()}
           </span>
         </div>
@@ -232,6 +251,37 @@ export default function PremiumPage() {
               <Icon name="refresh" size={20} style={{ color: '#059669' }} />
             </div>
 
+            {!isPremium && quota && (
+              <div
+                style={{
+                  background: quota.remaining > 0 ? '#eff6ff' : '#fef2f2',
+                  border: `1px solid ${quota.remaining > 0 ? '#bfdbfe' : '#fecaca'}`,
+                  color: quota.remaining > 0 ? '#1e40af' : '#b91c1c',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: '8px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>
+                  {quota.remaining > 0
+                    ? `Free Tier Quota: ${quota.remaining} of ${quota.limit} generations remaining this month`
+                    : `Free Tier Quota Exhausted (${quota.used}/${quota.limit} used this month)`}
+                </span>
+                {quota.remaining === 0 && (
+                  <Link to="/subscription" style={{ color: '#b91c1c', textDecoration: 'underline' }}>
+                    Upgrade to Plus
+                  </Link>
+                )}
+              </div>
+            )}
+
             {/* Workout Generator Box */}
             <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.95rem', color: '#0f172a', marginBottom: '0.5rem' }}>
@@ -270,7 +320,7 @@ export default function PremiumPage() {
               <button
                 type="button"
                 className="submit-btn"
-                disabled={generating || !isPremium}
+                disabled={generating || (!isPremium && quota && quota.remaining <= 0)}
                 onClick={() => handleGenerate('workout')}
                 style={{ padding: '0.6rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}
               >
@@ -281,32 +331,37 @@ export default function PremiumPage() {
             {/* Meal Plan Generator Box */}
             <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.95rem', color: '#0f172a', marginBottom: '0.5rem' }}>
-                <Icon name="sparkles" size={16} /> 2. Generate Plant-Based Meal Plan
+                <Icon name="sparkles" size={16} /> 2. Generate Nutrition & Meal Plan
               </div>
               <div style={{ marginBottom: '0.75rem' }}>
                 <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.25rem' }}>
-                  Dietary Style
+                  Nutrition Goal / Meal Style
                 </label>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  {['vegan', 'vegetarian'].map((d) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '0.45rem' }}>
+                  {[
+                    { id: 'high_protein', label: 'High Protein' },
+                    { id: 'high_vitamins', label: 'High Vitamins' },
+                    { id: 'balanced', label: 'Balanced' },
+                    { id: 'vegetarian', label: 'Vegetarian' },
+                    { id: 'vegan', label: 'Vegan' },
+                  ].map((d) => (
                     <button
-                      key={d}
+                      key={d.id}
                       type="button"
                       style={{
-                        flex: 1,
-                        padding: '0.4rem',
-                        borderRadius: '6px',
-                        border: `1.5px solid ${dietary === d ? '#10b981' : '#cbd5e1'}`,
-                        background: dietary === d ? '#ecfdf5' : '#ffffff',
-                        color: dietary === d ? '#065f46' : '#475569',
+                        padding: '0.45rem 0.5rem',
+                        borderRadius: '8px',
+                        border: `1.5px solid ${dietary === d.id ? '#10b981' : '#cbd5e1'}`,
+                        background: dietary === d.id ? '#ecfdf5' : '#ffffff',
+                        color: dietary === d.id ? '#065f46' : '#475569',
                         fontWeight: 600,
-                        fontSize: '0.85rem',
+                        fontSize: '0.82rem',
                         cursor: 'pointer',
-                        textTransform: 'capitalize',
+                        textAlign: 'center',
                       }}
-                      onClick={() => setDietary(d)}
+                      onClick={() => setDietary(d.id)}
                     >
-                      {d}
+                      {d.label}
                     </button>
                   ))}
                 </div>
@@ -314,11 +369,11 @@ export default function PremiumPage() {
               <button
                 type="button"
                 className="btn-outline"
-                disabled={generating || !isPremium}
+                disabled={generating || (!isPremium && quota && quota.remaining <= 0)}
                 onClick={() => handleGenerate('meal')}
                 style={{ width: '100%', padding: '0.6rem 1rem', fontSize: '0.9rem', fontWeight: 600 }}
               >
-                {generating ? 'Formulating Menu...' : '🥗 Generate Daily Meal Blueprint'}
+                {generating ? 'Formulating Menu...' : '🥗 Generate Personalized Meal Plan'}
               </button>
             </div>
           </section>
@@ -355,7 +410,7 @@ export default function PremiumPage() {
             </div>
 
             {/* Active Plans Rendering */}
-            {isPremium ? (
+            {(isPremium || plans.length > 0) ? (
               filteredPlans.length === 0 ? (
                 <div className="card" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
                   <Icon name="sparkles" size={32} style={{ color: '#94a3b8', margin: '0 auto 0.75rem auto' }} />
@@ -540,42 +595,240 @@ export default function PremiumPage() {
               <Icon name="book" size={18} style={{ color: '#059669' }} />
               <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Approved Recovery & Health Science</h2>
             </div>
-            <p className="sub-text" style={{ fontSize: '0.82rem', marginBottom: '1rem' }}>
+            <p className="sub-text" style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>
               Expert-reviewed educational guides on sleep hygiene, parasympathetic recovery, and nutrition science.
             </p>
+            <div className="scroll-tabs" style={{ marginBottom: '0.85rem' }}>
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'sleep_science', label: 'Sleep' },
+                { id: 'recovery_pacing', label: 'Recovery' },
+                { id: 'nutrition_habits', label: 'Nutrition' },
+                { id: 'cardio_training', label: 'Cardio' },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="btn-outline btn-sm"
+                  style={{
+                    borderRadius: '999px',
+                    whiteSpace: 'nowrap',
+                    background: articleFilter === cat.id ? '#ecfdf5' : '#ffffff',
+                    borderColor: articleFilter === cat.id ? '#10b981' : '#e5e7eb',
+                    color: articleFilter === cat.id ? '#065f46' : '#4b5563',
+                  }}
+                  onClick={() => setArticleFilter(cat.id)}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
 
-            {articles.length === 0 ? (
+            {articles.filter((a) => articleFilter === 'all' || a.category === articleFilter).length === 0 ? (
               <p className="sub-text" style={{ padding: '0.5rem 0' }}>
-                No published articles available yet. Check back soon for approved scientific content.
+                No published articles in this category yet.
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                {articles.map((article) => (
+                {articles.filter((a) => articleFilter === 'all' || a.category === articleFilter).map((article) => (
                   <article
                     key={article.id}
                     style={{
                       background: '#ffffff',
                       border: '1px solid #e5e7eb',
                       borderRadius: '8px',
-                      padding: '0.85rem',
+                      padding: '0.95rem',
                     }}
                   >
-                    <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 700, textTransform: 'uppercase' }}>
-                      {article.category || 'Recovery Science'}
-                    </span>
-                    <h3 style={{ fontSize: '0.98rem', margin: '0.2rem 0 0.35rem 0', color: '#0f172a' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 700, textTransform: 'uppercase' }}>
+                        {(article.category || 'recovery_pacing').replace(/_/g, ' ')}
+                      </span>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                        {article.readTimeMinutes || 6} min read
+                      </span>
+                    </div>
+                    <h3 style={{ fontSize: '1rem', margin: '0.25rem 0 0.3rem 0', color: '#0f172a' }}>
                       {article.title}
                     </h3>
-                    <p style={{ margin: 0, fontSize: '0.82rem', color: '#64748b', lineHeight: 1.45 }}>
+                    <div style={{ fontSize: '0.76rem', color: '#065f46', fontWeight: 600, marginBottom: '0.4rem' }}>
+                      By {article.authorName || 'Healthy360 Editorial'} · {article.authorCredentials || 'Verified Professional'}
+                    </div>
+                    <p style={{ margin: '0 0 0.65rem 0', fontSize: '0.82rem', color: '#64748b', lineHeight: 1.45 }}>
                       {article.summary}
                     </p>
+                    <button
+                      type="button"
+                      className="btn-outline btn-sm"
+                      onClick={() => setActiveArticle(article)}
+                    >
+                      Read Full Article →
+                    </button>
                   </article>
                 ))}
               </div>
             )}
           </section>
+
+          {/* CURATED MULTI-WEEK PROGRAMS & MEAL PLANS (Moved from Store) */}
+          <section className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Icon name="award" size={18} style={{ color: '#059669' }} />
+                <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Curated Multi-Week Programs & Meal Plans</h2>
+              </div>
+              <Link to="/rewards" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#059669' }}>
+                Redeem Perks in Rewards →
+              </Link>
+            </div>
+            <p className="sub-text" style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>
+              Structured 7-day meal plans and 4-week progressive routines. Unlock with Healthy360 Points or SGD.
+            </p>
+            <div className="scroll-tabs" style={{ marginBottom: '0.85rem' }}>
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'meal_plan', label: 'Meal Plans' },
+                { id: 'workout_plan', label: 'Workout Programs' },
+                { id: 'partner_program', label: 'Partner Programs' },
+              ].map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="btn-outline btn-sm"
+                  style={{
+                    borderRadius: '999px',
+                    whiteSpace: 'nowrap',
+                    background: programFilter === cat.id ? '#eff6ff' : '#ffffff',
+                    borderColor: programFilter === cat.id ? '#3b82f6' : '#e5e7eb',
+                    color: programFilter === cat.id ? '#1d4ed8' : '#4b5563',
+                  }}
+                  onClick={() => setProgramFilter(cat.id)}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+            {curatedPrograms.filter((p) => programFilter === 'all' || p.type === programFilter).length === 0 ? (
+              <p className="sub-text">No curated programs in this category right now.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {curatedPrograms.filter((p) => programFilter === 'all' || p.type === programFilter).map((prog) => {
+                  const isOwned = ownedIds.has(prog.id);
+                  return (
+                    <div key={prog.id} style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.85rem', background: isOwned ? '#fafdfb' : '#ffffff' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{prog.title}</strong>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669' }}>
+                          {isOwned ? '✓ UNLOCKED' : `${prog.points_cost || prog.price_cents} pts / SGD $${(prog.price_cents / 100).toFixed(2)}`}
+                        </span>
+                      </div>
+                      <p className="sub-text" style={{ fontSize: '0.8rem', margin: '0.3rem 0 0.6rem 0' }}>{prog.description}</p>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        {isOwned ? (
+                          <button type="button" className="btn-outline btn-sm" style={{ borderColor: '#10b981', color: '#059669' }} onClick={() => setActiveProgram(prog)}>
+                            Open Program →
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-outline btn-sm"
+                              style={{ borderColor: '#10b981', color: '#065f46' }}
+                              onClick={async () => {
+                                setError('');
+                                try {
+                                  const r = await redeemProductWithPoints(prog.id);
+                                  setOwnedIds((prev) => new Set(prev).add(prog.id));
+                                  setMessage(r.message || `Unlocked ${prog.title} with points!`);
+                                } catch (err) { setError(err.message); }
+                              }}
+                            >
+                              Redeem ({prog.points_cost || prog.price_cents} pts)
+                            </button>
+                            <button
+                              type="button"
+                              className="submit-btn btn-sm"
+                              style={{ width: 'auto', padding: '0.3rem 0.75rem', fontSize: '0.8rem' }}
+                              onClick={async () => {
+                                setError('');
+                                try {
+                                  await purchaseProduct(prog.id);
+                                  setOwnedIds((prev) => new Set(prev).add(prog.id));
+                                  setMessage(`Unlocked ${prog.title}!`);
+                                } catch (err) { setError(err.message); }
+                              }}
+                            >
+                              Unlock (SGD ${(prog.price_cents / 100).toFixed(2)})
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       </div>
+
+      {activeProgram && (
+        <div className="modal-overlay" onClick={() => setActiveProgram(null)}>
+          <div className="modal" style={{ maxWidth: '680px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
+              <h2 style={{ margin: 0 }}>{activeProgram.title}</h2>
+              <button type="button" className="btn-outline btn-sm" onClick={() => setActiveProgram(null)}>✕</button>
+            </div>
+            {(activeProgram.content?.days || []).map((d) => (
+              <div key={d.day} style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '8px', marginBottom: '0.6rem', fontSize: '0.88rem' }}>
+                <strong>Day {d.day}:</strong> 🍳 {d.breakfast} · 🥗 {d.lunch} · 🍲 {d.dinner}
+              </div>
+            ))}
+            {(activeProgram.content?.weeks || []).map((w) => (
+              <div key={w.week} style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '8px', marginBottom: '0.6rem', fontSize: '0.88rem' }}>
+                <strong>Week {w.week}</strong>
+                <ul style={{ margin: '0.35rem 0 0 1.1rem', padding: 0 }}>
+                  {w.sessions.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeArticle && (
+        <div className="modal-overlay" onClick={() => setActiveArticle(null)}>
+          <div className="modal" style={{ maxWidth: '680px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.85rem', marginBottom: '1rem' }}>
+              <div>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
+                  {(activeArticle.category || '').replace(/_/g, ' ')} · {activeArticle.readTimeMinutes || 6} min read
+                </span>
+                <h2 style={{ margin: '0.25rem 0 0.25rem 0' }}>{activeArticle.title}</h2>
+                <div style={{ fontSize: '0.85rem', color: '#475569' }}>
+                  <strong>{activeArticle.authorName}</strong> — {activeArticle.authorCredentials}
+                </div>
+              </div>
+              <button type="button" className="btn-outline btn-sm" onClick={() => setActiveArticle(null)}>✕</button>
+            </div>
+            <div style={{ background: '#fef3c7', color: '#92400e', padding: '0.55rem 0.8rem', borderRadius: '6px', fontSize: '0.82rem', marginBottom: '1rem' }}>
+              Educational lifestyle content reviewed for general wellness; not medical advice.
+            </div>
+            <p style={{ fontWeight: 500, color: '#111827', lineHeight: 1.6 }}>{activeArticle.summary}</p>
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65, color: '#374151', marginBottom: '1.25rem' }}>
+              {activeArticle.content}
+            </div>
+            {Array.isArray(activeArticle.references) && activeArticle.references.length > 0 && (
+              <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '0.85rem' }}>
+                <h4 style={{ fontSize: '0.85rem', color: '#475569', textTransform: 'uppercase', margin: '0 0 0.4rem 0' }}>References</h4>
+                <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.8rem', color: '#64748b', lineHeight: 1.5 }}>
+                  {activeArticle.references.map((r, i) => <li key={i}>{r}</li>)}
+                </ol>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

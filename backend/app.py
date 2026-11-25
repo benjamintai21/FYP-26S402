@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Flask, jsonify, request, send_file
 from flask_cors import CORS
-from sqlalchemy import func
+from sqlalchemy import func, inspect, or_, text
 from sqlalchemy.exc import IntegrityError
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -28,8 +28,8 @@ except ImportError:
     FAIRLEARN_AVAILABLE = False
 
 from ml.service import InvalidMetricError, RecommendationService
-from database import init_db, SessionLocal
-from models import User, UserProfile, DailyLog, Recommendation, UserPreference, FitnessGoal, RevokedToken, BusinessService, BusinessEvent, BusinessPost, EventRegistration, ServiceReservation, EventNotification, Feedback, SubscriptionPlan, UserSubscription, GeneratedPlan, EducationalArticle, Challenge, ChallengeEntry, Cohort, CohortMember, Consent, ActivityLog, Product, Purchase, SystemAuditLog, FairnessAudit
+from database import engine, init_db, SessionLocal
+from models import User, UserProfile, DailyLog, Recommendation, UserPreference, FitnessGoal, RevokedToken, BusinessService, BusinessEvent, BusinessPost, EventRegistration, ServiceReservation, EventNotification, Feedback, SubscriptionPlan, UserSubscription, GeneratedPlan, EducationalArticle, Challenge, ChallengeEntry, Cohort, CohortMember, Consent, ActivityLog, Product, Purchase, PointTransaction, SystemAuditLog, FairnessAudit
 from ml.config import SHORT_PLANS
 from auth import hash_password, verify_password, create_access_token, verify_token
 
@@ -49,11 +49,50 @@ def internal_error(_error):
     return jsonify({'error': 'An internal error occurred'}), 500
 
 
+def _award_points(db, user, amount, source_type, description, reference_key=None):
+    """Award or deduct Healthy360 points idempotently when reference_key is provided."""
+    if reference_key:
+        existing = db.query(PointTransaction).filter_by(user_id=user.id, reference_key=reference_key).first()
+        if existing:
+            return 0
+    user.points_balance = max(0, int(getattr(user, 'points_balance', 0) or 0) + int(amount))
+    db.add(PointTransaction(
+        user_id=user.id,
+        amount=int(amount),
+        source_type=source_type,
+        reference_key=reference_key,
+        description=description[:255],
+    ))
+    return int(amount)
+
+
+def _points_cost_for_product(p):
+    explicit = int(getattr(p, 'points_cost', 0) or 0)
+    if explicit > 0:
+        return explicit
+    return max(50, int(p.price_cents or 0))
+
+
 def user_payload(user):
-    return {
+    status = getattr(user, 'account_status', None) or ('active' if user.is_active else 'suspended')
+    payload = {
         'user_id': user.user_id, 'email': user.email, 'name': user.name,
         'onboarded': user.onboarded, 'role': user.role, 'is_active': user.is_active,
+        'account_status': status,
+        'points_balance': getattr(user, 'points_balance', 0) or 0,
     }
+    if user.role == 'business':
+        bp = getattr(user, 'business_profile_json', None) or {}
+        if not isinstance(bp, dict):
+            bp = {}
+        payload.update({
+            'businessName': user.name,
+            'businessCategory': bp.get('category', ''),
+            'businessDescription': bp.get('description', ''),
+            'businessLocation': bp.get('location', ''),
+            'businessContact': bp.get('contact', ''),
+        })
+    return payload
 
 
 def profile_payload(profile):
@@ -326,6 +365,8 @@ DEFAULT_PRODUCTS = [
         'description': 'Expert-reviewed article on circadian rhythms, sleep pressure, and practical habits for better sleep.',
         'content_json': {
             'category': 'sleep_science',
+            'authorName': 'Dr. Evelyn Chua, PhD',
+            'authorCredentials': 'Circadian & Sleep Neuroscientist · Clinical Sleep Researcher',
             'reading_time_minutes': 8,
             'is_premium_only': True,
             'summary': 'Keeping a regular bedtime trains your body clock and improves how refreshed you feel.',
@@ -334,6 +375,10 @@ DEFAULT_PRODUCTS = [
                 {'heading': '2. Light Timing as an Anchor', 'body': 'Viewing 10-15 minutes of natural sunlight within an hour of waking resets the suprachiasmatic nucleus, advancing melatonin release by 14-16 hours.'},
                 {'heading': '3. Temperature & Melatonin', 'body': 'Core body temperature must drop by ~1°C (2°F) to initiate sleep. A cool bedroom (18-20°C / 65-68°F) and a warm shower 90 minutes before bed facilitate this vasodilation.'},
                 {'heading': '4. Actionable Evening Routine', 'body': 'Avoid caffeine within 8 hours of sleep, dim ambient lights 2 hours prior, and replace high-arousal screens with light reading or gentle breathwork.'},
+            ],
+            'references': [
+                'Borbély, A. A. et al. (2016). The two-process model of sleep regulation: a reappraisal. Journal of Sleep Research, 25(2), 131–143.',
+                'Harding, E. C., Franks, N. P., & Wisden, W. (2019). The temperature dependence of sleep. Frontiers in Neuroscience, 13, 336.',
             ],
         },
         'price_cents': 99,
@@ -348,6 +393,8 @@ DEFAULT_PRODUCTS = [
         'description': 'Expert-reviewed article on active recovery principles and gentle movement for rest days.',
         'content_json': {
             'category': 'recovery_pacing',
+            'authorName': 'Dr. Marcus Tan, DPT',
+            'authorCredentials': 'Registered Sports Physiotherapist · MSc Exercise Physiology',
             'reading_time_minutes': 6,
             'is_premium_only': True,
             'summary': 'Gentle activity on rest days supports circulation and can ease muscle soreness.',
@@ -355,6 +402,10 @@ DEFAULT_PRODUCTS = [
                 {'heading': '1. Active vs. Passive Rest', 'body': 'Passive rest means lying still; active recovery involves low-intensity movement (below 50% max HR). Active recovery accelerates metabolic waste clearance through gentle muscular contractions.'},
                 {'heading': '2. Lymphatic Circulation', 'body': 'Unlike the circulatory system, the lymphatic system has no central pump. Muscular contractions from walking or gentle mobility are necessary to clear fluid accumulation.'},
                 {'heading': '3. Autonomic Down-Regulation', 'body': 'Engaging in gentle, non-competitive movement stimulates parasympathetic vagal tone, lowering resting heart rate and elevating Heart Rate Variability (HRV).'},
+            ],
+            'references': [
+                'Dupuy, O. et al. (2018). An evidence-based approach for choosing post-exercise recovery techniques. Frontiers in Physiology, 9, 403.',
+                'Stanley, J., Peake, J. M., & Buchheit, M. (2013). Cardiac parasympathetic reactivation following exercise. Sports Medicine, 43(12), 1259–1277.',
             ],
         },
         'price_cents': 99,
@@ -382,6 +433,92 @@ DEFAULT_PRODUCTS = [
         'currency': 'SGD',
         'is_active': True,
         'premium_only': True,
+    },
+    {
+        'product_code': 'sponsor_purefuel_recovery',
+        'product_type': 'partner_perk',
+        'sponsor_name': 'PureFuel SG',
+        'is_sponsored': True,
+        'title': '20% Off Recovery Smoothies & Protein Bowls',
+        'description': 'Complimentary partner voucher from PureFuel SG for post-workout protein bowls and cold-pressed recovery smoothies.',
+        'content_json': {
+            'sponsorName': 'PureFuel SG',
+            'partnerBadge': 'OFFICIAL NUTRITION SPONSOR',
+            'redeemCode': 'H360-PURE20',
+            'validUntil': '2026-12-31',
+            'locations': 'Marina Bay Link Mall, Orchard Central, Bugis+',
+            'terms': 'Show this voucher pass at checkout or apply code online. Valid once per member.',
+        },
+        'price_cents': 0,
+        'points_cost': 50,
+        'currency': 'SGD',
+        'is_active': True,
+        'premium_only': False,
+    },
+    {
+        'product_code': 'sponsor_activesg_gear',
+        'product_type': 'partner_perk',
+        'sponsor_name': 'ActiveSG Partner Store',
+        'is_sponsored': True,
+        'title': 'SGD $10 Off Running Shoes & Fitness Gear',
+        'description': 'Partner reward voucher redeemable for SGD $10 off running footwear, mats, or recovery gear at participating outlets.',
+        'content_json': {
+            'sponsorName': 'ActiveSG Partner Store',
+            'partnerBadge': 'FITNESS GEAR REWARD',
+            'redeemCode': 'H360-GEAR10',
+            'validUntil': '2026-12-31',
+            'locations': 'Kallang Wave Mall, Tampines Hub, Jurong East',
+            'terms': 'Minimum spend SGD $50. Present voucher pass at cashier.',
+        },
+        'price_cents': 0,
+        'points_cost': 120,
+        'currency': 'SGD',
+        'is_active': True,
+        'premium_only': False,
+    },
+    {
+        'product_code': 'sponsor_nutribar_pack',
+        'product_type': 'partner_perk',
+        'sponsor_name': 'NutriBar Singapore',
+        'is_sponsored': True,
+        'title': 'Free Electrolyte & Hydration Recovery Pack',
+        'description': 'Complimentary 3-sachet electrolyte hydration pack sponsored by NutriBar Singapore.',
+        'content_json': {
+            'sponsorName': 'NutriBar Singapore',
+            'partnerBadge': 'HYDRATION SPONSOR PERK',
+            'redeemCode': 'H360-HYDRATE',
+            'validUntil': '2026-12-31',
+            'locations': 'Raffles Place, Suntec City, VivoCity',
+            'terms': 'Valid for 1 complimentary pack per member while stocks last.',
+        },
+        'price_cents': 0,
+        'points_cost': 75,
+        'currency': 'SGD',
+        'is_active': True,
+        'premium_only': False,
+    },
+    {
+        'product_code': 'partner_apex_mobility',
+        'product_type': 'partner_program',
+        'sponsor_name': 'Apex Physiotherapy & Rehab',
+        'is_sponsored': False,
+        'title': '4-Week Desk-to-Runners Mobility Pass',
+        'description': 'Partner-authored hip, ankle, and thoracic mobility blueprint by Apex Physiotherapy & Rehab.',
+        'content_json': {
+            'sponsorName': 'Apex Physiotherapy & Rehab',
+            'partnerBadge': 'VERIFIED PARTNER PROGRAM',
+            'weeks': [
+                {'week': 1, 'sessions': ['Ankle Dorsiflexion & Calf Release (12 min)', 'Hip Flexor & Glute Activation (15 min)']},
+                {'week': 2, 'sessions': ['Thoracic Spine Rotation Flow (15 min)', 'Single-Leg Balance & Knee Stability (15 min)']},
+                {'week': 3, 'sessions': ['Dynamic Hamstring & Piriformis Mobility (18 min)', 'Core Anti-Rotation & Stride Prep (18 min)']},
+                {'week': 4, 'sessions': ['Full-Body Runner Warm-Up & Cool-Down Routine (20 min)']},
+            ],
+            'notes': 'Partner-authored general mobility program; non-clinical wellness support.',
+        },
+        'price_cents': 790,
+        'currency': 'SGD',
+        'is_active': True,
+        'premium_only': False,
     },
     {
         'product_code': 'subscription_premium_monthly',
@@ -433,16 +570,87 @@ def ensure_default_seed_data(db):
                 db.add(Product(**prod_spec))
             elif not existing_prod.is_active:
                 existing_prod.is_active = True
+
+        # Seed diverse non-step challenges if a business partner account exists and fewer than 2 challenges exist
+        biz_host = db.query(User).filter_by(role='business', is_active=True).first()
+        if biz_host and db.query(Challenge).count() < 2:
+            today_d = date.today()
+            end_d = today_d + timedelta(days=14)
+            default_challenges = [
+                {'title': '300 Active Minutes Sprint', 'metric_type': 'active_minutes', 'target_value': 300},
+                {'title': '10-Workout Consistency Club', 'metric_type': 'workouts', 'target_value': 10},
+                {'title': '7-Night Restorative Sleep Reset', 'metric_type': 'sleep_consistency', 'target_value': 7},
+            ]
+            for ch_spec in default_challenges:
+                exists_ch = db.query(Challenge).filter_by(title=ch_spec['title']).first()
+                if not exists_ch:
+                    db.add(Challenge(
+                        business_user_id=biz_host.id,
+                        title=ch_spec['title'],
+                        metric_type=ch_spec['metric_type'],
+                        target_value=ch_spec['target_value'],
+                        start_date=today_d,
+                        end_date=end_d,
+                    ))
         db.commit()
     except Exception:
         db.rollback()
         app.logger.exception('Could not ensure default seed data')
 
 
+def ensure_column_migrations():
+    """Safely add additive columns on existing databases without breaking startup."""
+    try:
+        cols = {col['name'] for col in inspect(engine).get_columns('users')}
+        if 'account_status' not in cols:
+            with engine.begin() as conn:
+                if engine.dialect.name == 'mysql':
+                    conn.execute(text("ALTER TABLE users ADD COLUMN account_status ENUM('active','suspended','deactivated') NOT NULL DEFAULT 'active' AFTER is_active"))
+                else:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN account_status VARCHAR(20) NOT NULL DEFAULT 'active'"))
+                conn.execute(text("UPDATE users SET account_status = 'suspended' WHERE is_active = 0 AND id > 0"))
+        if 'business_profile_json' not in cols:
+            with engine.begin() as conn:
+                if engine.dialect.name == 'mysql':
+                    conn.execute(text("ALTER TABLE users ADD COLUMN business_profile_json JSON NULL"))
+                else:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN business_profile_json TEXT NULL"))
+        if 'points_balance' not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN points_balance INT NOT NULL DEFAULT 0"))
+        art_cols = {col['name'] for col in inspect(engine).get_columns('educational_articles')}
+        with engine.begin() as conn:
+            if 'author_name' not in art_cols:
+                conn.execute(text("ALTER TABLE educational_articles ADD COLUMN author_name VARCHAR(120) NOT NULL DEFAULT 'Dr. Tan Wei Ming'"))
+            if 'author_credentials' not in art_cols:
+                conn.execute(text("ALTER TABLE educational_articles ADD COLUMN author_credentials VARCHAR(200) NOT NULL DEFAULT 'MSc Sports & Exercise Science'"))
+            if 'read_time_minutes' not in art_cols:
+                conn.execute(text("ALTER TABLE educational_articles ADD COLUMN read_time_minutes INT NOT NULL DEFAULT 6"))
+            if 'references_json' not in art_cols:
+                col_type = 'JSON NULL' if engine.dialect.name == 'mysql' else 'TEXT NULL'
+                conn.execute(text(f"ALTER TABLE educational_articles ADD COLUMN references_json {col_type}"))
+        prod_cols = {col['name'] for col in inspect(engine).get_columns('products')}
+        with engine.begin() as conn:
+            if 'business_user_id' not in prod_cols:
+                conn.execute(text("ALTER TABLE products ADD COLUMN business_user_id INT NULL"))
+            if 'sponsor_name' not in prod_cols:
+                conn.execute(text("ALTER TABLE products ADD COLUMN sponsor_name VARCHAR(150) NULL"))
+            if 'is_sponsored' not in prod_cols:
+                conn.execute(text("ALTER TABLE products ADD COLUMN is_sponsored BOOLEAN NOT NULL DEFAULT 0"))
+            if 'points_cost' not in prod_cols:
+                conn.execute(text("ALTER TABLE products ADD COLUMN points_cost INT NOT NULL DEFAULT 0"))
+            if engine.dialect.name == 'mysql':
+                conn.execute(text("ALTER TABLE products MODIFY COLUMN product_type ENUM('meal_plan','workout_plan','article','subscription','partner_perk','partner_program') NOT NULL"))
+        PointTransaction.__table__.create(bind=engine, checkfirst=True)
+    except Exception:
+        app.logger.exception('Could not run column migrations')
+
+
 @app.before_request
 def startup():
     if not hasattr(app, 'db_initialized'):
         init_db()
+        ensure_column_migrations()
         db = SessionLocal()
         try:
             ensure_default_seed_data(db)
@@ -804,9 +1012,20 @@ def profile():
             if 'name' in data and isinstance(data['name'], str) and data['name'].strip():
                 user.name = data['name'].strip()[:255]
 
-            # Business-specific: update the user name (acts as business profile name)
-            if user.role == 'business' and 'businessName' in data and isinstance(data['businessName'], str) and data['businessName'].strip():
-                user.name = data['businessName'].strip()[:255]
+            # Business-specific: update business name and extended profile details
+            if user.role == 'business':
+                if 'businessName' in data and isinstance(data['businessName'], str) and data['businessName'].strip():
+                    user.name = data['businessName'].strip()[:255]
+                bp = dict(user.business_profile_json or {}) if isinstance(user.business_profile_json, dict) else {}
+                for json_key, payload_key, limit in (
+                    ('category', 'businessCategory', 100),
+                    ('description', 'businessDescription', 1000),
+                    ('location', 'businessLocation', 255),
+                    ('contact', 'businessContact', 150),
+                ):
+                    if payload_key in data and isinstance(data[payload_key], str):
+                        bp[json_key] = data[payload_key].strip()[:limit]
+                user.business_profile_json = bp
 
             # Member-specific baseline and demographic updates
             if user.role in MEMBER_ROLES and profile_obj:
@@ -923,10 +1142,12 @@ def preferences():
             prefs.workout_preferences_json = [value.strip() for value in data['workout']]
             prefs.dietary_preferences_json = [value.strip() for value in data['dietary']]
             db.commit()
+        workout_val = prefs.workout_preferences_json if prefs else []
+        dietary_val = prefs.dietary_preferences_json if prefs else []
         return jsonify({
             'availableMinutes': prefs.available_minutes_per_day if prefs else 45,
-            'workout': prefs.workout_preferences_json or [] if prefs else [],
-            'dietary': prefs.dietary_preferences_json or [] if prefs else [],
+            'workout': workout_val if isinstance(workout_val, list) else ([workout_val] if isinstance(workout_val, str) and workout_val else []),
+            'dietary': dietary_val if isinstance(dietary_val, list) else ([dietary_val] if isinstance(dietary_val, str) and dietary_val else []),
         }), 200
     finally:
         db.close()
@@ -938,6 +1159,8 @@ def preferences():
 def activities():
     data = request.get_json(silent=True) if request.method == 'POST' else None
     stored_notes = None
+    pts_earned = 0
+    completed_goals = []
     if request.method == 'POST':
         if not isinstance(data, dict):
             return jsonify({'error': 'Activity details are required'}), 400
@@ -1026,12 +1249,28 @@ def activities():
         user = db.query(User).filter_by(user_id=request.user_id).one()
         profile = db.query(UserProfile).filter_by(user_id=user.id).one()
         if request.method == 'POST':
-            db.add(ActivityLog(pseudonym_token=profile.pseudonym_token, activity_date=activity_date,
-                               title=title.strip(), duration_minutes=duration, notes=stored_notes))
+            act = ActivityLog(pseudonym_token=profile.pseudonym_token, activity_date=activity_date,
+                              title=title.strip(), duration_minutes=duration, notes=stored_notes)
+            db.add(act)
+            db.flush()
             if recommendation_id and adherence_status:
                 rec_row = db.query(Recommendation).filter_by(rec_id=recommendation_id).first()
                 if rec_row:
                     rec_row.adherence_status = adherence_status
+            pts_earned = _award_points(db, user, 25, 'workout_logged', f'Logged activity: {title.strip()}', f'activity:{act.activity_id}')
+            completed_goals = []
+            for g in db.query(FitnessGoal).filter_by(user_id=user.id, status='active').all():
+                updated = False
+                if g.category == 'cardio_minutes' and duration:
+                    g.current_value = Decimal(str(g.current_value or 0)) + Decimal(str(int(duration)))
+                    updated = True
+                elif g.category in ('recovery_days', 'general_fitness'):
+                    g.current_value = Decimal(str(g.current_value or 0)) + Decimal('1')
+                    updated = True
+                if updated and g.current_value >= g.target_value:
+                    g.status = 'completed'
+                    pts_earned += _award_points(db, user, 100, 'goal_completed', f'Completed goal: {g.title}', f'goal_completed:{g.goal_id}')
+                    completed_goals.append(g.title)
             db.commit()
         rows = db.query(ActivityLog).filter_by(pseudonym_token=profile.pseudonym_token).order_by(
             ActivityLog.activity_date.desc(), ActivityLog.activity_id.desc()).limit(100).all()
@@ -1073,7 +1312,12 @@ def activities():
                 'adherence_status': adh,
                 'recommendation_id': rec_id,
             })
-        return jsonify({'activities': result}), 201 if request.method == 'POST' else 200
+        return jsonify({
+            'activities': result,
+            'pointsEarned': pts_earned,
+            'completedGoals': completed_goals,
+            'pointsBalance': int(getattr(user, 'points_balance', 0) or 0),
+        }), 201 if request.method == 'POST' else 200
     finally:
         db.close()
 
@@ -1518,9 +1762,112 @@ MEAL_TEMPLATES = {
 }
 
 
+GOAL_MEAL_TEMPLATES = {
+    'high_protein': [
+        {
+            'title': 'Lean Muscle & High-Protein Fuel',
+            'macros': '135g Protein · 180g Carbs · 52g Healthy Fats (~1,730 kcal)',
+            'breakfast': '3-Egg White & Whole-Egg Omelette with baby spinach, feta, and 2 slices whole-grain toast.',
+            'lunch': 'Grilled Chicken Breast (180g) over quinoa, roasted broccoli, and lemon-herb olive oil.',
+            'snack': 'Greek Yogurt (200g) topped with 15g whey/soy protein isolate, chia seeds, and berries.',
+            'dinner': 'Pan-seared Wild Salmon (170g) with roasted sweet potato wedges and steamed asparagus.'
+        },
+        {
+            'title': 'Strength & Recovery Protein Blueprint',
+            'macros': '142g Protein · 195g Carbs · 50g Healthy Fats (~1,800 kcal)',
+            'breakfast': 'High-Protein Overnight Oats with Greek yogurt, 1 scoop protein powder, and sliced almonds.',
+            'lunch': 'Seared Beef Sirloin Strips with edamame, brown rice, snap peas, and ginger-soy glaze.',
+            'snack': 'Cottage Cheese (180g) with pineapple chunks and roasted pumpkin seeds.',
+            'dinner': 'Herb-baked Cod Fillet with herb-roasted chickpeas, baby kale, and garlic green beans.'
+        },
+        {
+            'title': 'Active Lean Mass & Amino Balance',
+            'macros': '130g Protein · 185g Carbs · 48g Healthy Fats (~1,690 kcal)',
+            'breakfast': 'Smoked Salmon & Poached Eggs on sprouted rye toast with mashed avocado.',
+            'lunch': 'Turkey & Black Bean Power Bowl with brown rice, corn, salsa, and Greek yogurt crema.',
+            'snack': '2 Hard-boiled eggs with roasted edamame and cherry tomatoes.',
+            'dinner': 'Grilled Chicken Thighs (skinless) with roasted cauliflower mash and sautéed garlic spinach.'
+        },
+    ],
+    'high_vitamins': [
+        {
+            'title': 'Micronutrient & Antioxidant Vitality',
+            'macros': '72g Protein · 210g Carbs · 54g Healthy Fats (~1,610 kcal) · High Vit A/C/E/K',
+            'breakfast': 'Citrus & Berry Smoothie Bowl (orange, kiwi, blueberries, spinach, chia seeds, walnuts).',
+            'lunch': 'Rainbow Kale & Quinoa Salad with roasted red bell peppers, avocado, pumpkin seeds, and grilled salmon.',
+            'snack': 'Fresh Guava & Kiwi slices with raw almonds (rich in Vitamin C & Vitamin E).',
+            'dinner': 'Baked Herb Chicken with roasted sweet potato (Vitamin A), Brussels sprouts, and broccoli.'
+        },
+        {
+            'title': 'Immune & Cellular Recovery Greens',
+            'macros': '68g Protein · 205g Carbs · 52g Healthy Fats (~1,560 kcal) · High Folate/B-Complex',
+            'breakfast': 'Spinach, Mushroom & Red Pepper Frittata with fresh grapefruit half and seeded toast.',
+            'lunch': 'Mediterranean Sardine or Chickpea Salad with tomatoes, cucumbers, parsley, olives, and lemon.',
+            'snack': 'Carrot & Bell Pepper sticks with garlic-tahini hummus and sunflower seeds.',
+            'dinner': 'Garlic Ginger Tofu & Bok Choy Stir-fry with shiitake mushrooms, carrots, and brown rice.'
+        },
+        {
+            'title': 'Phytonutrient & Mineral Booster',
+            'macros': '75g Protein · 200g Carbs · 50g Healthy Fats (~1,550 kcal) · High Potassium/Magnesium',
+            'breakfast': 'Greek Yogurt Parfait with pomegranate seeds, mango, flaxseed, and toasted pecans.',
+            'lunch': 'Roasted Beetroot, Lentil & Watercress Bowl with goat cheese, walnuts, and citrus vinaigrette.',
+            'snack': 'Steamed edamame with fresh orange wedges and a square of 85% dark chocolate.',
+            'dinner': 'Seared Mackerel with turmeric-roasted cauliflower, swiss chard, and wild rice.'
+        },
+    ],
+    'balanced': [
+        {
+            'title': 'Balanced Whole-Food Daily Rhythm',
+            'macros': '95g Protein · 210g Carbs · 58g Healthy Fats (~1,740 kcal)',
+            'breakfast': 'Rolled Oats cooked with milk, topped with banana, peanut butter, and flaxseeds.',
+            'lunch': 'Grilled Chicken & Avocado Whole-Wheat Wrap with mixed greens and side tomato soup.',
+            'snack': 'Apple slices with natural almond butter and a handful of walnuts.',
+            'dinner': 'Baked Teriyaki Salmon with steamed jasmine rice, bok choy, and sesame broccoli.'
+        },
+        {
+            'title': 'Mediterranean Everyday Fuel',
+            'macros': '92g Protein · 215g Carbs · 60g Healthy Fats (~1,760 kcal)',
+            'breakfast': '2 Scrambled Eggs with whole-grain sourdough toast, roasted tomatoes, and berries.',
+            'lunch': 'Greek Chicken & Farro Bowl with cucumber, olives, feta, and lemon-oregano dressing.',
+            'snack': 'Plain yogurt with honey, sliced figs, and pistachios.',
+            'dinner': 'Lemon-Herb Baked Sea Bass with roasted baby potatoes and charred zucchini.'
+        },
+        {
+            'title': 'Steady Energy & Recovery Balance',
+            'macros': '98g Protein · 205g Carbs · 56g Healthy Fats (~1,710 kcal)',
+            'breakfast': 'Whole-wheat pancakes topped with Greek yogurt, blueberries, and maple drizzle.',
+            'lunch': 'Tuna & White Bean Salad over arugula with whole-grain crackers and olive oil.',
+            'snack': 'Roasted chickpeas and a crisp pear.',
+            'dinner': 'Lean Stir-fried Beef & Broccoli with bell peppers and steamed brown rice.'
+        },
+    ],
+}
+
+SUPPORTED_MEAL_STYLES = {'high_protein', 'high_vitamins', 'balanced', 'vegetarian', 'vegan'}
+
+FREE_MONTHLY_GENERATOR_QUOTA = 5
+
+
+def _generator_quota_payload(db, user):
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    used_this_month = db.query(GeneratedPlan).filter(
+        GeneratedPlan.user_id == user.id,
+        GeneratedPlan.created_at >= month_start,
+    ).count()
+    if user.role == 'premium':
+        return {'limit': None, 'used': used_this_month, 'remaining': None, 'unlimited': True}
+    return {
+        'limit': FREE_MONTHLY_GENERATOR_QUOTA,
+        'used': used_this_month,
+        'remaining': max(0, FREE_MONTHLY_GENERATOR_QUOTA - used_this_month),
+        'unlimited': False,
+    }
+
+
 @app.route('/api/premium/plans', methods=['GET', 'POST'])
 @require_auth
-@require_roles('premium')
+@require_roles(*MEMBER_ROLES)
 def premium_plans():
     data = request.get_json(silent=True) if request.method == 'POST' else None
     if request.method == 'POST' and (not isinstance(data, dict) or data.get('type') not in ('workout', 'meal')):
@@ -1529,6 +1876,12 @@ def premium_plans():
     try:
         user = db.query(User).filter_by(user_id=request.user_id).one()
         if request.method == 'POST':
+            quota = _generator_quota_payload(db, user)
+            if not quota['unlimited'] and quota['remaining'] <= 0:
+                return jsonify({
+                    'error': f'Free-tier monthly generation limit reached ({quota["limit"]}/{quota["limit"]} used). Upgrade to Plus for unlimited plans.',
+                    'quota': quota,
+                }), 403
             recommendation = db.query(Recommendation).join(
                 DailyLog, Recommendation.log_id == DailyLog.log_id
             ).join(
@@ -1555,21 +1908,27 @@ def premium_plans():
                     return jsonify({'error': 'Set a positive amount of available time first'}), 400
                 requested = [item.lower() for item in (prefs.workout_preferences_json or [])] if prefs else []
                 supported = {'walking', 'cycling', 'yoga'}
-                if any(item not in supported for item in requested):
-                    return jsonify({'error': 'Workout suggestions currently support walking, cycling, and yoga only'}), 400
+                supported_requested = [item for item in requested if item in supported]
                 categories = {goal.category for goal in goals}
 
                 modality_input = (data.get('modality') or '').lower() if isinstance(data, dict) else ''
                 if modality_input in supported:
                     activity = modality_input
-                elif 'steps' in categories and (not requested or 'walking' in requested):
+                elif 'steps' in categories and (not supported_requested or 'walking' in supported_requested):
                     activity = 'walking'
-                elif requested:
-                    activity = requested[0]
+                elif supported_requested:
+                    activity = supported_requested[0]
                 else:
                     activity = 'walking'
 
-                duration = min(minutes, 30)
+                raw_dur = data.get('duration') if isinstance(data, dict) else None
+                if raw_dur is not None:
+                    try:
+                        duration = max(10, min(int(raw_dur), 90))
+                    except (TypeError, ValueError):
+                        duration = min(minutes, 30)
+                else:
+                    duration = min(minutes, 30)
                 pace = {
                     0: 'at an easy, gentle pace',
                     1: 'at a comfortable, steady pace',
@@ -1606,12 +1965,30 @@ def premium_plans():
                 }
                 title = f"{routine['title']} ({activity.capitalize()} · {duration}m)"
             else:
-                dietary = [item.lower() for item in (prefs.dietary_preferences_json or [])] if prefs else []
-                if any(item not in ('vegetarian', 'vegan') for item in dietary):
-                    return jsonify({'error': 'Meal ideas currently support vegetarian and vegan preferences only; other restrictions cannot be checked safely'}), 400
-                
-                # Select diverse meal plan rotating through templates
-                meal_sets = MEAL_TEMPLATES.get(level, MEAL_TEMPLATES[1])
+                benign_diet_labels = {'none', 'no_restrictions', 'no_preference', 'omnivore', 'standard', 'regular', 'anything', 'normal'}
+                dietary = [
+                    item.lower().replace(' ', '_').replace('-', '_')
+                    for item in (prefs.dietary_preferences_json or [])
+                    if isinstance(item, str) and item.strip()
+                ] if prefs else []
+                dietary = [item for item in dietary if item not in benign_diet_labels]
+                dietary_input = (data.get('dietary') or '').lower().replace(' ', '_').replace('-', '_') if isinstance(data, dict) else ''
+                medical_keywords = ('allergy', 'allergic', 'nut', 'peanut', 'gluten', 'celiac', 'dairy', 'lactose', 'diabetic', 'renal', 'shellfish', 'soy', 'egg')
+                has_medical_restriction = any(any(kw in item for kw in medical_keywords) for item in dietary)
+                if has_medical_restriction or (dietary_input not in SUPPORTED_MEAL_STYLES and any(item not in SUPPORTED_MEAL_STYLES for item in dietary)):
+                    return jsonify({'error': 'Meal ideas support high protein, high vitamins, balanced, vegetarian, and vegan styles only; medical restrictions or allergies cannot be checked safely'}), 400
+
+                if dietary_input in SUPPORTED_MEAL_STYLES:
+                    diet_type = dietary_input
+                elif dietary:
+                    diet_type = dietary[0]
+                else:
+                    diet_type = 'high_protein'
+
+                if diet_type in GOAL_MEAL_TEMPLATES:
+                    meal_sets = GOAL_MEAL_TEMPLATES[diet_type]
+                else:
+                    meal_sets = MEAL_TEMPLATES.get(level, MEAL_TEMPLATES[1])
                 meal_set = meal_sets[existing_count % len(meal_sets)]
 
                 payload = {
@@ -1626,13 +2003,13 @@ def premium_plans():
                     ],
                     'menuTitle': meal_set['title'],
                     'macroHighlight': meal_set['macros'],
-                    'dietType': 'vegan' if 'vegan' in dietary else 'vegetarian',
+                    'dietType': diet_type.replace('_', ' '),
                     'breakfast': meal_set['breakfast'],
                     'lunch': meal_set['lunch'],
                     'snack': meal_set['snack'],
                     'dinner': meal_set['dinner'],
                 }
-                title = f"{meal_set['title']} ({payload['dietType'].capitalize()})"
+                title = f"{meal_set['title']} ({diet_type.replace('_', ' ').title()})"
 
             payload.update({'recoveryLevel': level, 'recommendationId': recommendation.rec_id,
                             'recoveryRecommendation': label})
@@ -1640,15 +2017,18 @@ def premium_plans():
             db.add(plan)
             db.commit()
         plans = db.query(GeneratedPlan).filter_by(user_id=user.id).order_by(GeneratedPlan.plan_id.desc()).limit(50).all()
-        return jsonify({'plans': [{'id': plan.plan_id, 'type': plan.plan_type, 'title': plan.title,
-                                   'details': plan.plan_payload_json} for plan in plans]}), 201 if request.method == 'POST' else 200
+        return jsonify({
+            'plans': [{'id': plan.plan_id, 'type': plan.plan_type, 'title': plan.title,
+                       'details': plan.plan_payload_json} for plan in plans],
+            'quota': _generator_quota_payload(db, user),
+        }), 201 if request.method == 'POST' else 200
     finally:
         db.close()
 
 
 @app.route('/api/premium/plans/<int:plan_id>', methods=['DELETE'])
 @require_auth
-@require_roles('premium')
+@require_roles(*MEMBER_ROLES)
 def delete_premium_plan(plan_id):
     db = SessionLocal()
     try:
@@ -1663,6 +2043,22 @@ def delete_premium_plan(plan_id):
         db.close()
 
 
+def _article_payload(article):
+    return {
+        'id': article.article_id,
+        'title': article.title,
+        'category': article.category,
+        'summary': article.summary,
+        'content': article.content_body,
+        'authorName': getattr(article, 'author_name', None) or 'Healthy360 Editorial Team',
+        'authorCredentials': getattr(article, 'author_credentials', None) or 'Verified Wellness Professional',
+        'readTimeMinutes': getattr(article, 'read_time_minutes', None) or 6,
+        'references': getattr(article, 'references_json', None) or [],
+        'status': article.approval_status,
+        'publishedAt': article.published_at.isoformat() if getattr(article, 'published_at', None) else None,
+    }
+
+
 @app.route('/api/articles', methods=['GET'])
 @app.route('/api/premium/articles', methods=['GET'])
 @require_auth
@@ -1671,9 +2067,56 @@ def premium_articles():
     db = SessionLocal()
     try:
         articles = db.query(EducationalArticle).filter_by(approval_status='approved').order_by(EducationalArticle.article_id.desc()).all()
-        return jsonify({'articles': [{'id': article.article_id, 'title': article.title,
-                                      'category': article.category, 'summary': article.summary,
-                                      'content': article.content_body} for article in articles]}), 200
+        return jsonify({'articles': [_article_payload(article) for article in articles]}), 200
+    finally:
+        db.close()
+
+
+@app.route('/api/articles/submit', methods=['POST'])
+@require_auth
+@require_roles('business', 'admin')
+def submit_article():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'error': 'Article payload must be an object'}), 400
+    title = (data.get('title') or '').strip()
+    category = (data.get('category') or 'recovery_pacing').strip()
+    summary = (data.get('summary') or '').strip()
+    content = (data.get('content') or '').strip()
+    author_name = (data.get('authorName') or '').strip()
+    author_credentials = (data.get('authorCredentials') or '').strip()
+    if not title or not summary or not content or not author_name:
+        return jsonify({'error': 'Title, authorName, summary, and content are required'}), 400
+    if category not in ('sleep_science', 'recovery_pacing', 'nutrition_habits', 'cardio_training'):
+        return jsonify({'error': 'Invalid category'}), 400
+    refs = [str(r).strip() for r in (data.get('references') or []) if isinstance(r, str) and r.strip()]
+    try:
+        read_time = max(1, min(int(data.get('readTimeMinutes') or 6), 60))
+    except (TypeError, ValueError):
+        read_time = 6
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        is_admin = user.role == 'admin'
+        article = EducationalArticle(
+            author_id=user.id,
+            author_name=author_name[:120],
+            author_credentials=(author_credentials or 'Verified Health & Exercise Professional')[:200],
+            title=title[:200],
+            category=category,
+            summary=summary[:500],
+            content_body=content,
+            read_time_minutes=read_time,
+            references_json=refs,
+            is_premium_only=True,
+            approval_status='approved' if is_admin and data.get('publishImmediately') else 'pending',
+            reviewed_by=user.id if is_admin and data.get('publishImmediately') else None,
+            published_at=datetime.now(timezone.utc).replace(tzinfo=None) if is_admin and data.get('publishImmediately') else None,
+        )
+        db.add(article)
+        db.commit()
+        return jsonify({'article': _article_payload(article)}), 201
     finally:
         db.close()
 
@@ -1702,8 +2145,12 @@ def get_products():
                 'description': p.description,
                 'content': p.content_json,
                 'price_cents': p.price_cents,
+                'points_cost': _points_cost_for_product(p),
                 'currency': p.currency,
                 'premium_only': p.premium_only,
+                'is_active': p.is_active,
+                'sponsor_name': getattr(p, 'sponsor_name', None),
+                'is_sponsored': bool(getattr(p, 'is_sponsored', False)),
             })
         return jsonify({'products': result}), 200
     finally:
@@ -1714,6 +2161,8 @@ def get_products():
 @require_auth
 @require_roles(*MEMBER_ROLES)
 def purchase_product(product_id):
+    data = request.get_json(silent=True) or {}
+    use_points_discount = bool(data.get('usePointsDiscount')) if isinstance(data, dict) else False
     db = SessionLocal()
     try:
         user = db.query(User).filter_by(user_id=request.user_id).one()
@@ -1726,10 +2175,21 @@ def purchase_product(product_id):
         existing = db.query(Purchase).filter_by(user_id=user.id, product_id=product_id, status='completed').first()
         if existing:
             return jsonify({'error': 'Already purchased', 'purchase_id': existing.purchase_id}), 409
+
+        final_amount_cents = int(product.price_cents)
+        points_spent = 0
+        discount_cents = 0
+        if use_points_discount and final_amount_cents > 0 and (user.points_balance or 0) > 0:
+            # 100 pts = SGD $1.00 (1 pt = 1 cent)
+            discount_cents = min(final_amount_cents, int(user.points_balance or 0))
+            points_spent = discount_cents
+            final_amount_cents -= discount_cents
+            _award_points(db, user, -points_spent, 'discount_redemption', f'Points discount on {product.title}')
+
         purchase = Purchase(
             user_id=user.id,
             product_id=product_id,
-            amount_cents=product.price_cents,
+            amount_cents=final_amount_cents,
             currency=product.currency,
             status='completed',
         )
@@ -1742,8 +2202,160 @@ def purchase_product(product_id):
                 'amount_cents': purchase.amount_cents,
                 'currency': purchase.currency,
                 'purchased_at': purchase.purchased_at.isoformat(),
-            }
+            },
+            'pointsSpent': points_spent,
+            'discountCents': discount_cents,
+            'pointsBalance': user.points_balance,
         }), 201
+    finally:
+        db.close()
+
+
+@app.route('/api/products/<int:product_id>/redeem', methods=['POST'])
+@require_auth
+@require_roles(*MEMBER_ROLES)
+def redeem_product_with_points(product_id):
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        product = db.query(Product).filter_by(product_id=product_id, is_active=True).first()
+        if not product:
+            return jsonify({'error': 'Product not found'}), 404
+        if product.premium_only and user.role != 'premium':
+            return jsonify({'error': 'Premium subscription required for this product'}), 403
+        existing = db.query(Purchase).filter_by(user_id=user.id, product_id=product_id, status='completed').first()
+        if existing:
+            return jsonify({'error': 'Already redeemed or purchased', 'purchase_id': existing.purchase_id}), 409
+        points_needed = _points_cost_for_product(product)
+        balance = int(getattr(user, 'points_balance', 0) or 0)
+        if balance < points_needed:
+            return jsonify({'error': f'Not enough points ({balance}/{points_needed} pts needed)'}), 400
+        _award_points(db, user, -points_needed, 'perk_redemption', f'Redeemed: {product.title}')
+        purchase = Purchase(
+            user_id=user.id,
+            product_id=product_id,
+            amount_cents=0,
+            currency=product.currency,
+            status='completed',
+        )
+        db.add(purchase)
+        db.commit()
+        return jsonify({
+            'message': f'Redeemed "{product.title}" for {points_needed} points!',
+            'pointsSpent': points_needed,
+            'pointsBalance': user.points_balance,
+            'purchase': {
+                'id': purchase.purchase_id,
+                'product_id': product_id,
+                'amount_cents': 0,
+                'currency': purchase.currency,
+                'purchased_at': purchase.purchased_at.isoformat(),
+            },
+        }), 201
+    finally:
+        db.close()
+
+
+@app.route('/api/points', methods=['GET'])
+@require_auth
+@require_roles(*MEMBER_ROLES)
+def get_points():
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        txs = db.query(PointTransaction).filter_by(user_id=user.id).order_by(PointTransaction.tx_id.desc()).limit(30).all()
+        return jsonify({
+            'pointsBalance': int(getattr(user, 'points_balance', 0) or 0),
+            'transactions': [{
+                'id': t.tx_id,
+                'amount': t.amount,
+                'sourceType': t.source_type,
+                'description': t.description,
+                'createdAt': t.created_at.isoformat() if t.created_at else None,
+            } for t in txs],
+        }), 200
+    finally:
+        db.close()
+
+
+@app.route('/api/business/products', methods=['GET', 'POST'])
+@require_auth
+@require_roles('business')
+def business_products():
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        if request.method == 'POST':
+            data = request.get_json(silent=True)
+            if not isinstance(data, dict):
+                return jsonify({'error': 'Product payload must be an object'}), 400
+            ptype = data.get('type')
+            if ptype not in ('partner_perk', 'partner_program'):
+                return jsonify({'error': 'type must be partner_perk or partner_program'}), 400
+            title = (data.get('title') or '').strip()
+            description = (data.get('description') or '').strip()
+            if not title or not description:
+                return jsonify({'error': 'title and description are required'}), 400
+            try:
+                price_cents = max(0, int(round(float(data.get('price', 0)) * 100)))
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Invalid price'}), 400
+            content = {
+                'sponsorName': user.name,
+                'partnerBadge': 'OFFICIAL PARTNER SPONSOR' if ptype == 'partner_perk' else 'VERIFIED PARTNER PROGRAM',
+                'redeemCode': (data.get('redeemCode') or f'H360-{uuid.uuid4().hex[:6].upper()}').strip(),
+                'validUntil': (data.get('validUntil') or '2026-12-31').strip(),
+                'locations': (data.get('locations') or 'All Partner Outlets').strip(),
+                'terms': (data.get('terms') or 'Present voucher code at partner checkout.').strip(),
+                'notes': 'Partner offering on Healthy360. Non-clinical wellness support.',
+            }
+            prod = Product(
+                product_code=f'partner_{uuid.uuid4().hex[:12]}',
+                product_type=ptype,
+                business_user_id=user.id,
+                sponsor_name=user.name,
+                is_sponsored=(ptype == 'partner_perk'),
+                title=title[:200],
+                description=description[:2000],
+                content_json=content,
+                price_cents=price_cents,
+                currency='SGD',
+                is_active=True,
+                premium_only=False,
+            )
+            db.add(prod)
+            db.commit()
+            return jsonify({'item': {
+                'id': prod.product_id, 'type': prod.product_type, 'title': prod.title,
+                'description': prod.description, 'price': float(prod.price_cents) / 100.0,
+                'sponsorName': prod.sponsor_name, 'isSponsored': prod.is_sponsored,
+                'content': prod.content_json,
+            }}), 201
+
+        items = db.query(Product).filter_by(business_user_id=user.id, is_active=True).order_by(Product.product_id.desc()).all()
+        return jsonify({'items': [{
+            'id': p.product_id, 'type': p.product_type, 'title': p.title,
+            'description': p.description, 'price': float(p.price_cents) / 100.0,
+            'sponsorName': p.sponsor_name, 'isSponsored': p.is_sponsored,
+            'content': p.content_json,
+        } for p in items]}), 200
+    finally:
+        db.close()
+
+
+@app.route('/api/business/products/<int:product_id>', methods=['DELETE'])
+@require_auth
+@require_roles('business')
+def business_delete_product(product_id):
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        prod = db.query(Product).filter_by(product_id=product_id, business_user_id=user.id, is_active=True).first()
+        if not prod:
+            return jsonify({'error': 'Store item not found'}), 404
+        prod.is_active = False
+        db.commit()
+        return jsonify({'message': 'Store item removed'}), 200
     finally:
         db.close()
 
@@ -1766,6 +2378,8 @@ def get_purchases():
                     'title': p.product.title,
                     'description': p.product.description,
                     'content': p.product.content_json,
+                    'sponsor_name': getattr(p.product, 'sponsor_name', None),
+                    'is_sponsored': bool(getattr(p.product, 'is_sponsored', False)),
                 },
                 'amount_cents': p.amount_cents,
                 'currency': p.currency,
@@ -1817,8 +2431,11 @@ def goals():
         if values is not None:
             goal = FitnessGoal(user_id=user.id, **values)
             db.add(goal)
+            db.flush()
+            if goal.status == 'completed':
+                _award_points(db, user, 100, 'goal_completed', f'Completed goal: {goal.title}', f'goal_completed:{goal.goal_id}')
             db.commit()
-            return jsonify({'goal': goal_payload(goal)}), 201
+            return jsonify({'goal': goal_payload(goal), 'pointsBalance': user.points_balance}), 201
         return jsonify({'goals': [goal_payload(goal) for goal in db.query(FitnessGoal).filter_by(user_id=user.id).order_by(FitnessGoal.goal_id.desc()).all()]}), 200
     finally:
         db.close()
@@ -1846,8 +2463,11 @@ def goal_detail(goal_id):
             return jsonify({'message': 'Goal deleted'}), 200
         for key, value in values.items():
             setattr(goal, key, value)
+        points_earned = 0
+        if goal.status == 'completed':
+            points_earned = _award_points(db, user, 100, 'goal_completed', f'Completed goal: {goal.title}', f'goal_completed:{goal.goal_id}')
         db.commit()
-        return jsonify({'goal': goal_payload(goal)}), 200
+        return jsonify({'goal': goal_payload(goal), 'pointsEarned': points_earned, 'pointsBalance': user.points_balance}), 200
     finally:
         db.close()
 
@@ -2051,6 +2671,9 @@ def business_challenges():
         if not isinstance(data, dict):
             return jsonify({'error': 'Challenge details are required'}), 400
         title, target = data.get('title'), data.get('target')
+        metric = (data.get('metric') or 'steps').strip()
+        if metric not in ('steps', 'workouts', 'active_minutes', 'sleep_consistency'):
+            return jsonify({'error': 'metric must be steps, workouts, active_minutes, or sleep_consistency'}), 400
         if not isinstance(title, str) or not title.strip() or len(title) > 150:
             return jsonify({'error': 'A valid title is required'}), 400
         if isinstance(target, bool) or not isinstance(target, int) or not 1 <= target <= 2000000000:
@@ -2067,7 +2690,7 @@ def business_challenges():
         user = db.query(User).filter_by(user_id=request.user_id).one()
         if request.method == 'POST':
             challenge = Challenge(business_user_id=user.id, title=title.strip(), target_value=target,
-                                  metric_type='steps', start_date=start, end_date=end)
+                                  metric_type=metric, start_date=start, end_date=end)
             db.add(challenge)
             db.commit()
             return jsonify({'challenge': challenge_payload(challenge)}), 201
@@ -2115,8 +2738,9 @@ def challenge_participation(challenge_id):
             entry = ChallengeEntry(challenge_id=challenge_id, user_id=user.id)
             db.add(entry)
         entry.participant_token = str(uuid.uuid4())
+        points_earned = _award_points(db, user, 50, 'challenge_join', f'Joined challenge: {challenge.title}', f'challenge_join:{challenge_id}')
         db.commit()
-        return jsonify({'participant': entry.participant_token}), 201
+        return jsonify({'participant': entry.participant_token, 'pointsEarned': points_earned, 'pointsBalance': user.points_balance}), 201
     except IntegrityError:
         db.rollback()
         return jsonify({'error': 'Already participating'}), 409
@@ -2131,23 +2755,88 @@ def challenge_leaderboard(challenge_id):
         challenge = db.query(Challenge).filter_by(challenge_id=challenge_id).first()
         if not challenge:
             return jsonify({'error': 'Challenge not found'}), 404
-        entries = db.query(ChallengeEntry, UserProfile).join(
+
+        auth_header = request.headers.get('Authorization', '')
+        current_user_pk = None
+        if auth_header.startswith('Bearer '):
+            token_data = verify_token(auth_header.replace('Bearer ', ''))
+            if token_data:
+                me = db.query(User).filter(User.user_id == token_data.get('sub')).first()
+                if me:
+                    current_user_pk = me.id
+
+        entries = db.query(ChallengeEntry, UserProfile, User).join(
             UserProfile, UserProfile.user_id == ChallengeEntry.user_id
+        ).join(
+            User, User.id == UserProfile.user_id
         ).filter(ChallengeEntry.challenge_id == challenge_id, ChallengeEntry.participant_token.isnot(None)).all()
+
+        rows = []
+        metric = challenge.metric_type or 'steps'
+        for entry, profile, u in entries:
+            if metric == 'workouts':
+                score = db.query(ActivityLog).filter(
+                    ActivityLog.pseudonym_token == profile.pseudonym_token,
+                    ActivityLog.activity_date >= challenge.start_date,
+                    ActivityLog.activity_date <= challenge.end_date,
+                ).count()
+            elif metric == 'active_minutes':
+                acts = db.query(ActivityLog.duration_minutes).filter(
+                    ActivityLog.pseudonym_token == profile.pseudonym_token,
+                    ActivityLog.activity_date >= challenge.start_date,
+                    ActivityLog.activity_date <= challenge.end_date,
+                ).all()
+                score = sum(int(d or 0) for (d,) in acts)
+            elif metric == 'sleep_consistency':
+                daily_sleep = db.query(DailyLog.date, func.max(DailyLog.sleep)).filter(
+                    DailyLog.pseudonym_token == profile.pseudonym_token,
+                    DailyLog.is_simulated.is_(False),
+                    DailyLog.date >= challenge.start_date.isoformat(),
+                    DailyLog.date <= challenge.end_date.isoformat(),
+                    DailyLog.sleep.isnot(None),
+                ).group_by(DailyLog.date).all()
+                score = sum(1 for _, sl in daily_sleep if sl is not None and float(sl) >= 7.0)
+            else:
+                daily = db.query(DailyLog.date, func.max(DailyLog.steps)).filter(
+                    DailyLog.pseudonym_token == profile.pseudonym_token,
+                    DailyLog.is_simulated.is_(False),
+                    DailyLog.date >= challenge.start_date.isoformat(),
+                    DailyLog.date <= challenge.end_date.isoformat(),
+                    DailyLog.steps.isnot(None),
+                ).group_by(DailyLog.date).all()
+                score = sum(max(0, min(20000, int(steps))) for _, steps in daily)
+
+            if current_user_pk is not None and u.id == current_user_pk and score >= int(challenge.target_value or 1):
+                _award_points(db, u, 150, 'challenge_complete', f'Completed challenge: {challenge.title}', f'challenge_complete:{challenge_id}')
+                db.commit()
+
+            first_name = (
+                u.name.strip().split()[0]
+                if u.name and u.name.strip()
+                else (profile.display_name.strip().split()[0] if profile.display_name and profile.display_name.strip() else 'Member')
+            )
+            rows.append({'participant': first_name, 'score': score, '_uid': u.id})
+
+        note_map = {
+            'steps': 'Scores use non-simulated logs, capped at 20,000 steps per day.',
+            'workouts': 'Scores count logged workout sessions during the challenge period.',
+            'active_minutes': 'Scores sum active workout minutes logged during the challenge period.',
+            'sleep_consistency': 'Scores count nights with 7.0+ hours of sleep logged.',
+        }
+        rows.sort(key=lambda item: (-item['score'], item['participant']))
+        current_user_rank = None
         standings = []
-        for entry, profile in entries:
-            daily = db.query(DailyLog.date, func.max(DailyLog.steps)).filter(
-                DailyLog.pseudonym_token == profile.pseudonym_token,
-                DailyLog.is_simulated.is_(False),
-                DailyLog.date >= challenge.start_date.isoformat(),
-                DailyLog.date <= challenge.end_date.isoformat(),
-                DailyLog.steps.isnot(None),
-            ).group_by(DailyLog.date).all()
-            score = sum(max(0, min(20000, int(steps))) for _, steps in daily)
-            standings.append({'participant': entry.participant_token, 'score': score})
-        standings.sort(key=lambda item: (-item['score'], item['participant']))
-        return jsonify({'challenge': challenge_payload(challenge), 'standings': standings,
-                        'note': 'Scores use non-simulated logs, capped at 20,000 steps per day.'}), 200
+        for idx, row in enumerate(rows):
+            if current_user_pk is not None and row['_uid'] == current_user_pk:
+                current_user_rank = idx + 1
+            standings.append({'participant': row['participant'], 'score': row['score']})
+
+        return jsonify({
+            'challenge': challenge_payload(challenge),
+            'standings': standings,
+            'currentUserRank': current_user_rank,
+            'note': note_map.get(metric, note_map['steps']),
+        }), 200
     finally:
         db.close()
 
@@ -2901,10 +3590,39 @@ def log_metrics():
         db.add(recommendation)
         db.flush()
         recommendation_id = recommendation.rec_id
+
+        # Award daily check-in points & sync Fitness Goals automatically
+        user_obj = db.query(User).filter_by(id=profile.user_id).one()
+        pts_earned = _award_points(db, user_obj, 15, 'daily_checkin', f'Daily check-in ({log_entry.date})', f'checkin:{log_entry.date}')
+        completed_goals = []
+        goals_updated = 0
+        for g in db.query(FitnessGoal).filter_by(user_id=user_obj.id, status='active').all():
+            updated = False
+            if g.category == 'steps' and log_entry.steps is not None:
+                g.current_value = Decimal(str(int(log_entry.steps)))
+                updated = True
+            elif g.category in ('sleep', 'sleep_hours') and log_entry.sleep is not None:
+                g.current_value = Decimal(str(round(float(log_entry.sleep), 1)))
+                updated = True
+            if updated:
+                goals_updated += 1
+                if g.current_value >= g.target_value:
+                    g.status = 'completed'
+                    pts_earned += _award_points(db, user_obj, 100, 'goal_completed', f'Completed goal: {g.title}', f'goal_completed:{g.goal_id}')
+                    completed_goals.append(g.title)
+
         db.commit()
 
-        return jsonify({'project_id': 'CSIT-26-S4-03', **result, 'recommendation_id': recommendation_id,
-                        'adherence': 'pending'}), 200
+        return jsonify({
+            'project_id': 'CSIT-26-S4-03',
+            **result,
+            'recommendation_id': recommendation_id,
+            'adherence': 'pending',
+            'pointsEarned': pts_earned,
+            'pointsBalance': int(getattr(user_obj, 'points_balance', 0) or 0),
+            'goalsUpdated': goals_updated,
+            'completedGoals': completed_goals,
+        }), 200
     except Exception:
         db.rollback()
         app.logger.exception('Could not save daily metrics')
@@ -3005,9 +3723,13 @@ def admin_users():
         page = int(request.args.get('page', 1))
         per_page = int(request.args.get('per_page', 20))
         role_filter = request.args.get('role')
+        search_q = (request.args.get('q') or '').strip()
         query = db.query(User)
         if role_filter and role_filter in ('registered', 'premium', 'business', 'admin'):
             query = query.filter(User.role == role_filter)
+        if search_q:
+            like = f'%{search_q}%'
+            query = query.filter(or_(User.name.ilike(like), User.email.ilike(like), User.user_id.ilike(like)))
         total = query.count()
         users = query.order_by(User.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
         return jsonify({
@@ -3064,8 +3786,17 @@ def admin_user_detail(user_id):
 def admin_user_status(user_id):
     """Activate, suspend, or deactivate a user account."""
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or data.get('is_active') not in (True, False):
-        return jsonify({'error': 'is_active (true or false) is required'}), 400
+    if not isinstance(data, dict):
+        return jsonify({'error': 'status (active, suspended, or deactivated) is required'}), 400
+    target_status = data.get('status')
+    if target_status is not None:
+        if target_status not in ('active', 'suspended', 'deactivated'):
+            return jsonify({'error': 'status must be active, suspended, or deactivated'}), 400
+    elif data.get('is_active') in (True, False):
+        target_status = 'active' if data['is_active'] else 'suspended'
+    else:
+        return jsonify({'error': 'status (active, suspended, or deactivated) or is_active (true/false) is required'}), 400
+
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.user_id == user_id).first()
@@ -3073,14 +3804,22 @@ def admin_user_status(user_id):
             return jsonify({'error': 'User not found'}), 404
         if user.role == 'admin':
             return jsonify({'error': 'Cannot change admin account status'}), 403
-        user.is_active = data['is_active']
+        user.account_status = target_status
+        user.is_active = (target_status == 'active')
         if not user.is_active:
-            # Invalidate all sessions for suspended user
+            # Invalidate all sessions for suspended/deactivated user
             user.session_version += 1
+        db.add(SystemAuditLog(
+            actor_user_id=request.user_id,
+            log_level='INFO',
+            event_type='admin_action',
+            endpoint=f'/api/admin/users/{user_id}/status',
+            message=f'Admin set user {user.email} status to {target_status}',
+        ))
         db.commit()
         return jsonify({
-            'user': {**user_payload(user), 'is_active': user.is_active},
-            'message': f'Account {"activated" if user.is_active else "suspended"}.',
+            'user': user_payload(user),
+            'message': f'Account {target_status}.',
         }), 200
     finally:
         db.close()
@@ -3143,6 +3882,18 @@ def admin_feedback_visibility(feedback_id):
         db.close()
 
 
+@app.route('/api/admin/articles', methods=['GET'])
+@require_auth
+@require_roles('admin')
+def admin_articles():
+    db = SessionLocal()
+    try:
+        articles = db.query(EducationalArticle).order_by(EducationalArticle.article_id.desc()).all()
+        return jsonify({'articles': [_article_payload(a) for a in articles]}), 200
+    finally:
+        db.close()
+
+
 @app.route('/api/admin/articles/<int:article_id>/status', methods=['PATCH'])
 @require_auth
 @require_roles('admin')
@@ -3152,21 +3903,23 @@ def admin_article_status(article_id):
         return jsonify({'error': 'Status must be approved or rejected'}), 400
     db = SessionLocal()
     try:
+        admin_user = db.query(User).filter_by(user_id=request.user_id).one()
         article = db.query(EducationalArticle).filter_by(article_id=article_id).first()
         if not article:
             return jsonify({'error': 'Article not found'}), 404
         article.approval_status = data['status']
-        article.reviewed_by = request.user_id
+        article.reviewed_by = admin_user.id
         if data['status'] == 'approved':
             article.published_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.add(SystemAuditLog(
+            actor_user_id=request.user_id,
+            log_level='INFO',
+            event_type='admin_action',
+            endpoint=f'/api/admin/articles/{article_id}/status',
+            message=f'Admin marked article "{article.title}" as {data["status"]}',
+        ))
         db.commit()
-        return jsonify({'article': {
-            'id': article.article_id,
-            'title': article.title,
-            'status': article.approval_status,
-            'reviewedBy': article.reviewed_by,
-            'publishedAt': article.published_at.isoformat() if article.published_at else None,
-        }}), 200
+        return jsonify({'article': _article_payload(article)}), 200
     finally:
         db.close()
 

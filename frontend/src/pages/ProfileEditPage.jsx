@@ -21,6 +21,10 @@ export default function ProfileEditPage() {
   const [displayName, setDisplayName] = useState(user?.displayName || user?.profile?.display_name || user?.name || '');
   const [fullName, setFullName] = useState(user?.name || '');
   const [businessName, setBusinessName] = useState(user?.businessName || user?.name || '');
+  const [businessCategory, setBusinessCategory] = useState(user?.businessCategory || 'Fitness Studio');
+  const [businessLocation, setBusinessLocation] = useState(user?.businessLocation || '');
+  const [businessContact, setBusinessContact] = useState(user?.businessContact || '');
+  const [businessDescription, setBusinessDescription] = useState(user?.businessDescription || '');
 
   // Demographic & Biometric state
   const [ageBracket, setAgeBracket] = useState(user?.ageBracket || '30-44');
@@ -43,6 +47,10 @@ export default function ProfileEditPage() {
         setDisplayName(u.displayName || u.display_name || u.name || '');
         setFullName(u.name || '');
         if (u.businessName || u.name) setBusinessName(u.businessName || u.name || '');
+        if (u.businessCategory !== undefined) setBusinessCategory(u.businessCategory || 'Fitness Studio');
+        if (u.businessLocation !== undefined) setBusinessLocation(u.businessLocation || '');
+        if (u.businessContact !== undefined) setBusinessContact(u.businessContact || '');
+        if (u.businessDescription !== undefined) setBusinessDescription(u.businessDescription || '');
         if (u.ageBracket) setAgeBracket(u.ageBracket);
         if (u.activityLevel) setActivityLevel(u.activityLevel);
         if (u.baseline) {
@@ -68,7 +76,14 @@ export default function ProfileEditPage() {
 
     try {
       const payload = isBusiness
-        ? { displayName: businessName, businessName }
+        ? {
+            displayName: businessName,
+            businessName,
+            businessCategory,
+            businessLocation,
+            businessContact,
+            businessDescription,
+          }
         : {
             displayName: displayName.trim(),
             name: fullName.trim(),
@@ -114,20 +129,69 @@ export default function ProfileEditPage() {
         {isBusiness ? (
           <section className="card">
             <h2 style={{ fontSize: '1.2rem', marginBottom: '1rem' }}>Business Information</h2>
-            <div className="form-group" style={{ margin: 0 }}>
-              <label htmlFor="businessName">Business / Brand Name</label>
-              <input
-                id="businessName"
-                type="text"
-                maxLength={150}
-                required
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="e.g. Apex Fitness Studio"
-              />
-              <span className="sub-text" style={{ fontSize: '0.75rem' }}>
-                This is displayed to members when browsing classes, workshops, and services.
-              </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="businessName">Business / Brand Name</label>
+                <input
+                  id="businessName"
+                  type="text"
+                  maxLength={150}
+                  required
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g. Apex Fitness Studio"
+                />
+                <span className="sub-text" style={{ fontSize: '0.75rem' }}>
+                  This is displayed to members when browsing classes, workshops, and services.
+                </span>
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="businessCategory">Category / Specialty</label>
+                <select
+                  id="businessCategory"
+                  value={businessCategory}
+                  onChange={(e) => setBusinessCategory(e.target.value)}
+                >
+                  <option value="Fitness Studio">Fitness Studio</option>
+                  <option value="Personal Training">Personal Training</option>
+                  <option value="Yoga & Mindfulness">Yoga & Mindfulness</option>
+                  <option value="Nutrition & Wellness">Nutrition & Wellness</option>
+                  <option value="Community Club">Community Club</option>
+                </select>
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="businessLocation">Studio / Operating Location</label>
+                <input
+                  id="businessLocation"
+                  type="text"
+                  maxLength={255}
+                  value={businessLocation}
+                  onChange={(e) => setBusinessLocation(e.target.value)}
+                  placeholder="e.g. 10 Marina Blvd, Singapore"
+                />
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="businessContact">Public Contact (Phone or Email)</label>
+                <input
+                  id="businessContact"
+                  type="text"
+                  maxLength={150}
+                  value={businessContact}
+                  onChange={(e) => setBusinessContact(e.target.value)}
+                  placeholder="e.g. hello@apexfitness.sg"
+                />
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="businessDescription">About Your Business</label>
+                <textarea
+                  id="businessDescription"
+                  rows={4}
+                  maxLength={1000}
+                  value={businessDescription}
+                  onChange={(e) => setBusinessDescription(e.target.value)}
+                  placeholder="Describe your classes, coaching philosophy, and facilities..."
+                />
+              </div>
             </div>
           </section>
         ) : (
