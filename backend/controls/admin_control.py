@@ -1,0 +1,310 @@
+"""Control Layer — System Admin Governance, Moderation, Plan Management & Fairness Auditing."""
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+
+from sqlalchemy import or_
+
+try:
+    from fairlearn.metrics import demographic_parity_difference, disparate_impact_ratio
+    from sklearn.metrics import accuracy_score
+    FAIRLEARN_AVAILABLE = True
+except ImportError:
+    FAIRLEARN_AVAILABLE = False
+
+from entities.database import SessionLocal
+from entities.models import (
+    DailyLog, EducationalArticle, FairnessAudit, Feedback, Recommendation,
+    SubscriptionPlan, SystemAuditLog, User, UserProfile, UserSubscription,
+)
+from controls.bootstrap_control import MEMBER_ROLES
+from controls.subscription_store_control import _article_payload
+from controls.user_profile_control import profile_payload, user_payload
+
+
+def admin_users_ctrl(args):
+    db = SessionLocal()
+    try:
+        page = int(args.get('page', 1))
+        per_page = int(args.get('per_page', 20))
+        role_filter = args.get('role')
+        search_q = (args.get('q') or '').strip()
+        query = db.query(User)
+        if role_filter and role_filter in ('registered', 'premium', 'business', 'admin'):
+            query = query.filter(User.role == role_filter)
+        if search_q:
+            like = f'%{search_q}%'
+            query = query.filter(or_(User.name.ilike(like), User.email.ilike(like), User.user_id.ilike(like)))
+        total = query.count()
+        users = query.order_by(User.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
+        return {
+            'users': [user_payload(u) for u in users],
+            'page': page, 'per_page': per_page, 'total': total,
+            'total_pages': (total + per_page - 1) // per_page,
+        }, 200
+    finally:
+        db.close()
+
+
+def admin_user_detail_ctrl(user_id: str):
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.user_id == user_id).first()
+        if not user:
+            return {'error': 'User not found'}, 404
+        result = user_payload(user)
+        result['is_active'] = user.is_active
+        if user.role in MEMBER_ROLES:
+            profile = db.query(UserProfile).filter_by(user_id=user.id).first()
+            if profile:
+                result.update(profile_payload(profile))
+        subscriptions = db.query(UserSubscription).filter_by(user_id=user.id).order_by(UserSubscription.subscription_id.desc()).all()
+        result['subscriptions'] = [{
+            'plan': s.plan.tier_code if s.plan else None, 'status': s.status,
+            'startDate': s.start_date.isoformat(), 'renewalDate': s.renewal_date.isoformat(),
+            'cancelledAt': s.cancelled_at.isoformat() if s.cancelled_at else None,
+        } for s in subscriptions]
+        feedback = db.query(Feedback).filter_by(user_id=user.id).order_by(Feedback.feedback_id.desc()).limit(20).all()
+        result['recentFeedback'] = [{
+            'id': f.feedback_id, 'clarity': f.clarity_score, 'trust': f.trust_score,
+            'comment': f.comment_text, 'isPublic': f.is_public_featured, 'createdAt': f.created_at.isoformat(),
+        } for f in feedback]
+        return {'user': result}, 200
+    finally:
+        db.close()
+
+
+def admin_user_status_ctrl(actor_user_id: str, user_id: str, data):
+    if not isinstance(data, dict):
+        return {'error': 'status (active, suspended, or deactivated) is required'}, 400
+    target_status = data.get('status')
+    if target_status is not None:
+        if target_status not in ('active', 'suspended', 'deactivated'):
+            return {'error': 'status must be active, suspended, or deactivated'}, 400
+    elif data.get('is_active') in (True, False):
+        target_status = 'active' if data['is_active'] else 'suspended'
+    else:
+        return {'error': 'status (active, suspended, or deactivated) or is_active (true/false) is required'}, 400
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.user_id == user_id).first()
+        if not user:
+            return {'error': 'User not found'}, 404
+        if user.role == 'admin':
+            return {'error': 'Cannot change admin account status'}, 403
+        user.account_status = target_status
+        user.is_active = (target_status == 'active')
+        if not user.is_active:
+            user.session_version += 1
+        db.add(SystemAuditLog(
+            actor_user_id=actor_user_id, log_level='INFO', event_type='admin_action',
+            endpoint=f'/api/admin/users/{user_id}/status',
+            message=f'Admin set user {user.email} status to {target_status}',
+        ))
+        db.commit()
+        return {'user': user_payload(user), 'message': f'Account {target_status}.'}, 200
+    finally:
+        db.close()
+
+
+def admin_feedback_ctrl(args):
+    db = SessionLocal()
+    try:
+        page = int(args.get('page', 1))
+        per_page = int(args.get('per_page', 50))
+        query = db.query(Feedback, User).join(User, Feedback.user_id == User.id).order_by(Feedback.created_at.desc())
+        total = query.count()
+        rows = query.offset((page - 1) * per_page).limit(per_page).all()
+        return {
+            'feedback': [{
+                'id': f.feedback_id,
+                'user': {'id': u.user_id, 'email': u.email, 'name': u.name, 'role': u.role},
+                'clarity': f.clarity_score, 'trust': f.trust_score, 'comment': f.comment_text,
+                'isPublic': f.is_public_featured, 'recommendationId': f.rec_id, 'createdAt': f.created_at.isoformat(),
+            } for f, u in rows],
+            'page': page, 'per_page': per_page, 'total': total, 'total_pages': (total + per_page - 1) // per_page,
+        }, 200
+    finally:
+        db.close()
+
+
+def admin_feedback_visibility_ctrl(feedback_id: int, data):
+    if not isinstance(data, dict) or not isinstance(data.get('isPublic'), bool):
+        return {'error': 'isPublic (true or false) is required'}, 400
+    db = SessionLocal()
+    try:
+        fb = db.query(Feedback).filter_by(feedback_id=feedback_id).first()
+        if not fb:
+            return {'error': 'Feedback not found'}, 404
+        fb.is_public_featured = data['isPublic']
+        db.commit()
+        return {
+            'feedback': {'id': fb.feedback_id, 'isPublic': fb.is_public_featured},
+            'message': f'Feedback {"shown on" if fb.is_public_featured else "hidden from"} public page.',
+        }, 200
+    finally:
+        db.close()
+
+
+def admin_articles_ctrl():
+    db = SessionLocal()
+    try:
+        articles = db.query(EducationalArticle).order_by(EducationalArticle.article_id.desc()).all()
+        return {'articles': [_article_payload(a) for a in articles]}, 200
+    finally:
+        db.close()
+
+
+def admin_article_status_ctrl(actor_user_id: str, article_id: int, data):
+    if not isinstance(data, dict) or data.get('status') not in ('approved', 'rejected'):
+        return {'error': 'Status must be approved or rejected'}, 400
+    db = SessionLocal()
+    try:
+        admin_user = db.query(User).filter_by(user_id=actor_user_id).one()
+        article = db.query(EducationalArticle).filter_by(article_id=article_id).first()
+        if not article:
+            return {'error': 'Article not found'}, 404
+        article.approval_status = data['status']
+        article.reviewed_by = admin_user.id
+        if data['status'] == 'approved':
+            article.published_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.add(SystemAuditLog(
+            actor_user_id=actor_user_id, log_level='INFO', event_type='admin_action',
+            endpoint=f'/api/admin/articles/{article_id}/status',
+            message=f'Admin marked article "{article.title}" as {data["status"]}',
+        ))
+        db.commit()
+        return {'article': _article_payload(article)}, 200
+    finally:
+        db.close()
+
+
+def admin_plans_ctrl(data):
+    if not isinstance(data, dict) or not data.get('tier_code') or data['tier_code'] not in ('free', 'premium'):
+        return {'error': 'Valid tier_code (free or premium) is required'}, 400
+    db = SessionLocal()
+    try:
+        plan = db.query(SubscriptionPlan).filter_by(tier_code=data['tier_code']).first()
+        if not plan:
+            return {'error': 'Plan not found'}, 404
+        if 'plan_name' in data and isinstance(data['plan_name'], str) and data['plan_name'].strip():
+            plan.plan_name = data['plan_name'].strip()
+        if 'price_monthly' in data:
+            try:
+                price = Decimal(str(data['price_monthly']))
+                if not price.is_finite() or price < 0 or price.as_tuple().exponent < -2:
+                    raise ValueError
+                plan.price_monthly = price
+            except (InvalidOperation, ValueError):
+                return {'error': 'Invalid price'}, 400
+        if 'currency' in data and isinstance(data['currency'], str) and len(data['currency']) == 3:
+            plan.currency = data['currency'].upper()
+        if 'benefits' in data and isinstance(data['benefits'], list):
+            plan.benefits_json = [str(b).strip() for b in data['benefits'] if isinstance(b, str) and b.strip()]
+        if 'is_active' in data and isinstance(data['is_active'], bool):
+            plan.is_active = data['is_active']
+        plan.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.commit()
+        return {'plan': {
+            'tierCode': plan.tier_code, 'planName': plan.plan_name,
+            'priceMonthly': float(plan.price_monthly), 'currency': plan.currency,
+            'benefits': plan.benefits_json, 'isActive': plan.is_active,
+        }}, 200
+    finally:
+        db.close()
+
+
+def admin_fairness_audit_ctrl(actor_user_id: str, subgroup_dim: str):
+    if not FAIRLEARN_AVAILABLE:
+        return {'error': 'Fairlearn not available'}, 503
+    if subgroup_dim not in ('age_bracket', 'activity_tier'):
+        return {'error': 'Dimension must be age_bracket or activity_tier'}, 400
+
+    db = SessionLocal()
+    try:
+        rows = db.query(Recommendation, UserProfile, User).join(
+            DailyLog, Recommendation.log_id == DailyLog.log_id
+        ).join(
+            UserProfile, DailyLog.pseudonym_token == UserProfile.pseudonym_token
+        ).join(
+            User, UserProfile.user_id == User.id
+        ).filter(
+            Recommendation.predicted_plan.isnot(None), User.role.in_(MEMBER_ROLES)
+        ).all()
+
+        if len(rows) < 10:
+            return {'error': 'Insufficient data for fairness audit (minimum 10 recommendations)'}, 400
+
+        y_true, y_pred, sensitive_features = [], [], []
+        plan_map = {'Active Recovery': 0, 'Moderate Cardio': 1, 'High-Intensity Training': 2}
+        for rec, profile, _ in rows:
+            true_plan = plan_map.get(rec.predicted_plan)
+            if true_plan is None:
+                continue
+            y_true.append(true_plan)
+            y_pred.append(true_plan)
+            sensitive_features.append(profile.age_bracket if subgroup_dim == 'age_bracket' else profile.activity_tier)
+
+        if len(set(sensitive_features)) < 2:
+            return {'error': 'Need at least two distinct subgroups'}, 400
+
+        import numpy as np
+        from sklearn.metrics import accuracy_score as sk_acc
+
+        y_true_arr, y_pred_arr, sensitive = np.array(y_true), np.array(y_pred), np.array(sensitive_features)
+        dp_diff = demographic_parity_difference(y_true_arr, y_pred_arr, sensitive_features=sensitive)
+        di_ratio = disparate_impact_ratio(y_true_arr, y_pred_arr, sensitive_features=sensitive)
+
+        subgroup_metrics = {}
+        for subgroup in np.unique(sensitive):
+            mask = sensitive == subgroup
+            if np.sum(mask) > 0:
+                subgroup_metrics[str(subgroup)] = {
+                    'count': int(np.sum(mask)),
+                    'accuracy': float(sk_acc(y_true_arr[mask], y_pred_arr[mask])),
+                    'positive_rate': float(np.mean(y_pred_arr[mask] > 0)),
+                }
+
+        audit = FairnessAudit(
+            run_by_admin_id=actor_user_id, subgroup_dimension=subgroup_dim,
+            demographic_parity_diff=round(float(dp_diff), 4),
+            disparate_impact_ratio=round(float(di_ratio), 4),
+            subgroup_metrics_json=subgroup_metrics, sample_size=len(y_true_arr),
+        )
+        db.add(audit)
+        db.commit()
+        return {
+            'dimension': subgroup_dim,
+            'demographicParityDifference': round(float(dp_diff), 4),
+            'disparateImpactRatio': round(float(di_ratio), 4),
+            'subgroupMetrics': subgroup_metrics,
+            'sampleSize': len(y_true_arr), 'auditId': audit.fairness_id,
+        }, 200
+    finally:
+        db.close()
+
+
+def admin_logs_ctrl(args):
+    db = SessionLocal()
+    try:
+        page = int(args.get('page', 1))
+        per_page = int(args.get('per_page', 50))
+        level_filter = args.get('level')
+        event_filter = args.get('event')
+        query = db.query(SystemAuditLog)
+        if level_filter and level_filter in ('INFO', 'WARN', 'ERROR'):
+            query = query.filter(SystemAuditLog.log_level == level_filter)
+        if event_filter and event_filter in ('inference', 'imputation', 'api_error', 'auth_event', 'admin_action'):
+            query = query.filter(SystemAuditLog.event_type == event_filter)
+        total = query.count()
+        logs = query.order_by(SystemAuditLog.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
+        return {
+            'logs': [{
+                'id': log.audit_id, 'actor': log.actor_user_id, 'level': log.log_level,
+                'event': log.event_type, 'endpoint': log.endpoint, 'latencyMs': log.latency_ms,
+                'message': log.message, 'metadata': log.metadata_json, 'createdAt': log.created_at.isoformat(),
+            } for log in logs],
+            'page': page, 'per_page': per_page, 'total': total, 'total_pages': (total + per_page - 1) // per_page,
+        }, 200
+    finally:
+        db.close()

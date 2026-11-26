@@ -1,18 +1,14 @@
 """TDD Test Cases for Registered User Auth, Profile, Onboarding, RBAC, and PDPA Consent."""
 from datetime import date, timedelta
 
-from app import (
-    app,
-    ensure_column_migrations,
-    ensure_default_seed_data,
-    internal_error,
-    profile_payload,
-    refresh_subscription_role,
-    user_payload,
-)
+from app import app
+from boundaries import internal_error
+from controls.bootstrap_control import ensure_column_migrations, ensure_default_seed_data
+from controls.subscription_store_control import refresh_subscription_role
+from controls.user_profile_control import profile_payload, user_payload
 from conftest import onboard_member, register_account
-from database import SessionLocal
-from models import Cohort, CohortMember, Consent, SubscriptionPlan, User, UserProfile, UserSubscription
+from entities.database import SessionLocal
+from entities.models import Cohort, CohortMember, Consent, SubscriptionPlan, User, UserProfile, UserSubscription
 
 
 def test_tc_reg_001_get_current_user_me(client):

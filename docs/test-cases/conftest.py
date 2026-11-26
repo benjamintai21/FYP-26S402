@@ -14,9 +14,9 @@ os.environ.setdefault('JWT_SECRET_KEY', 'test-only-secret-key-at-least-32-bytes'
 import pytest
 
 from app import app
-from auth import create_access_token, hash_password
-from database import SessionLocal, init_db
-from models import Product, SubscriptionPlan, User, UserProfile
+from controls.auth_control import create_access_token, hash_password
+from entities.database import SessionLocal, init_db
+from entities.models import Product, SubscriptionPlan, User, UserProfile
 
 
 SEED_PRODUCTS = [

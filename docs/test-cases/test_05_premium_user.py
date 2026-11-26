@@ -1,10 +1,10 @@
 """TDD Test Cases for Premium User Stories, Quotas, Plan Generators, Articles, and Subscriptions."""
 from datetime import date
 
-from app import _article_payload, _generator_quota_payload
+from controls.subscription_store_control import _article_payload, _generator_quota_payload
 from conftest import create_admin_account, onboard_member, promote_to_premium, register_account
-from database import SessionLocal
-from models import EducationalArticle, User
+from entities.database import SessionLocal
+from entities.models import EducationalArticle, User
 
 
 def test_tc_prem_001_free_tier_monthly_quota_and_upgrade_gate(client):

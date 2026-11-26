@@ -5,8 +5,7 @@ import joblib
 import pytest
 
 from conftest import onboard_member, register_account
-from database import SessionLocal
-from metabolic import (
+from controls.metabolic_control import (
     _ema_smooth,
     _format_pace,
     calculate_bmr,
@@ -16,15 +15,16 @@ from metabolic import (
     resolve_user_physiology,
     solve_workout_target,
 )
-from ml import config as ml_config
-from ml import train as ml_train
-from ml.counterfactual import CounterfactualEngine, _axis, build_what_if
-from ml.explain import Explainer
-from ml.generate_data import generate
-from ml.rationale import build_explanation, is_non_clinical, value_state
-from ml.service import InvalidMetricError, RecommendationService
-from models import DailyLog
-import seed_demo
+from controls.ml import config as ml_config
+from controls.ml import pipeline as ml_train
+from controls.ml.counterfactual import CounterfactualEngine, _axis, build_what_if
+from controls.ml.explain import Explainer
+from controls.ml.pipeline import generate
+from controls.ml.rationale import build_explanation, is_non_clinical, value_state
+from controls.ml.service import InvalidMetricError, RecommendationService
+from controls import seed_control as seed_demo
+from entities.database import SessionLocal
+from entities.models import DailyLog
 
 
 def test_tc_ml_001_config_display_value():

@@ -1,9 +1,9 @@
 """TDD Test Cases for Business User Portal, Offerings, Events, Posts, Challenges, Storefront, and K-Anonymity Analytics."""
 from datetime import date, datetime, timedelta
 
-from app import business_payload, validate_business_item
+from controls.marketplace_business_control import business_payload, validate_business_item
 from conftest import register_account
-from models import BusinessService
+from entities.models import BusinessService
 
 
 def test_tc_bus_001_view_and_update_extended_business_profile(client):

@@ -1,9 +1,9 @@
 """TDD Test Cases for Unregistered User Stories, Auth, and Database Helpers."""
 import uuid
 
-from auth import create_access_token, hash_password, verify_password, verify_token
-from database import get_db, init_db
-from models import Feedback, User
+from controls.auth_control import create_access_token, hash_password, verify_password, verify_token
+from entities.database import get_db, init_db
+from entities.models import Feedback, User
 
 
 def test_tc_auth_001_password_hashing_and_verification():

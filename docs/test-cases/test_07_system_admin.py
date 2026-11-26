@@ -2,8 +2,8 @@
 from datetime import date
 
 from conftest import create_admin_account, onboard_member, register_account
-from database import SessionLocal
-from models import SystemAuditLog
+from entities.database import SessionLocal
+from entities.models import SystemAuditLog
 
 
 def test_tc_adm_001_admin_login_logout_and_password_change(client):
@@ -116,7 +116,7 @@ def test_tc_adm_007_review_and_approve_or_reject_articles(client):
 
 def test_tc_adm_008_run_algorithmic_fairness_audit(client, monkeypatch):
     """TC-ADM-008: System Admin runs algorithmic fairness audit across age brackets (handles 503 fallback and 200 audit)."""
-    import app as app_module
+    from controls import admin_control
 
     _, _, admin_headers = create_admin_account()
     for bracket in ('18-29', '45-59'):
@@ -127,13 +127,13 @@ def test_tc_adm_008_run_algorithmic_fairness_audit(client, monkeypatch):
                 'date': f'2026-11-0{i + 1}', 'sleep': 7.5, 'heartRate': 64, 'steps': 8500, 'fatigue': 3
             })
 
-    if not app_module.FAIRLEARN_AVAILABLE:
+    if not admin_control.FAIRLEARN_AVAILABLE:
         unavailable = client.get('/api/admin/fairness-audit?dimension=age_bracket', headers=admin_headers)
         assert unavailable.status_code == 503
 
-    monkeypatch.setattr(app_module, 'FAIRLEARN_AVAILABLE', True)
-    monkeypatch.setattr(app_module, 'demographic_parity_difference', lambda yt, yp, sensitive_features=None: 0.05, raising=False)
-    monkeypatch.setattr(app_module, 'disparate_impact_ratio', lambda yt, yp, sensitive_features=None: 0.95, raising=False)
+    monkeypatch.setattr(admin_control, 'FAIRLEARN_AVAILABLE', True)
+    monkeypatch.setattr(admin_control, 'demographic_parity_difference', lambda yt, yp, sensitive_features=None: 0.05, raising=False)
+    monkeypatch.setattr(admin_control, 'disparate_impact_ratio', lambda yt, yp, sensitive_features=None: 0.95, raising=False)
 
     audit = client.get('/api/admin/fairness-audit?dimension=age_bracket', headers=admin_headers)
     assert audit.status_code == 200

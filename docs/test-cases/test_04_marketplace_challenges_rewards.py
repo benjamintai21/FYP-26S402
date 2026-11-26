@@ -1,10 +1,10 @@
 """TDD Test Cases for Marketplace Services, Events, Notifications, Challenges, Rewards Store, and Subscriptions."""
 from datetime import date, datetime, timedelta
 
-from app import _points_cost_for_product
+from controls.subscription_store_control import _points_cost_for_product
 from conftest import onboard_member, register_account
-from database import SessionLocal
-from models import Product, User
+from entities.database import SessionLocal
+from entities.models import Product, User
 
 
 def test_tc_mkt_001_browse_marketplace_services_and_events(client):
