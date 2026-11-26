@@ -1,10 +1,10 @@
-# Guithub Copilot Project Instructions: CSIT-26-S4-03 (Healthy360)
+# Claude Code Project Instructions: CSIT-26-S4-03 (Healthy360)
 
 ## 1. Language & Output Rules
 - **Strict English Output:** Always think, plan, and respond strictly in **English**. Never output Chinese or any non-English text, even if an upstream API proxy switches models mid-session.
 - **No Conversational Preamble in Commit Output:** When generating a commit message, output **only** the formatted commit text itself—never include introductory sentences (e.g., *"I'll inspect the staged diff..."*) that could be pasted into Git.
 
----
+---                                                                                                                               
 
 ## 2. Mandatory `plan.txt` Tracking & Pre-Task Checklist Gate
 
@@ -45,6 +45,7 @@
 Healthy360/
 ├── backend/
 │   ├── app.py                      # Flask REST API endpoints, RBAC, XAI & business/admin routes
+│   ├── metabolic.py                # Deterministic BMR/TDEE, adaptive metabolism & ACSM/Keytel exercise calculators
 │   ├── database.py                 # SQLAlchemy engine & working-dir-independent .env loader
 │   ├── models.py                   # Relational ORM models
 │   ├── auth.py                     # JWT authentication & role decorators
@@ -57,12 +58,12 @@ Healthy360/
 │   │   ├── generate_data.py        # Synthetic demographic & lifestyle dataset generator
 │   │   └── train.py                # XGBClassifier training & artifact export
 │   └── tests/
-│       └── test_account_storage.py # Automated pytest suite (currently 38 passing tests)
+│       └── test_account_storage.py # Automated pytest suite (currently 58 passing tests)
 ├── frontend/
 │   ├── src/
-│   │   ├── components/             # Navbar, MetricForm, RecommendationCard, ShapBreakdown, WhatIfExplorer, ProtectedRoute
-│   │   ├── context/AppContext.jsx  # Global auth & user state context
-│   │   ├── pages/                  # HomePage, OnboardingPage, Dashboard, LoggingPage, ExplorerPage, PremiumPage, DevResetPage, LogInPage
+│   │   ├── components/             # Navbar, MetricForm, ActivityLog, RecommendationCard, ShapBreakdown, WhatIfExplorer, ProtectedRoute, workout/
+│   │   ├── context/                # AppContext.jsx & WorkoutContext.jsx
+│   │   ├── pages/                  # HomePage, OnboardingPage, Dashboard, LoggingPage, CheckInPage, FeedbackPage, ExplorerPage, PremiumPage, StorePage, MorePage, ProfilePage, BusinessPage, AdminPage, DevResetPage, LogInPage
 │   │   ├── api.js                  # Centralized apiCall() helper & Android/Web base URL router
 │   │   ├── App.jsx                 # Client router and layout container
 │   │   └── App.css                 # Custom stylesheet with @media (max-width: 600px) mobile breakpoints
@@ -72,6 +73,7 @@ Healthy360/
 ├── docs/
 │   └── test-cases/                 # Test suites and execution logs (TC-<MODULE>-<ID>)
 ├── plan.txt                        # Live phase timeline, task checklist, and immediate next steps
-├── CLAUDE.md                       # Claude Code instructions (this file)
+├── GEMINI.md                       # Antigravity / Gemini project instructions
+├── CLAUDE.md                       # Claude Code instructions
 └── .github/
     └── copilot-instructions.md     # GitHub Copilot instructions

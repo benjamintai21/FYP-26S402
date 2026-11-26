@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import Icon from '../components/Icon';
-import { homeForRole } from '../roles';
+import { homeForRole, MEMBER_ROLES } from '../roles';
 
 export default function LogInPage() {
   const { login, loading } = useApp();
@@ -18,6 +18,10 @@ export default function LogInPage() {
     setError(null);
     try {
       const result = await login(form);
+      if (MEMBER_ROLES.includes(result.user.role) && !result.user.onboarded) {
+        navigate('/onboarding', { replace: true });
+        return;
+      }
       navigate(homeForRole(result.user.role), { replace: true });
     } catch (err) {
       setError(err.message);

@@ -1,6 +1,6 @@
 import uuid
 import time
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -1245,6 +1245,154 @@ def test_multi_type_challenges_and_checkin_goal_points_sync():
 
     pts = client.get('/api/points', headers=reg_headers).get_json()
     assert pts['pointsBalance'] == 440  # 215 + 50 + 25 + 150
+
+
+def test_metabolic_profile_adaptive_tdee_and_activity_precision():
+    client = app.test_client()
+    _, reg = register(client)
+    headers = {'Authorization': f"Bearer {reg['token']}"}
+
+    # 1. Update body physiology (80 kg, 180 cm, male, 30 yrs, mild deficit)
+    prof_res = client.put('/api/profile', headers=headers, json={
+        'bodyMetrics': {
+            'weightKg': 80.0,
+            'heightCm': 180.0,
+            'sex': 'male',
+            'ageYears': 30,
+            'calorieGoalMode': 'mild_deficit',
+        },
+        'baseline': {'heartRate': 62, 'steps': 9000, 'sleep': 7.5, 'fatigue': 4},
+    })
+    assert prof_res.status_code == 200
+    bm = prof_res.get_json()['user']['bodyMetrics']
+    assert bm['weightKg'] == 80.0
+    assert bm['heightCm'] == 180.0
+    assert bm['sex'] == 'male'
+    assert bm['ageYears'] == 30
+    assert bm['calorieGoalMode'] == 'mild_deficit'
+    assert bm['usingDefaults'] is False
+
+    # 2. Seed paired check-ins across 10 days (80.0 kg -> 79.4 kg on 2200 kcal/day)
+    base_day = date.today() - timedelta(days=10)
+    weights = [80.0, 79.8, 79.6, 79.4]
+    offsets = [0, 3, 7, 10]
+    for w, off in zip(weights, offsets):
+        d = (base_day + timedelta(days=off)).isoformat()
+        ci = client.post('/api/log-metrics', headers=headers, json={
+            'date': d, 'sleep': 7.5, 'heartRate': 62, 'steps': 9000, 'fatigue': 4,
+            'weightKg': w, 'calorieIntake': 2200,
+        })
+        assert ci.status_code == 200
+
+    # 3. Verify explainable metabolic summary & adaptive TDEE calibration
+    meta_res = client.get('/api/metabolic/summary', headers=headers)
+    assert meta_res.status_code == 200
+    meta = meta_res.get_json()
+    assert meta['physiology']['weight_kg'] == 79.4
+    assert meta['bmr']['bmr'] == 1774  # 10*79.4 + 6.25*180 - 5*30 + 5
+    assert meta['adaptive_calibration']['status'] == 'calibrated'
+    assert meta['adaptive_calibration']['paired_days'] == 4
+    assert len(meta['drivers']) >= 4
+    assert len(meta['karvonen_zones']['zones']) == 5
+    assert meta['karvonen_zones']['resting_hr'] == 62
+
+    # 4. Activity auto-computation using ACSM speed + Keytel HR on 80 kg profile
+    act_res = client.post('/api/activities', headers=headers, json={
+        'title': 'Track Tempo Run',
+        'date': date.today().isoformat(),
+        'duration': 30,
+        'workout_type': 'running',
+        'avg_speed_kmh': 10.0,
+        'incline_pct': 1.0,
+    })
+    assert act_res.status_code == 201
+    act = act_res.get_json()['activities'][0]
+    assert act['calories'] > 300
+    assert act['calorie_method'] == 'ACSM Running VO2'
+    assert 'ACSM Running VO2' in act['calorie_formula']
+
+    # Keytel HR overrides when avg_hr is supplied
+    hr_act = client.post('/api/activities', headers=headers, json={
+        'title': 'Zone 3 Treadmill',
+        'date': date.today().isoformat(),
+        'duration': 30,
+        'workout_type': 'running',
+        'avg_hr': 152,
+    })
+    assert hr_act.status_code == 201
+    hr_entry = hr_act.get_json()['activities'][0]
+    assert hr_entry['calorie_method'] == 'Heart Rate (Keytel 2005)'
+    assert 'Keytel HR' in hr_entry['calorie_formula']
+
+
+def test_metabolic_target_solver_and_recovery_guardrail():
+    client = app.test_client()
+    _, reg = register(client)
+    headers = {'Authorization': f"Bearer {reg['token']}"}
+
+    client.put('/api/profile', headers=headers, json={
+        'bodyMetrics': {'weightKg': 75.0, 'heightCm': 175.0, 'sex': 'male', 'ageYears': 32},
+        'baseline': {'heartRate': 65},
+    })
+
+    # Log fatigued state -> Active Recovery recommendation (plan_level == 0)
+    ci = client.post('/api/log-metrics', headers=headers, json={
+        'sleep': 4.5, 'heartRate': 82, 'steps': 3000, 'fatigue': 9,
+    })
+    assert ci.status_code == 200
+    assert ci.get_json()['plan_level'] == 0
+
+    solve = client.post('/api/metabolic/solve-target', headers=headers, json={
+        'modality': 'running',
+        'target_calories': 400,
+        'duration_minutes': 30,
+        'incline_pct': 0,
+    })
+    assert solve.status_code == 200
+    data = solve.get_json()
+    assert data['required_speed_kmh'] > 8.0
+    assert data['required_pace'] is not None
+    assert data['target_hr_bpm'] >= 110
+    assert data['safety_notice'] is not None
+    assert 'Active Recovery' in data['safety_notice']
+    assert 'formula_explanation' in data
+
+
+def test_onboarding_body_metrics_assess_and_persist():
+    client = app.test_client()
+
+    # 1. Pre-signup onboarding assessment accepts bodyMetrics and returns metabolic_preview
+    assess = client.post('/api/onboarding/assess', json={
+        'ageBracket': '18-29',
+        'activityLevel': 'moderate',
+        'baseline': {'sleep': 7.5, 'heartRate': 64, 'steps': 8500, 'fatigue': 4},
+        'bodyMetrics': {'weightKg': 68.0, 'heightCm': 172.0, 'sex': 'female', 'ageYears': 26, 'calorieGoalMode': 'mild_deficit'},
+    })
+    assert assess.status_code == 200
+    assess_data = assess.get_json()
+    assert assess_data['calibrated_baseline']['bodyMetrics']['weightKg'] == 68.0
+    assert assess_data['metabolic_preview']['bmr']['bmr'] == 1464  # 10*68 + 6.25*172 - 5*26 - 161
+
+    # 2. Newly registered member starts with onboarded=False and saves bodyMetrics via /api/onboarding
+    _, reg = register(client)
+    assert reg['user']['onboarded'] is False
+    headers = {'Authorization': f"Bearer {reg['token']}"}
+    onb = client.post('/api/onboarding', headers=headers, json={
+        'ageBracket': '18-29',
+        'activityLevel': 'moderate',
+        'baseline': {'sleep': 7.5, 'heartRate': 64, 'steps': 8500, 'fatigue': 4},
+        'bodyMetrics': {'weightKg': 68.0, 'heightCm': 172.0, 'sex': 'female', 'ageYears': 26, 'calorieGoalMode': 'mild_deficit'},
+    })
+    assert onb.status_code == 200
+    u = onb.get_json()['user']
+    assert u['onboarded'] is True
+    assert u['bodyMetrics']['weightKg'] == 68.0
+    assert u['bodyMetrics']['heightCm'] == 172.0
+    assert u['bodyMetrics']['sex'] == 'female'
+    assert u['bodyMetrics']['ageYears'] == 26
+    assert u['bodyMetrics']['calorieGoalMode'] == 'mild_deficit'
+
+
 
 
 

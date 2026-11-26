@@ -54,6 +54,31 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='products' AND COLUMN_NAME='points_cost') THEN
         ALTER TABLE products ADD COLUMN points_cost INT NOT NULL DEFAULT 0 AFTER price_cents;
     END IF;
+
+    -- 4. user_profiles metabolic physiology columns (Phase 20)
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='user_profiles' AND COLUMN_NAME='weight_kg') THEN
+        ALTER TABLE user_profiles ADD COLUMN weight_kg DOUBLE NULL DEFAULT 70.0 AFTER baseline_fatigue;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='user_profiles' AND COLUMN_NAME='height_cm') THEN
+        ALTER TABLE user_profiles ADD COLUMN height_cm DOUBLE NULL DEFAULT 170.0 AFTER weight_kg;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='user_profiles' AND COLUMN_NAME='sex') THEN
+        ALTER TABLE user_profiles ADD COLUMN sex VARCHAR(16) NULL DEFAULT 'other' AFTER height_cm;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='user_profiles' AND COLUMN_NAME='age_years') THEN
+        ALTER TABLE user_profiles ADD COLUMN age_years INT NULL AFTER sex;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='user_profiles' AND COLUMN_NAME='calorie_goal_mode') THEN
+        ALTER TABLE user_profiles ADD COLUMN calorie_goal_mode VARCHAR(20) NULL DEFAULT 'maintain' AFTER age_years;
+    END IF;
+
+    -- 5. daily_logs adaptive weight & calorie intake columns (Phase 20)
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='daily_logs' AND COLUMN_NAME='weight_kg') THEN
+        ALTER TABLE daily_logs ADD COLUMN weight_kg DOUBLE NULL AFTER fatigue_score;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='healthy360_db' AND TABLE_NAME='daily_logs' AND COLUMN_NAME='calories_intake') THEN
+        ALTER TABLE daily_logs ADD COLUMN calories_intake INT NULL AFTER weight_kg;
+    END IF;
 END$$
 DELIMITER ;
 

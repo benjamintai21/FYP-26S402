@@ -11,6 +11,7 @@ import {
   getPremiumPlans,
   getSubscription,
   updateSubscription,
+  getMetabolicSummary,
 } from '../api';
 import Icon from '../components/Icon';
 
@@ -81,6 +82,22 @@ export default function ProfilePage() {
   const [subLoading, setSubLoading] = useState(false);
   const [subMessage, setSubMessage] = useState('');
   const [subError, setSubError] = useState('');
+
+  // --- METABOLIC PROFILE STATE ---
+  const [metabolic, setMetabolic] = useState(null);
+  const [metabolicLoading, setMetabolicLoading] = useState(false);
+
+  useEffect(() => {
+    if (isMember && activeTab === 'profile') {
+      let active = true;
+      setMetabolicLoading(true);
+      getMetabolicSummary()
+        .then((res) => { if (active) setMetabolic(res); })
+        .catch(() => {})
+        .finally(() => { if (active) setMetabolicLoading(false); });
+      return () => { active = false; };
+    }
+  }, [isMember, activeTab]);
 
   // Load goals & preferences on mount or when switching to goals tab
   useEffect(() => {
@@ -544,6 +561,24 @@ export default function ProfilePage() {
                     {user?.baseline?.fatigue || 4.0} / 10
                   </div>
                 </div>
+
+                <div style={{ background: '#f9fafb', padding: '0.85rem', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                    Weight & Height
+                  </span>
+                  <div style={{ fontSize: '1.1rem', fontWeight: 700, marginTop: '0.2rem' }}>
+                    {user?.bodyMetrics?.weightKg ?? 70} kg · {user?.bodyMetrics?.heightCm ?? 170} cm
+                  </div>
+                </div>
+
+                <div style={{ background: '#f9fafb', padding: '0.85rem', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+                    Age & Energy Goal
+                  </span>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '0.2rem', textTransform: 'capitalize' }}>
+                    {user?.bodyMetrics?.ageYears ?? 36} yrs · {(user?.bodyMetrics?.calorieGoalMode || 'maintain').replace('_', ' ')}
+                  </div>
+                </div>
               </div>
 
               <div style={{ marginTop: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -554,6 +589,116 @@ export default function ProfilePage() {
                   Explore What-If Recourse
                 </Link>
               </div>
+            </section>
+          )}
+
+          {/* Explainable Metabolism & Adaptive TDEE Card */}
+          {!isBusiness && (
+            <section className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Explainable Metabolism & Daily Energy Target</h2>
+                <Link to="/profile/edit" style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 600, textDecoration: 'underline' }}>
+                  Edit Body Physiology →
+                </Link>
+              </div>
+              <p className="sub-text" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>
+                Transparent energy calculation combining Mifflin–St Jeor BMR, logged steps & workouts, and adaptive 14-day weight/calorie feedback.
+              </p>
+
+              {metabolicLoading && <p className="sub-text">Computing metabolic breakdown...</p>}
+
+              {metabolic && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                  {/* 3 Hero Metric Boxes */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem' }}>
+                    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Resting BMR</span>
+                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', marginTop: '0.15rem' }}>
+                        {metabolic.bmr.bmr.toLocaleString()} <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>kcal/day</span>
+                      </div>
+                      <span style={{ fontSize: '0.72rem', color: '#475569' }}>{metabolic.bmr.equation}</span>
+                    </div>
+
+                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '0.85rem' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#1e40af', fontWeight: 700, textTransform: 'uppercase' }}>Daily Burn (TDEE)</span>
+                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#1e3a8a', marginTop: '0.15rem' }}>
+                        {metabolic.effective_tdee.toLocaleString()} <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>kcal/day</span>
+                      </div>
+                      <span style={{ fontSize: '0.72rem', color: '#1d4ed8' }}>
+                        {metabolic.adaptive_calibration?.status === 'calibrated' ? 'Adaptive calibrated' : 'Formula + logged activity'}
+                      </span>
+                    </div>
+
+                    <div style={{ background: '#ecfdf5', border: '1.5px solid #10b981', borderRadius: '10px', padding: '0.85rem' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#065f46', fontWeight: 700, textTransform: 'uppercase' }}>Recommended Intake</span>
+                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#047857', marginTop: '0.15rem' }}>
+                        {metabolic.recommended_intake_kcal.toLocaleString()} <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>kcal/day</span>
+                      </div>
+                      <span style={{ fontSize: '0.72rem', color: '#065f46' }}>{metabolic.goal_label}</span>
+                    </div>
+                  </div>
+
+                  {/* Step-by-step Transparent Driver Breakdown */}
+                  <div style={{ border: '1px solid #e5e7eb', borderRadius: '10px', padding: '0.9rem' }}>
+                    <strong style={{ fontSize: '0.88rem', color: '#0f172a', display: 'block', marginBottom: '0.6rem' }}>
+                      How Your Target Is Calculated (Driver Breakdown)
+                    </strong>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      {metabolic.drivers?.map((d) => (
+                        <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.45rem' }}>
+                          <div>
+                            <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#1e293b' }}>{d.label}</div>
+                            <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{d.detail}</div>
+                          </div>
+                          <span style={{ fontWeight: 700, fontSize: '0.88rem', whiteSpace: 'nowrap', color: d.kcal >= 0 ? '#059669' : '#d97706' }}>
+                            {d.kcal >= 0 ? `+${d.kcal.toLocaleString()}` : d.kcal.toLocaleString()} kcal
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Adaptive 14-day Metabolism Status */}
+                  <div style={{ background: metabolic.adaptive_calibration?.status === 'calibrated' ? '#ecfdf5' : '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0.85rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.3rem' }}>
+                      <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>
+                        Adaptive Individual Metabolism Learning
+                      </strong>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: metabolic.adaptive_calibration?.status === 'calibrated' ? '#10b981' : '#e2e8f0', color: metabolic.adaptive_calibration?.status === 'calibrated' ? '#fff' : '#334155' }}>
+                        {metabolic.adaptive_calibration?.status === 'calibrated' ? 'CALIBRATED' : `${metabolic.adaptive_calibration?.paired_days || 0} / ${metabolic.adaptive_calibration?.required_days || 4} PAIRED LOGS`}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.8rem', color: '#334155', lineHeight: 1.45 }}>
+                      {metabolic.adaptive_calibration?.explanation}{' '}
+                      <Link to="/checkin" style={{ color: '#059669', fontWeight: 600, textDecoration: 'underline' }}>Log weight & calories in Check-In →</Link>
+                    </p>
+                  </div>
+
+                  {/* Personalized Karvonen Heart Rate Training Zones */}
+                  <div style={{ border: '1px solid #e5e7eb', borderRadius: '10px', padding: '0.9rem' }}>
+                    <div style={{ marginBottom: '0.6rem' }}>
+                      <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>Personalized Heart-Rate Reserve (Karvonen) Zones</strong>
+                      <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '0.15rem' }}>
+                        {metabolic.karvonen_zones?.formula} · Est. Max HR {metabolic.karvonen_zones?.hr_max} bpm
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      {metabolic.karvonen_zones?.zones?.map((z) => (
+                        <div key={z.zone} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.8rem', padding: '0.35rem 0.6rem', borderRadius: '6px', background: '#f9fafb', borderLeft: `4px solid ${z.color}` }}>
+                          <div>
+                            <strong>Zone {z.zone}: {z.name}</strong> <span style={{ color: '#64748b' }}>({z.pct_range}) — {z.purpose}</span>
+                          </div>
+                          <strong style={{ color: '#0f172a' }}>{z.min_bpm}–{z.max_bpm} bpm</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="sub-text" style={{ margin: 0, fontSize: '0.75rem' }}>
+                    ℹ️ {metabolic.non_clinical_note}
+                  </p>
+                </div>
+              )}
             </section>
           )}
         </div>

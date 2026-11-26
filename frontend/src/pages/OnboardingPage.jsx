@@ -79,6 +79,11 @@ export default function OnboardingPage() {
 
   const [ageBracket, setAgeBracket] = useState(user?.ageBracket || '30-44');
   const [activityLevel, setActivityLevel] = useState(user?.activityLevel || 'moderate');
+  const [weightKg, setWeightKg] = useState(user?.bodyMetrics?.weightKg ?? 70);
+  const [heightCm, setHeightCm] = useState(user?.bodyMetrics?.heightCm ?? 170);
+  const [sex, setSex] = useState(user?.bodyMetrics?.sex || 'other');
+  const [ageYears, setAgeYears] = useState(user?.bodyMetrics?.ageYears ?? 36);
+  const [calorieGoalMode, setCalorieGoalMode] = useState(user?.bodyMetrics?.calorieGoalMode || 'maintain');
   const [baselineSleep, setBaselineSleep] = useState(7.0);
   const [baselineHeartRate, setBaselineHeartRate] = useState(70);
   const [baselineSteps, setBaselineSteps] = useState(7500);
@@ -158,6 +163,13 @@ export default function OnboardingPage() {
       },
       ageBracket,
       activityLevel,
+      bodyMetrics: {
+        weightKg: Number(weightKg),
+        heightCm: Number(heightCm),
+        sex,
+        ageYears: Number(ageYears),
+        calorieGoalMode,
+      },
       baseline: {
         sleep: Number(baselineSleep),
         heartRate: Number(baselineHeartRate),
@@ -222,6 +234,13 @@ export default function OnboardingPage() {
       const baselinePayload = {
         ageBracket,
         activityLevel,
+        bodyMetrics: planResult?.calibrated_baseline?.bodyMetrics || {
+          weightKg: Number(weightKg),
+          heightCm: Number(heightCm),
+          sex,
+          ageYears: Number(ageYears),
+          calorieGoalMode,
+        },
         baseline: planResult?.calibrated_baseline || {
           sleep: Number(baselineSleep),
           heartRate: Number(baselineHeartRate),
@@ -295,6 +314,13 @@ export default function OnboardingPage() {
       const baselinePayload = {
         ageBracket,
         activityLevel,
+        bodyMetrics: planResult?.calibrated_baseline?.bodyMetrics || {
+          weightKg: Number(weightKg),
+          heightCm: Number(heightCm),
+          sex,
+          ageYears: Number(ageYears),
+          calorieGoalMode,
+        },
         baseline: planResult?.calibrated_baseline || {
           sleep: Number(baselineSleep),
           heartRate: Number(baselineHeartRate),
@@ -362,6 +388,11 @@ export default function OnboardingPage() {
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
               <Icon name="sparkles" size={14} /> Personalized AI Health Calibration
             </div>
+            {user && !user.onboarded && (
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', padding: '0.6rem 1rem', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 600, maxWidth: '580px', margin: '0.35rem auto 0.75rem auto' }}>
+                Welcome{user.name ? `, ${user.name}` : ''}! Complete this quick 5-step lifestyle &amp; physiology setup to unlock your personalized dashboard.
+              </div>
+            )}
             <h1 style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>
               {step === 1 && 'What are you trying to achieve?'}
               {step === 2 && 'What are your core targets?'}
@@ -599,7 +630,16 @@ export default function OnboardingPage() {
               <div className="stats-2col-grid">
                 <div className="form-group" style={{ margin: 0 }}>
                   <label htmlFor="ageBracket">Age Bracket (Fairness Audited)</label>
-                  <select id="ageBracket" value={ageBracket} onChange={(e) => setAgeBracket(e.target.value)}>
+                  <select
+                    id="ageBracket"
+                    value={ageBracket}
+                    onChange={(e) => {
+                      const br = e.target.value;
+                      setAgeBracket(br);
+                      const mid = { '18-29': 25, '30-44': 36, '45-59': 51, '60+': 64 }[br];
+                      if (mid) setAgeYears(mid);
+                    }}
+                  >
                     {AGE_BRACKETS.map((a) => <option key={a} value={a}>{a}</option>)}
                   </select>
                 </div>
@@ -608,6 +648,79 @@ export default function OnboardingPage() {
                   <select id="activityLevel" value={activityLevel} onChange={(e) => setActivityLevel(e.target.value)}>
                     {ACTIVITY_LEVELS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
                   </select>
+                </div>
+              </div>
+
+              {/* Body Physiology & Metabolic Goal */}
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#0f172a', marginBottom: '0.2rem' }}>
+                  Body Physiology &amp; Calorie Calibration
+                </div>
+                <p className="sub-text" style={{ fontSize: '0.78rem', margin: '0 0 0.85rem 0' }}>
+                  Used for transparent Mifflin–St Jeor BMR, weight-calibrated workout calorie burn, and Karvonen heart-rate zones.
+                </p>
+                <div className="stats-2col-grid">
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label htmlFor="onb-weight">Weight (kg)</label>
+                    <input
+                      id="onb-weight"
+                      type="number"
+                      step="0.1"
+                      min="30"
+                      max="250"
+                      required
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label htmlFor="onb-height">Height (cm)</label>
+                    <input
+                      id="onb-height"
+                      type="number"
+                      step="0.5"
+                      min="100"
+                      max="240"
+                      required
+                      value={heightCm}
+                      onChange={(e) => setHeightCm(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label htmlFor="onb-age">Exact Age (years)</label>
+                    <input
+                      id="onb-age"
+                      type="number"
+                      min="16"
+                      max="100"
+                      required
+                      value={ageYears}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setAgeYears(e.target.value);
+                        if (val >= 16 && val < 30) setAgeBracket('18-29');
+                        else if (val >= 30 && val < 45) setAgeBracket('30-44');
+                        else if (val >= 45 && val < 60) setAgeBracket('45-59');
+                        else if (val >= 60) setAgeBracket('60+');
+                      }}
+                    />
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label htmlFor="onb-sex">Biological Sex (for BMR / HR)</label>
+                    <select id="onb-sex" value={sex} onChange={(e) => setSex(e.target.value)}>
+                      <option value="other">Neutral Midpoint</option>
+                      <option value="female">Female</option>
+                      <option value="male">Male</option>
+                    </select>
+                  </div>
+                  <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
+                    <label htmlFor="onb-goal-mode">Energy Balance Goal</label>
+                    <select id="onb-goal-mode" value={calorieGoalMode} onChange={(e) => setCalorieGoalMode(e.target.value)}>
+                      <option value="maintain">Maintain Weight &amp; Energy Balance (TDEE ± 0 kcal)</option>
+                      <option value="mild_deficit">Gradual Fat Loss (-350 kcal/day, safely floored ≥ 95% BMR)</option>
+                      <option value="lean_surplus">Lean Muscle &amp; Performance (+250 kcal/day)</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -899,6 +1012,32 @@ export default function OnboardingPage() {
                 <p style={{ margin: 0, fontSize: '0.92rem', color: '#047857', lineHeight: 1.5 }}>
                   {planResult.what_if}
                 </p>
+              </div>
+            )}
+
+            {/* Personalized Metabolic Blueprint Preview */}
+            {planResult.metabolic_preview && (
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1.15rem', marginBottom: '1.5rem' }}>
+                <h3 style={{ fontSize: '1rem', margin: '0 0 0.35rem 0', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <Icon name="flame" size={18} /> Explainable Metabolic &amp; Calorie Baseline
+                </h3>
+                <p className="sub-text" style={{ fontSize: '0.82rem', margin: '0 0 0.85rem 0' }}>
+                  {planResult.metabolic_preview.bmr.formula}
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '0.65rem' }}>
+                  <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.65rem' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Resting BMR</span>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{planResult.metabolic_preview.bmr.bmr.toLocaleString()} kcal</div>
+                  </div>
+                  <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.65rem' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Estimated TDEE</span>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{planResult.metabolic_preview.effective_tdee.toLocaleString()} kcal</div>
+                  </div>
+                  <div style={{ background: '#ecfdf5', border: '1px solid #10b981', borderRadius: '8px', padding: '0.65rem' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#065f46', fontWeight: 700, textTransform: 'uppercase' }}>Daily Intake Target</span>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#047857' }}>{planResult.metabolic_preview.recommended_intake_kcal.toLocaleString()} kcal</div>
+                  </div>
+                </div>
               </div>
             )}
 

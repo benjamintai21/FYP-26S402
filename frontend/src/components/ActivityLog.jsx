@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { deleteActivity, getActivities, saveActivity } from '../api';
-import { useWorkout, MODALITIES, INTENSITIES, calculateCalories, formatStopwatch } from '../context/WorkoutContext';
+import { Link } from 'react-router-dom';
+import { deleteActivity, getActivities, saveActivity, solveWorkoutTarget } from '../api';
+import { useWorkout, MODALITIES, INTENSITIES, calculateCalories, calculateSmartCalories, formatStopwatch } from '../context/WorkoutContext';
 import Icon from './Icon';
 
 const QUICK_DURATIONS = [15, 30, 45, 60, 90];
@@ -39,6 +40,7 @@ async function compressImage(file, maxDimension = 900, quality = 0.78) {
 
 export default function ActivityLog() {
   const {
+    physiology,
     isActive,
     status,
     seconds,
@@ -64,6 +66,14 @@ export default function ActivityLog() {
   const [selectedLiveModality, setSelectedLiveModality] = useState('running');
   const [selectedLiveIntensity, setSelectedLiveIntensity] = useState('moderate');
 
+  // Target Burn Planner & Inverse Metabolic Solver state
+  const [showTargetPlanner, setShowTargetPlanner] = useState(true);
+  const [targetKcalInput, setTargetKcalInput] = useState('300');
+  const [targetMinsInput, setTargetMinsInput] = useState('30');
+  const [targetInclineInput, setTargetInclineInput] = useState('0');
+  const [targetPlan, setTargetPlan] = useState(null);
+  const [solvingTarget, setSolvingTarget] = useState(false);
+
   // Quick Log State
   const [quickModality, setQuickModality] = useState('running');
   const [quickForm, setQuickForm] = useState({
@@ -72,6 +82,12 @@ export default function ActivityLog() {
     duration: '30',
     calories: '',
     distance_km: '',
+    avg_speed_kmh: '',
+    incline_pct: '0',
+    avg_hr: '',
+    strengthSets: '',
+    strengthReps: '',
+    strengthWeightKg: '',
     intensity: 'moderate',
     notes: '',
     imageData: null,
@@ -110,33 +126,79 @@ export default function ActivityLog() {
   }, [lastSavedTimestamp]);
 
   // Launch Full-Screen Workout (ready to start, timer starts when user presses Start)
-  const handleLaunchLiveWorkout = () => {
-    openTrackerPreview(selectedLiveModality, selectedLiveIntensity);
+  const handleLaunchLiveWorkout = (opts = null) => {
+    openTrackerPreview(selectedLiveModality, selectedLiveIntensity, opts);
   };
+
+  const handleSolveTarget = async () => {
+    setSolvingTarget(true);
+    try {
+      const res = await solveWorkoutTarget({
+        modality: selectedLiveModality,
+        target_calories: Number(targetKcalInput) || 300,
+        duration_minutes: Number(targetMinsInput) || 30,
+        incline_pct: Number(targetInclineInput) || 0,
+      });
+      setTargetPlan(res);
+    } catch (err) {
+      setError(err.message || 'Could not calculate target workout effort.');
+    } finally {
+      setSolvingTarget(false);
+    }
+  };
+
+  const computeQuickSmartBurn = (modId, formObj) => {
+    const mins = Number(formObj.duration) || 0;
+    const sets = Number(formObj.strengthSets) || 0;
+    const reps = Number(formObj.strengthReps) || 0;
+    const loadKg = Number(formObj.strengthWeightKg) || 0;
+    const strengthVol = sets > 0 && reps > 0 && loadKg > 0 ? sets * reps * loadKg : null;
+    const dist = Number(formObj.distance_km) || 0;
+    const derivedSpd = formObj.avg_speed_kmh
+      ? Number(formObj.avg_speed_kmh)
+      : (dist > 0 && mins > 0 ? Number((dist / (mins / 60)).toFixed(2)) : null);
+
+    return calculateSmartCalories({
+      modalityId: modId,
+      minutes: mins,
+      intensity: formObj.intensity || 'moderate',
+      weightKg: physiology.weightKg,
+      ageYears: physiology.ageYears,
+      sex: physiology.sex,
+      restingHr: physiology.restingHr,
+      speedKmh: derivedSpd,
+      inclinePct: Number(formObj.incline_pct) || 0,
+      avgHr: formObj.avg_hr || null,
+      strengthVolumeKg: strengthVol,
+    });
+  };
+
+  const quickSmartPreview = useMemo(
+    () => computeQuickSmartBurn(quickModality, quickForm),
+    [quickModality, quickForm, physiology]
+  );
 
   // Quick Log Modality Change
   const handleQuickModalityChange = (modId) => {
     setQuickModality(modId);
     const mod = MODALITIES.find((m) => m.id === modId);
     const title = mod ? `${mod.label} Workout` : 'Workout';
-    const mins = Number(quickForm.duration) || 30;
-    const cal = calculateCalories(mod?.met || 5.0, mins, quickForm.intensity);
-    setQuickForm((prev) => ({
-      ...prev,
-      title,
-      calories: String(cal),
-    }));
+    const nextForm = { ...quickForm, title };
+    const burn = computeQuickSmartBurn(modId, nextForm);
+    setQuickForm({
+      ...nextForm,
+      calories: String(burn.totalCalories),
+    });
   };
 
   // Quick Log Duration Change
   const handleQuickDurationChange = (durMins) => {
-    const mod = MODALITIES.find((m) => m.id === quickModality);
-    const cal = calculateCalories(mod?.met || 5.0, durMins, quickForm.intensity);
-    setQuickForm((prev) => ({
-      ...prev,
-      duration: String(durMins),
-      calories: String(cal),
-    }));
+    const nextForm = { ...quickForm, duration: String(durMins) };
+    const burn = computeQuickSmartBurn(quickModality, nextForm);
+    setQuickForm({
+      ...nextForm,
+      calories: String(burn.totalCalories),
+    });
   };
 
   const handleQuickImageSelect = async (e) => {
@@ -167,8 +229,12 @@ export default function ActivityLog() {
     try {
       const mod = MODALITIES.find((m) => m.id === quickModality);
       const mins = quickForm.duration === '' ? null : Number(quickForm.duration);
-      const estCal = mins ? calculateCalories(mod?.met || 5.0, mins, quickForm.intensity) : null;
-      const finalCal = quickForm.calories ? Number(quickForm.calories) : estCal;
+      const smartBurn = computeQuickSmartBurn(quickModality, quickForm);
+      const finalCal = quickForm.calories ? Number(quickForm.calories) : (mins ? smartBurn.totalCalories : null);
+      const sets = Number(quickForm.strengthSets) || 0;
+      const reps = Number(quickForm.strengthReps) || 0;
+      const loadKg = Number(quickForm.strengthWeightKg) || 0;
+      const strengthVol = sets > 0 && reps > 0 && loadKg > 0 ? Math.round(sets * reps * loadKg) : null;
 
       const payload = {
         title: quickForm.title.trim() || (mod ? `${mod.label} Workout` : 'Workout'),
@@ -178,6 +244,12 @@ export default function ActivityLog() {
         workout_type: quickModality,
         calories: finalCal,
         distance_km: quickForm.distance_km ? Number(quickForm.distance_km) : null,
+        avg_speed_kmh: quickForm.avg_speed_kmh ? Number(quickForm.avg_speed_kmh) : null,
+        incline_pct: quickForm.incline_pct ? Number(quickForm.incline_pct) : null,
+        avg_hr: quickForm.avg_hr ? Number(quickForm.avg_hr) : null,
+        strength_volume_kg: strengthVol,
+        calorie_method: smartBurn.methodUsed,
+        calorie_formula: smartBurn.formulaSummary,
         intensity: quickForm.intensity,
         image_data: quickForm.imageData,
       };
@@ -190,6 +262,12 @@ export default function ActivityLog() {
         duration: '30',
         calories: '',
         distance_km: '',
+        avg_speed_kmh: '',
+        incline_pct: '0',
+        avg_hr: '',
+        strengthSets: '',
+        strengthReps: '',
+        strengthWeightKg: '',
         intensity: 'moderate',
         notes: '',
         imageData: null,
@@ -243,7 +321,7 @@ export default function ActivityLog() {
         totalCalories += act.calories;
       } else if (act.duration) {
         const mod = getActivityModality(act);
-        totalCalories += calculateCalories(mod.met, act.duration, act.intensity || 'moderate');
+        totalCalories += calculateCalories(mod.met, act.duration, act.intensity || 'moderate', physiology.weightKg);
       }
       if (act.distance_km) totalDistance += act.distance_km;
     });
@@ -435,6 +513,17 @@ export default function ActivityLog() {
         {/* 1A: LIVE WORKOUT LAUNCHPAD */}
         {trackerMode === 'live' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+            {/* Transparent Physiology Calibration Banner */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: '#166534' }}>
+              <span>
+                <strong>Calibrated to your profile:</strong> {physiology.weightKg} kg · {physiology.restingHr} bpm resting HR · {physiology.ageYears} yrs
+                {physiology.usingDefaults && ' (using default 70 kg — update in Profile for higher accuracy)'}
+              </span>
+              <Link to="/profile/edit" style={{ color: '#047857', fontWeight: 700, textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+                Update Weight & HR →
+              </Link>
+            </div>
+
             <div>
               <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 700, color: '#334155', marginBottom: '0.6rem' }}>
                 1. Select Workout Type:
@@ -473,6 +562,127 @@ export default function ActivityLog() {
               </div>
             </div>
 
+            {/* Smart Target Burn Planner */}
+            <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div>
+                  <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>3. Target Calorie Burn & Pace Solver (Optional)</strong>
+                  <p className="sub-text" style={{ margin: '0.15rem 0 0', fontSize: '0.78rem' }}>
+                    Calculate the exact speed, incline, or heart-rate zone needed to burn your goal calories.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  onClick={() => setShowTargetPlanner((prev) => !prev)}
+                >
+                  {showTargetPlanner ? 'Hide Planner' : 'Open Planner'}
+                </button>
+              </div>
+
+              {showTargetPlanner && (
+                <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.65rem', alignItems: 'end' }}>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label htmlFor="target-kcal" style={{ fontSize: '0.78rem' }}>Target Burn (kcal)</label>
+                      <input
+                        id="target-kcal"
+                        type="number"
+                        min="30"
+                        max="3000"
+                        value={targetKcalInput}
+                        onChange={(e) => setTargetKcalInput(e.target.value)}
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label htmlFor="target-mins" style={{ fontSize: '0.78rem' }}>Duration (min)</label>
+                      <input
+                        id="target-mins"
+                        type="number"
+                        min="5"
+                        max="240"
+                        value={targetMinsInput}
+                        onChange={(e) => setTargetMinsInput(e.target.value)}
+                      />
+                    </div>
+                    {(selectedLiveModality === 'running' || selectedLiveModality === 'walking') && (
+                      <div className="form-group" style={{ margin: 0 }}>
+                        <label htmlFor="target-inc" style={{ fontSize: '0.78rem' }}>Incline (%)</label>
+                        <input
+                          id="target-inc"
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max="20"
+                          value={targetInclineInput}
+                          onChange={(e) => setTargetInclineInput(e.target.value)}
+                        />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={handleSolveTarget}
+                      disabled={solvingTarget}
+                      style={{ height: '42px', fontWeight: 700, borderColor: '#10b981', color: '#065f46', background: '#ecfdf5' }}
+                    >
+                      {solvingTarget ? 'Calculating...' : 'Calculate Target Effort'}
+                    </button>
+                  </div>
+
+                  {targetPlan && (
+                    <div style={{ background: '#ffffff', border: '1.5px solid #10b981', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <strong style={{ color: '#065f46', fontSize: '0.95rem' }}>
+                          Required Effort to Burn {targetPlan.target_calories} kcal in {targetPlan.duration_minutes} min
+                        </strong>
+                        <button
+                          type="button"
+                          className="btn-outline btn-sm"
+                          style={{ background: '#10b981', color: '#ffffff', borderColor: '#10b981', fontWeight: 700 }}
+                          onClick={() => handleLaunchLiveWorkout({
+                            title: `Target ${targetPlan.target_calories} kcal ${MODALITIES.find((m) => m.id === selectedLiveModality)?.label || 'Session'}`,
+                            speedKmh: targetPlan.required_speed_kmh,
+                            inclinePct: targetPlan.incline_pct,
+                            targetHrBpm: targetPlan.target_hr_bpm,
+                            targetCalories: targetPlan.target_calories,
+                            targetDuration: targetPlan.duration_minutes,
+                          })}
+                        >
+                          Use Target Pace & Launch →
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', fontSize: '0.84rem' }}>
+                        {targetPlan.required_speed_kmh && (
+                          <span style={{ background: '#eff6ff', color: '#1e40af', padding: '0.25rem 0.6rem', borderRadius: '6px', fontWeight: 700 }}>
+                            🏃 Speed: {targetPlan.required_speed_kmh} km/h ({targetPlan.required_pace})
+                          </span>
+                        )}
+                        <span style={{ background: '#fef3c7', color: '#92400e', padding: '0.25rem 0.6rem', borderRadius: '6px', fontWeight: 700 }}>
+                          ❤️ Target HR: ~{targetPlan.target_hr_bpm} bpm ({targetPlan.target_hrr_pct}% HRR · Zone {targetPlan.target_zone?.zone})
+                        </span>
+                        <span style={{ background: '#f1f5f9', color: '#334155', padding: '0.25rem 0.6rem', borderRadius: '6px', fontWeight: 600 }}>
+                          🔥 Rate: {targetPlan.required_kcal_per_min} kcal/min (~{targetPlan.required_met} MET)
+                        </span>
+                      </div>
+
+                      <p style={{ margin: 0, fontSize: '0.8rem', color: '#334155', lineHeight: 1.45 }}>
+                        <strong>Why & Formula:</strong> {targetPlan.formula_explanation}
+                      </p>
+
+                      {targetPlan.safety_notice && (
+                        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', padding: '0.55rem 0.75rem', borderRadius: '8px', fontSize: '0.78rem' }}>
+                          <strong>⚠️ Recovery / Strain Guardrail:</strong> {targetPlan.safety_notice}{' '}
+                          {targetPlan.recommended_alternative && <span>{targetPlan.recommended_alternative}</span>}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Launch Banner */}
             <div style={{
               background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
@@ -505,7 +715,7 @@ export default function ActivityLog() {
               <button
                 type="button"
                 className="submit-btn"
-                onClick={handleLaunchLiveWorkout}
+                onClick={() => handleLaunchLiveWorkout(null)}
                 style={{
                   background: '#10b981',
                   color: '#ffffff',
@@ -608,10 +818,9 @@ export default function ActivityLog() {
                   value={quickForm.intensity}
                   onChange={(e) => {
                     const newInt = e.target.value;
-                    const mod = MODALITIES.find((m) => m.id === quickModality);
-                    const mins = Number(quickForm.duration) || 0;
-                    const cal = calculateCalories(mod?.met || 5.0, mins, newInt);
-                    setQuickForm({ ...quickForm, intensity: newInt, calories: String(cal) });
+                    const nextForm = { ...quickForm, intensity: newInt };
+                    const burn = computeQuickSmartBurn(quickModality, nextForm);
+                    setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
                   }}
                 >
                   {INTENSITIES.map((i) => (
@@ -623,14 +832,14 @@ export default function ActivityLog() {
               <div className="form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label htmlFor="quick-calories">Calories (kcal)</label>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>Auto-calculated</span>
+                  <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600 }}>{quickSmartPreview.methodUsed}</span>
                 </div>
                 <input
                   id="quick-calories"
                   type="number"
                   min="0"
                   max="20000"
-                  placeholder="e.g. 240"
+                  placeholder={String(quickSmartPreview.totalCalories || 240)}
                   value={quickForm.calories}
                   onChange={(e) => setQuickForm({ ...quickForm, calories: e.target.value })}
                 />
@@ -647,8 +856,134 @@ export default function ActivityLog() {
                     max="1000"
                     placeholder="e.g. 5.2"
                     value={quickForm.distance_km}
-                    onChange={(e) => setQuickForm({ ...quickForm, distance_km: e.target.value })}
+                    onChange={(e) => {
+                      const nextForm = { ...quickForm, distance_km: e.target.value };
+                      const burn = computeQuickSmartBurn(quickModality, nextForm);
+                      setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                    }}
                   />
+                </div>
+              )}
+            </div>
+
+            {/* Optional Precision Calibration (Speed / Incline / Avg HR / Strength Load) */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.85rem' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.5rem' }}>
+                Precision Metrics (Optional — improves calorie accuracy using your {physiology.weightKg} kg profile)
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.65rem' }}>
+                {MODALITIES.find((m) => m.id === quickModality)?.distance && (
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label htmlFor="quick-speed" style={{ fontSize: '0.78rem' }}>Avg Speed (km/h)</label>
+                    <input
+                      id="quick-speed"
+                      type="number"
+                      step="0.1"
+                      min="1"
+                      max="55"
+                      placeholder="Auto from dist"
+                      value={quickForm.avg_speed_kmh}
+                      onChange={(e) => {
+                        const nextForm = { ...quickForm, avg_speed_kmh: e.target.value };
+                        const burn = computeQuickSmartBurn(quickModality, nextForm);
+                        setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                      }}
+                    />
+                  </div>
+                )}
+                {(quickModality === 'running' || quickModality === 'walking') && (
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label htmlFor="quick-incline" style={{ fontSize: '0.78rem' }}>Incline (%)</label>
+                    <input
+                      id="quick-incline"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="25"
+                      value={quickForm.incline_pct}
+                      onChange={(e) => {
+                        const nextForm = { ...quickForm, incline_pct: e.target.value };
+                        const burn = computeQuickSmartBurn(quickModality, nextForm);
+                        setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                      }}
+                    />
+                  </div>
+                )}
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label htmlFor="quick-hr" style={{ fontSize: '0.78rem' }}>Avg Heart Rate (bpm)</label>
+                  <input
+                    id="quick-hr"
+                    type="number"
+                    min="60"
+                    max="220"
+                    placeholder="e.g. 146"
+                    value={quickForm.avg_hr}
+                    onChange={(e) => {
+                      const nextForm = { ...quickForm, avg_hr: e.target.value };
+                      const burn = computeQuickSmartBurn(quickModality, nextForm);
+                      setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                    }}
+                  />
+                </div>
+                {quickModality === 'gym' && (
+                  <>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label htmlFor="quick-sets" style={{ fontSize: '0.78rem' }}>Total Sets</label>
+                      <input
+                        id="quick-sets"
+                        type="number"
+                        min="1"
+                        max="100"
+                        placeholder="e.g. 15"
+                        value={quickForm.strengthSets}
+                        onChange={(e) => {
+                          const nextForm = { ...quickForm, strengthSets: e.target.value };
+                          const burn = computeQuickSmartBurn(quickModality, nextForm);
+                          setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                        }}
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label htmlFor="quick-reps" style={{ fontSize: '0.78rem' }}>Avg Reps / Set</label>
+                      <input
+                        id="quick-reps"
+                        type="number"
+                        min="1"
+                        max="100"
+                        placeholder="e.g. 10"
+                        value={quickForm.strengthReps}
+                        onChange={(e) => {
+                          const nextForm = { ...quickForm, strengthReps: e.target.value };
+                          const burn = computeQuickSmartBurn(quickModality, nextForm);
+                          setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                        }}
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0 }}>
+                      <label htmlFor="quick-load" style={{ fontSize: '0.78rem' }}>Avg Load (kg)</label>
+                      <input
+                        id="quick-load"
+                        type="number"
+                        min="1"
+                        max="500"
+                        placeholder="e.g. 40"
+                        value={quickForm.strengthWeightKg}
+                        onChange={(e) => {
+                          const nextForm = { ...quickForm, strengthWeightKg: e.target.value };
+                          const burn = computeQuickSmartBurn(quickModality, nextForm);
+                          setQuickForm({ ...nextForm, calories: String(burn.totalCalories) });
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+              {quickSmartPreview.formulaSummary && (
+                <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: '#065f46', background: '#ecfdf5', padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
+                  <strong>Formula:</strong> {quickSmartPreview.formulaSummary}
+                  {quickSmartPreview.karvonenZone && (
+                    <span> · Zone {quickSmartPreview.karvonenZone.zone} ({quickSmartPreview.karvonenZone.hrrPct}% HRR)</span>
+                  )}
                 </div>
               )}
             </div>
@@ -923,7 +1258,7 @@ export default function ActivityLog() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {processedActivities.map((entry) => {
             const mod = getActivityModality(entry);
-            const entryCal = entry.calories || (entry.duration ? calculateCalories(mod.met, entry.duration, entry.intensity || 'moderate') : null);
+            const entryCal = entry.calories || (entry.duration ? calculateCalories(mod.met, entry.duration, entry.intensity || 'moderate', physiology.weightKg) : null);
 
             return (
               <div key={entry.id} className="activity-item-card">
@@ -967,7 +1302,28 @@ export default function ActivityLog() {
                           • {entry.intensity} effort
                         </span>
                       )}
+                      {entry.avg_hr && (
+                        <span style={{ fontSize: '0.75rem', color: '#b91c1c', fontWeight: 600 }}>
+                          • ❤️ {entry.avg_hr} bpm
+                        </span>
+                      )}
+                      {entry.avg_speed_kmh && (
+                        <span style={{ fontSize: '0.75rem', color: '#1d4ed8', fontWeight: 600 }}>
+                          • {entry.avg_speed_kmh} km/h
+                        </span>
+                      )}
+                      {entry.strength_volume_kg && (
+                        <span style={{ fontSize: '0.75rem', color: '#4338ca', fontWeight: 600 }}>
+                          • {Number(entry.strength_volume_kg).toLocaleString()} kg vol
+                        </span>
+                      )}
                     </div>
+
+                    {entry.calorie_formula && (
+                      <div style={{ marginTop: '0.28rem', fontSize: '0.74rem', color: '#065f46', background: '#f0fdf4', padding: '0.2rem 0.5rem', borderRadius: '6px', display: 'inline-block' }}>
+                        {entry.calorie_formula}
+                      </div>
+                    )}
 
                     {entry.notes && (
                       <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#475569', lineHeight: 1.4 }}>

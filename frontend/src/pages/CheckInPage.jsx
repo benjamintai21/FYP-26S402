@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { getMetabolicSummary } from '../api';
 import MetricForm from '../components/MetricForm';
 import { DEFAULT_BASELINE } from '../constants';
 import Icon from '../components/Icon';
@@ -16,6 +17,11 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 export default function CheckInPage() {
   const { user, generatePlan, importSampleWearable, importData, importDataCsv, loading, error } = useApp();
   const navigate = useNavigate();
+
+  const [metabolic, setMetabolic] = useState(null);
+  useEffect(() => {
+    getMetabolicSummary().then(setMetabolic).catch(() => {});
+  }, []);
 
   const [wearableLoading, setWearableLoading] = useState(false);
   const [wearableMessage, setWearableMessage] = useState('');
@@ -147,12 +153,31 @@ export default function CheckInPage() {
       {/* 2. MANUAL BIOMETRIC SLIDERS */}
       <MetricForm
         initial={baseline}
+        initialWeight={user?.bodyMetrics?.weightKg}
+        recommendedIntake={metabolic?.recommended_intake_kcal}
         onSubmit={handleSubmit}
         loading={loading}
         title="Daily Biometric Check-In"
         subtitle="Sliders start at your baseline. Adjust to how you really feel today."
         submitLabel="Save check-in and get recommendation"
       />
+
+      {metabolic && (
+        <section className="card" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+            <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>
+              Estimated Daily Energy Target: {metabolic.recommended_intake_kcal.toLocaleString()} kcal/day
+            </strong>
+            <Link to="/profile" style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 600 }}>
+              View Full Metabolic Breakdown →
+            </Link>
+          </div>
+          <p className="sub-text" style={{ margin: 0, fontSize: '0.82rem' }}>
+            {metabolic.bmr.equation} BMR ({metabolic.bmr.bmr.toLocaleString()} kcal) + steps & workouts = {metabolic.effective_tdee.toLocaleString()} kcal TDEE.{' '}
+            {metabolic.adaptive_calibration?.explanation}
+          </p>
+        </section>
+      )}
 
       {/* 3. CSV / JSON BATCH IMPORT */}
       <section className="card">

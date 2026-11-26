@@ -37,6 +37,11 @@ class UserProfile(Base):
     baseline_resting_hr = Column(Integer, nullable=False, default=70)
     baseline_steps = Column(Integer, nullable=False, default=8000)
     baseline_fatigue = Column(Float, nullable=False, default=4)
+    weight_kg = Column(Float, nullable=True, default=70.0)
+    height_cm = Column(Float, nullable=True, default=170.0)
+    sex = Column(String(16), nullable=True, default='other')
+    age_years = Column(Integer, nullable=True)
+    calorie_goal_mode = Column(String(20), nullable=True, default='maintain')
 
 
 class DailyLog(Base):
@@ -49,6 +54,8 @@ class DailyLog(Base):
     heart_rate = Column('resting_hr', Float)
     steps = Column('daily_steps', Float)
     fatigue = Column('fatigue_score', Float)
+    weight_kg = Column(Float, nullable=True)
+    calories_intake = Column(Integer, nullable=True)
     source = Column(String(20), nullable=False, default='manual')
     is_simulated = Column(Boolean, nullable=False, default=False)
     was_imputed = Column(Boolean, nullable=False, default=False)

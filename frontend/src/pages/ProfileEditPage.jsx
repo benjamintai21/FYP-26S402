@@ -29,6 +29,11 @@ export default function ProfileEditPage() {
   // Demographic & Biometric state
   const [ageBracket, setAgeBracket] = useState(user?.ageBracket || '30-44');
   const [activityLevel, setActivityLevel] = useState(user?.activityLevel || 'moderate');
+  const [weightKg, setWeightKg] = useState(user?.bodyMetrics?.weightKg ?? 70);
+  const [heightCm, setHeightCm] = useState(user?.bodyMetrics?.heightCm ?? 170);
+  const [sex, setSex] = useState(user?.bodyMetrics?.sex || 'other');
+  const [ageYears, setAgeYears] = useState(user?.bodyMetrics?.ageYears ?? 36);
+  const [calorieGoalMode, setCalorieGoalMode] = useState(user?.bodyMetrics?.calorieGoalMode || 'maintain');
   const [sleep, setSleep] = useState(user?.baseline?.sleep || 7.5);
   const [heartRate, setHeartRate] = useState(user?.baseline?.heartRate || 70);
   const [steps, setSteps] = useState(user?.baseline?.steps || 8000);
@@ -53,6 +58,13 @@ export default function ProfileEditPage() {
         if (u.businessDescription !== undefined) setBusinessDescription(u.businessDescription || '');
         if (u.ageBracket) setAgeBracket(u.ageBracket);
         if (u.activityLevel) setActivityLevel(u.activityLevel);
+        if (u.bodyMetrics) {
+          if (u.bodyMetrics.weightKg != null) setWeightKg(u.bodyMetrics.weightKg);
+          if (u.bodyMetrics.heightCm != null) setHeightCm(u.bodyMetrics.heightCm);
+          if (u.bodyMetrics.sex) setSex(u.bodyMetrics.sex);
+          if (u.bodyMetrics.ageYears != null) setAgeYears(u.bodyMetrics.ageYears);
+          if (u.bodyMetrics.calorieGoalMode) setCalorieGoalMode(u.bodyMetrics.calorieGoalMode);
+        }
         if (u.baseline) {
           if (u.baseline.sleep != null) setSleep(u.baseline.sleep);
           if (u.baseline.heartRate != null) setHeartRate(u.baseline.heartRate);
@@ -89,6 +101,13 @@ export default function ProfileEditPage() {
             name: fullName.trim(),
             ageBracket,
             activityLevel,
+            bodyMetrics: {
+              weightKg: parseFloat(weightKg),
+              heightCm: parseFloat(heightCm),
+              sex,
+              ageYears: parseInt(ageYears, 10),
+              calorieGoalMode,
+            },
             baseline: {
               sleep: parseFloat(sleep),
               heartRate: parseInt(heartRate, 10),
@@ -255,6 +274,44 @@ export default function ProfileEditPage() {
                   <label htmlFor="activityLevel">Typical Activity Level</label>
                   <select id="activityLevel" value={activityLevel} onChange={(e) => setActivityLevel(e.target.value)}>
                     {ACTIVITY_LEVELS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            {/* Body Physiology & Metabolic Goal */}
+            <section className="card">
+              <h2 style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>Body Physiology & Calorie Calibration</h2>
+              <p className="sub-text" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>
+                Powers your Mifflin–St Jeor BMR, Karvonen heart-rate zones, and weight-calibrated exercise calorie burn (instead of a generic 70 kg average).
+              </p>
+              <div className="stats-2col-grid">
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label htmlFor="weightKg">Weight (kg)</label>
+                  <input id="weightKg" type="number" step="0.1" min="30" max="250" required value={weightKg} onChange={(e) => setWeightKg(e.target.value)} />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label htmlFor="heightCm">Height (cm)</label>
+                  <input id="heightCm" type="number" step="0.5" min="100" max="240" required value={heightCm} onChange={(e) => setHeightCm(e.target.value)} />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label htmlFor="ageYears">Exact Age (years)</label>
+                  <input id="ageYears" type="number" min="16" max="100" required value={ageYears} onChange={(e) => setAgeYears(e.target.value)} />
+                </div>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label htmlFor="sex">Biological Sex (for BMR / HR equation)</label>
+                  <select id="sex" value={sex} onChange={(e) => setSex(e.target.value)}>
+                    <option value="other">Neutral Midpoint</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </select>
+                </div>
+                <div className="form-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
+                  <label htmlFor="calorieGoalMode">Energy Balance Goal</label>
+                  <select id="calorieGoalMode" value={calorieGoalMode} onChange={(e) => setCalorieGoalMode(e.target.value)}>
+                    <option value="maintain">Maintain Weight & Recovery Balance (TDEE ± 0 kcal)</option>
+                    <option value="mild_deficit">Gradual Fat Loss (-350 kcal/day, safely floored ≥ 95% BMR)</option>
+                    <option value="lean_surplus">Lean Muscle & Performance (+250 kcal/day)</option>
                   </select>
                 </div>
               </div>

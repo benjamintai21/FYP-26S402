@@ -45,6 +45,7 @@
 Healthy360/
 ├── backend/
 │   ├── app.py                      # Flask REST API endpoints, RBAC, XAI & business/admin routes
+│   ├── metabolic.py                # Deterministic BMR/TDEE, adaptive metabolism & ACSM/Keytel exercise calculators
 │   ├── database.py                 # SQLAlchemy engine & working-dir-independent .env loader
 │   ├── models.py                   # Relational ORM models
 │   ├── auth.py                     # JWT authentication & role decorators
@@ -57,7 +58,7 @@ Healthy360/
 │   │   ├── generate_data.py        # Synthetic demographic & lifestyle dataset generator
 │   │   └── train.py                # XGBClassifier training & artifact export
 │   └── tests/
-│       └── test_account_storage.py # Automated pytest suite (currently 55 passing tests)
+│       └── test_account_storage.py # Automated pytest suite (currently 58 passing tests)
 ├── frontend/
 │   ├── src/
 │   │   ├── components/             # Navbar, MetricForm, ActivityLog, RecommendationCard, ShapBreakdown, WhatIfExplorer, ProtectedRoute, workout/

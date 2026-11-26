@@ -1,5 +1,5 @@
 import { useState, useRef, useMemo } from 'react';
-import { useWorkout, MODALITIES, INTENSITIES } from '../../context/WorkoutContext';
+import { useWorkout, MODALITIES, INTENSITIES, calculateSmartCalories } from '../../context/WorkoutContext';
 import { useApp } from '../../context/AppContext';
 import { saveActivity } from '../../api';
 import Icon from '../Icon';
@@ -52,6 +52,7 @@ const RPE_DESCRIPTIONS = {
 export default function WorkoutSummaryModal() {
   const { latest, updateRecommendationAdherence } = useApp();
   const {
+    physiology,
     status,
     summaryData,
     discardWorkout,
@@ -73,7 +74,13 @@ export default function WorkoutSummaryModal() {
       date: summaryData.date || new Date().toISOString().slice(0, 10),
       durationMinutes: summaryData.durationMinutes || 1,
       calories: summaryData.calories || 0,
+      netCalories: summaryData.netCalories || summaryData.calories || 0,
+      calorieMethod: summaryData.calorieMethod || 'Weight-Calibrated MET',
+      calorieFormula: summaryData.calorieFormula || '',
       distanceKm: summaryData.distanceKm || '',
+      avgSpeedKmh: summaryData.avgSpeedKmh || '',
+      inclinePct: summaryData.inclinePct || 0,
+      avgHr: summaryData.avgHr || '',
       intensity: summaryData.intensity || 'moderate',
       rpeScore: summaryData.rpeScore || 6,
       adherenceStatus: summaryData.adherenceStatus || 'completed',
@@ -152,6 +159,11 @@ export default function WorkoutSummaryModal() {
         workout_type: form.modalityId,
         calories: form.calories ? Number(form.calories) : null,
         distance_km: form.distanceKm ? Number(form.distanceKm) : null,
+        avg_speed_kmh: form.avgSpeedKmh ? Number(form.avgSpeedKmh) : null,
+        incline_pct: form.inclinePct ? Number(form.inclinePct) : null,
+        avg_hr: form.avgHr ? Number(form.avgHr) : null,
+        calorie_method: form.calorieMethod || null,
+        calorie_formula: form.calorieFormula || null,
         intensity: form.intensity,
         rpe_score: Number(form.rpeScore) || 6,
         training_load: trainingLoad,
@@ -289,7 +301,29 @@ export default function WorkoutSummaryModal() {
                 max="1440"
                 required
                 value={form.durationMinutes}
-                onChange={(e) => setForm({ ...form, durationMinutes: e.target.value })}
+                onChange={(e) => {
+                  const dur = e.target.value;
+                  const burn = calculateSmartCalories({
+                    modalityId: form.modalityId,
+                    minutes: Number(dur) || 0,
+                    intensity: form.intensity,
+                    weightKg: physiology.weightKg,
+                    ageYears: physiology.ageYears,
+                    sex: physiology.sex,
+                    restingHr: physiology.restingHr,
+                    speedKmh: form.avgSpeedKmh || null,
+                    inclinePct: form.inclinePct,
+                    avgHr: form.avgHr || null,
+                  });
+                  setForm({
+                    ...form,
+                    durationMinutes: dur,
+                    calories: burn.totalCalories,
+                    netCalories: burn.netCalories,
+                    calorieMethod: burn.methodUsed,
+                    calorieFormula: burn.formulaSummary,
+                  });
+                }}
               />
             </div>
             <div className="form-group">
@@ -300,7 +334,7 @@ export default function WorkoutSummaryModal() {
                 min="0"
                 max="20000"
                 value={form.calories}
-                onChange={(e) => setForm({ ...form, calories: e.target.value })}
+                onChange={(e) => setForm({ ...form, calories: e.target.value, calorieMethod: 'Manual Override' })}
               />
             </div>
             {activeModObj.distance && (
@@ -319,11 +353,67 @@ export default function WorkoutSummaryModal() {
               </div>
             )}
             <div className="form-group">
+              <label htmlFor="summary-hr">Avg HR (bpm)</label>
+              <input
+                id="summary-hr"
+                type="number"
+                min="60"
+                max="220"
+                placeholder="Optional"
+                value={form.avgHr}
+                onChange={(e) => {
+                  const hr = e.target.value;
+                  const burn = calculateSmartCalories({
+                    modalityId: form.modalityId,
+                    minutes: Number(form.durationMinutes) || 0,
+                    intensity: form.intensity,
+                    weightKg: physiology.weightKg,
+                    ageYears: physiology.ageYears,
+                    sex: physiology.sex,
+                    restingHr: physiology.restingHr,
+                    speedKmh: form.avgSpeedKmh || null,
+                    inclinePct: form.inclinePct,
+                    avgHr: hr || null,
+                  });
+                  setForm({
+                    ...form,
+                    avgHr: hr,
+                    calories: burn.totalCalories,
+                    netCalories: burn.netCalories,
+                    calorieMethod: burn.methodUsed,
+                    calorieFormula: burn.formulaSummary,
+                  });
+                }}
+              />
+            </div>
+            <div className="form-group">
               <label htmlFor="summary-intensity">Intensity Cap</label>
               <select
                 id="summary-intensity"
                 value={form.intensity}
-                onChange={(e) => setForm({ ...form, intensity: e.target.value })}
+                onChange={(e) => {
+                  const nextInt = e.target.value;
+                  const burn = calculateSmartCalories({
+                    modalityId: form.modalityId,
+                    minutes: Number(form.durationMinutes) || 0,
+                    intensity: nextInt,
+                    weightKg: physiology.weightKg,
+                    ageYears: physiology.ageYears,
+                    sex: physiology.sex,
+                    restingHr: physiology.restingHr,
+                    speedKmh: form.avgSpeedKmh || null,
+                    inclinePct: form.inclinePct,
+                    avgHr: form.avgHr || null,
+                  });
+                  setForm({
+                    ...form,
+                    intensity: nextInt,
+                    calories: burn.totalCalories,
+                    netCalories: burn.netCalories,
+                    calorieMethod: burn.methodUsed,
+                    calorieFormula: burn.formulaSummary,
+                  });
+                }}
               >
                 {INTENSITIES.map((i) => (
                   <option key={i.id} value={i.id}>{i.label}</option>
@@ -331,6 +421,12 @@ export default function WorkoutSummaryModal() {
               </select>
             </div>
           </div>
+
+          {form.calorieFormula && (
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.7rem 0.9rem', fontSize: '0.8rem', color: '#166534' }}>
+              <strong>Transparent Calculation ({form.calorieMethod}):</strong> {form.calorieFormula}
+            </div>
+          )}
 
           {/* Rate of Perceived Exertion (RPE 1-10) Slider & Rating */}
           <div className="form-group" style={{ background: '#f8fafc', padding: '0.85rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>

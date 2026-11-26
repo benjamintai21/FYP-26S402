@@ -187,6 +187,8 @@ export const leaveCohort = (id) => apiCall(`/cohorts/${id}/participation`, { met
 export const getActivities = () => apiCall('/activities', { method: 'GET' });
 export const saveActivity = (activity) => apiCall('/activities', { method: 'POST', body: JSON.stringify(activity) });
 export const deleteActivity = (id) => apiCall(`/activities/${id}`, { method: 'DELETE' });
+export const getMetabolicSummary = () => apiCall('/metabolic/summary', { method: 'GET' });
+export const solveWorkoutTarget = (payload) => apiCall('/metabolic/solve-target', { method: 'POST', body: JSON.stringify(payload) });
 export const getBusinessEventRegistrations = (eventId) => apiCall(`/business/events/${eventId}/registrations`, { method: 'GET' });
 export const getBusinessProducts = () => apiCall('/business/products', { method: 'GET' });
 export const createBusinessProduct = (data) => apiCall('/business/products', { method: 'POST', body: JSON.stringify(data) });

@@ -48,12 +48,16 @@ CREATE TABLE user_profiles (
     pseudonym_token CHAR(36) NOT NULL UNIQUE,
     display_name VARCHAR(100) NOT NULL,
     age_bracket ENUM('18-29', '30-44', '45-59', '60+') NOT NULL DEFAULT '30-44',
-    gender ENUM('Female', 'Male', 'Non-Binary', 'Prefer not to say') NOT NULL DEFAULT 'Prefer not to say',
     activity_tier ENUM('sedentary', 'light', 'moderate', 'very_active') NOT NULL DEFAULT 'moderate',
     target_sleep_hours DECIMAL(3,1) NOT NULL DEFAULT 7.5,
     baseline_resting_hr INT NOT NULL DEFAULT 70,
     baseline_steps INT NOT NULL DEFAULT 8000,
     baseline_fatigue DOUBLE NOT NULL DEFAULT 4,
+    weight_kg DOUBLE NULL DEFAULT 70.0,
+    height_cm DOUBLE NULL DEFAULT 170.0,
+    sex VARCHAR(16) NULL DEFAULT 'other',
+    age_years INT NULL,
+    calorie_goal_mode VARCHAR(20) NULL DEFAULT 'maintain',
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -116,7 +120,7 @@ CREATE TABLE fitness_goals (
     goal_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     title VARCHAR(150) NOT NULL,
-    category ENUM('steps', 'sleep', 'cardio_minutes', 'recovery_days', 'general_fitness') NOT NULL,
+    category VARCHAR(30) NOT NULL,
     target_value DECIMAL(8,2) NOT NULL,
     current_value DECIMAL(8,2) NOT NULL DEFAULT 0.00,
     unit VARCHAR(30) NOT NULL,
@@ -134,12 +138,14 @@ CREATE TABLE daily_logs (
     log_id INT AUTO_INCREMENT PRIMARY KEY,
     pseudonym_token CHAR(36) NOT NULL,
     log_date VARCHAR(10) NOT NULL,
-    source ENUM('manual', 'wearable_sync') NOT NULL DEFAULT 'manual',
+    source ENUM('manual', 'wearable_sync', 'import') NOT NULL DEFAULT 'manual',
     is_simulated BOOLEAN NOT NULL DEFAULT FALSE,
     sleep_hours DOUBLE NULL,
     resting_hr DOUBLE NULL,
     daily_steps DOUBLE NULL,
     fatigue_score DOUBLE NULL,
+    weight_kg DOUBLE NULL,
+    calories_intake INT NULL,
     was_imputed BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_logs_pseudonym FOREIGN KEY (pseudonym_token) REFERENCES user_profiles(pseudonym_token) ON DELETE CASCADE,
@@ -171,21 +177,6 @@ CREATE TABLE recommendations (
     inference_latency_ms INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_rec_log FOREIGN KEY (log_id) REFERENCES daily_logs(log_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE whatif_scenarios (
-    scenario_id INT AUTO_INCREMENT PRIMARY KEY,
-    pseudonym_token CHAR(36) NOT NULL,
-    base_rec_id INT NULL,
-    simulated_sleep DECIMAL(4,2) NOT NULL,
-    simulated_hr INT NOT NULL,
-    simulated_steps INT NOT NULL,
-    simulated_fatigue TINYINT NOT NULL,
-    projected_plan ENUM('Active Recovery', 'Moderate Cardio', 'High-Intensity Training') NOT NULL,
-    projected_confidence DECIMAL(5,4) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_whatif_token FOREIGN KEY (pseudonym_token) REFERENCES user_profiles(pseudonym_token) ON DELETE CASCADE,
-    CONSTRAINT fk_whatif_rec FOREIGN KEY (base_rec_id) REFERENCES recommendations(rec_id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- Premium Structured Workout & Meal Plans
@@ -319,7 +310,7 @@ CREATE TABLE challenges (
     challenge_id INT AUTO_INCREMENT PRIMARY KEY,
     business_user_id INT NOT NULL,
     title VARCHAR(150) NOT NULL,
-    metric_type ENUM('steps', 'active_days', 'sleep_consistency') NOT NULL,
+    metric_type ENUM('steps', 'workouts', 'active_minutes', 'sleep_consistency') NOT NULL,
     target_value INT NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
@@ -378,7 +369,7 @@ CREATE TABLE system_audit_logs (
 CREATE TABLE fairness_audits (
     fairness_id INT AUTO_INCREMENT PRIMARY KEY,
     run_by_admin_id INT NULL,
-    subgroup_dimension ENUM('age_bracket', 'activity_tier', 'gender') NOT NULL,
+    subgroup_dimension ENUM('age_bracket', 'activity_tier') NOT NULL,
     demographic_parity_diff DECIMAL(5,4) NOT NULL,
     disparate_impact_ratio DECIMAL(5,4) NOT NULL,
     subgroup_metrics_json JSON NOT NULL,
@@ -468,4 +459,5 @@ VALUES
   ('article_sleep_science', 'article', 'The Science of Sleep Hygiene', 'Expert-reviewed article on circadian rhythms, sleep pressure, and practical habits for better sleep.', JSON_OBJECT('category', 'sleep_science', 'reading_time_minutes', 8, 'is_premium_only', true, 'summary', 'Keeping a regular bedtime trains your body clock and improves how refreshed you feel.'), 99, 'SGD', true, true),
   ('article_recovery_pacing', 'article', 'Active Recovery: Why Light Movement Matters', 'Expert-reviewed article on active recovery principles and gentle movement for rest days.', JSON_OBJECT('category', 'recovery_pacing', 'reading_time_minutes', 6, 'is_premium_only', true, 'summary', 'Gentle activity on rest days supports circulation and can ease muscle soreness.'), 99, 'SGD', true, true),
   ('article_nutrition_habits', 'article', 'Hydration & Steady Energy', 'Expert-reviewed article on hydration timing and consistent energy through the day.', JSON_OBJECT('category', 'nutrition_habits', 'reading_time_minutes', 5, 'is_premium_only', true, 'summary', 'Small, consistent sips through the day beat one large intake before bed.'), 99, 'SGD', true, true),
-  ('subscription_premium_monthly', 'subscription', 'Healthy360 Plus (Monthly)', 'Monthly premium subscription unlocking personalized plan generators, multi-scenario What-If comparisons, AI goal adjustments, and the expert-reviewed library.', JSON_OBJECT('billing_period', 'monthly', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 990, 'SGD', true, true);
+  ('subscription_premium_monthly', 'subscription', 'Healthy360 Plus (Monthly)', 'Monthly premium subscription unlocking personalized plan generators, multi-scenario What-If comparisons, AI goal adjustments, and the expert-reviewed library.', JSON_OBJECT('billing_period', 'monthly', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 990, 'SGD', true, true),
+  ('subscription_premium_annual', 'subscription', 'Healthy360 Plus (Annual)', 'Annual Healthy360 Plus subscription saving 20% compared to monthly billing.', JSON_OBJECT('billing_period', 'annual', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 9500, 'SGD', true, true);

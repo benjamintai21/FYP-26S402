@@ -62,7 +62,7 @@ export default function App() {
               <Route path="/explorer" element={<ProtectedRoute roles={MEMBER_ROLES}><ExplorerPage /></ProtectedRoute>} />
               <Route path="/feedback" element={<ProtectedRoute roles={MEMBER_ROLES}><FeedbackPage /></ProtectedRoute>} />
               <Route path="/goals" element={<ProtectedRoute roles={MEMBER_ROLES}><GoalsPage /></ProtectedRoute>} />
-              <Route path="/subscription" element={<ProtectedRoute roles={MEMBER_ROLES} requireOnboarded={false}><SubscriptionPage /></ProtectedRoute>} />
+              <Route path="/subscription" element={<ProtectedRoute roles={MEMBER_ROLES}><SubscriptionPage /></ProtectedRoute>} />
               <Route path="/premium" element={<ProtectedRoute roles={['registered', 'premium']}><PremiumPage /></ProtectedRoute>} />
               <Route path="/store" element={<ProtectedRoute roles={['registered', 'premium']}><StorePage /></ProtectedRoute>} />
               <Route path="/rewards" element={<ProtectedRoute roles={['registered', 'premium']}><StorePage /></ProtectedRoute>} />

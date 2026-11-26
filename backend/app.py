@@ -32,6 +32,12 @@ from database import engine, init_db, SessionLocal
 from models import User, UserProfile, DailyLog, Recommendation, UserPreference, FitnessGoal, RevokedToken, BusinessService, BusinessEvent, BusinessPost, EventRegistration, ServiceReservation, EventNotification, Feedback, SubscriptionPlan, UserSubscription, GeneratedPlan, EducationalArticle, Challenge, ChallengeEntry, Cohort, CohortMember, Consent, ActivityLog, Product, Purchase, PointTransaction, SystemAuditLog, FairnessAudit
 from ml.config import SHORT_PLANS
 from auth import hash_password, verify_password, create_access_token, verify_token
+from metabolic import (
+    resolve_user_physiology,
+    compute_workout_burn,
+    solve_workout_target,
+    calculate_daily_metabolic_summary,
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -96,6 +102,7 @@ def user_payload(user):
 
 
 def profile_payload(profile):
+    phys = resolve_user_physiology(profile)
     return {
         'ageBracket': profile.age_bracket,
         'activityLevel': profile.activity_tier,
@@ -103,6 +110,14 @@ def profile_payload(profile):
         'baseline': {
             'sleep': float(profile.target_sleep_hours), 'heartRate': profile.baseline_resting_hr,
             'steps': profile.baseline_steps, 'fatigue': profile.baseline_fatigue,
+        },
+        'bodyMetrics': {
+            'weightKg': phys['weight_kg'],
+            'heightCm': phys['height_cm'],
+            'sex': phys['sex'],
+            'ageYears': phys['age_years'],
+            'calorieGoalMode': phys['calorie_goal_mode'],
+            'usingDefaults': phys['using_defaults'],
         },
     }
 
@@ -600,50 +615,50 @@ def ensure_default_seed_data(db):
 
 def ensure_column_migrations():
     """Safely add additive columns on existing databases without breaking startup."""
+    steps = [
+        ('users', [
+            ('account_status', "ALTER TABLE users ADD COLUMN account_status ENUM('active','suspended','deactivated') NOT NULL DEFAULT 'active' AFTER is_active" if engine.dialect.name == 'mysql' else "ALTER TABLE users ADD COLUMN account_status VARCHAR(20) NOT NULL DEFAULT 'active'"),
+            ('business_profile_json', "ALTER TABLE users ADD COLUMN business_profile_json JSON NULL" if engine.dialect.name == 'mysql' else "ALTER TABLE users ADD COLUMN business_profile_json TEXT NULL"),
+            ('points_balance', "ALTER TABLE users ADD COLUMN points_balance INT NOT NULL DEFAULT 0"),
+        ]),
+        ('educational_articles', [
+            ('author_name', "ALTER TABLE educational_articles ADD COLUMN author_name VARCHAR(120) NOT NULL DEFAULT 'Dr. Tan Wei Ming'"),
+            ('author_credentials', "ALTER TABLE educational_articles ADD COLUMN author_credentials VARCHAR(200) NOT NULL DEFAULT 'MSc Sports & Exercise Science'"),
+            ('read_time_minutes', "ALTER TABLE educational_articles ADD COLUMN read_time_minutes INT NOT NULL DEFAULT 6"),
+            ('references_json', f"ALTER TABLE educational_articles ADD COLUMN references_json {'JSON NULL' if engine.dialect.name == 'mysql' else 'TEXT NULL'}"),
+        ]),
+        ('products', [
+            ('business_user_id', "ALTER TABLE products ADD COLUMN business_user_id INT NULL"),
+            ('sponsor_name', "ALTER TABLE products ADD COLUMN sponsor_name VARCHAR(150) NULL"),
+            ('is_sponsored', "ALTER TABLE products ADD COLUMN is_sponsored BOOLEAN NOT NULL DEFAULT 0"),
+            ('points_cost', "ALTER TABLE products ADD COLUMN points_cost INT NOT NULL DEFAULT 0"),
+        ]),
+        ('user_profiles', [
+            ('weight_kg', "ALTER TABLE user_profiles ADD COLUMN weight_kg DOUBLE NULL DEFAULT 70.0"),
+            ('height_cm', "ALTER TABLE user_profiles ADD COLUMN height_cm DOUBLE NULL DEFAULT 170.0"),
+            ('sex', "ALTER TABLE user_profiles ADD COLUMN sex VARCHAR(16) NULL DEFAULT 'other'"),
+            ('age_years', "ALTER TABLE user_profiles ADD COLUMN age_years INT NULL"),
+            ('calorie_goal_mode', "ALTER TABLE user_profiles ADD COLUMN calorie_goal_mode VARCHAR(20) NULL DEFAULT 'maintain'"),
+        ]),
+        ('daily_logs', [
+            ('weight_kg', "ALTER TABLE daily_logs ADD COLUMN weight_kg DOUBLE NULL"),
+            ('calories_intake', "ALTER TABLE daily_logs ADD COLUMN calories_intake INT NULL"),
+        ]),
+    ]
+    for table_name, col_defs in steps:
+        try:
+            existing = {col['name'] for col in inspect(engine).get_columns(table_name)}
+            missing = [(col, ddl) for col, ddl in col_defs if col not in existing]
+            if missing:
+                with engine.begin() as conn:
+                    for _, ddl in missing:
+                        conn.execute(text(ddl))
+        except Exception as exc:
+            app.logger.warning('Skipping auto-migration for %s (run database/migrate_all.sql as MySQL admin if needed): %s', table_name, exc)
     try:
-        cols = {col['name'] for col in inspect(engine).get_columns('users')}
-        if 'account_status' not in cols:
-            with engine.begin() as conn:
-                if engine.dialect.name == 'mysql':
-                    conn.execute(text("ALTER TABLE users ADD COLUMN account_status ENUM('active','suspended','deactivated') NOT NULL DEFAULT 'active' AFTER is_active"))
-                else:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN account_status VARCHAR(20) NOT NULL DEFAULT 'active'"))
-                conn.execute(text("UPDATE users SET account_status = 'suspended' WHERE is_active = 0 AND id > 0"))
-        if 'business_profile_json' not in cols:
-            with engine.begin() as conn:
-                if engine.dialect.name == 'mysql':
-                    conn.execute(text("ALTER TABLE users ADD COLUMN business_profile_json JSON NULL"))
-                else:
-                    conn.execute(text("ALTER TABLE users ADD COLUMN business_profile_json TEXT NULL"))
-        if 'points_balance' not in cols:
-            with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE users ADD COLUMN points_balance INT NOT NULL DEFAULT 0"))
-        art_cols = {col['name'] for col in inspect(engine).get_columns('educational_articles')}
-        with engine.begin() as conn:
-            if 'author_name' not in art_cols:
-                conn.execute(text("ALTER TABLE educational_articles ADD COLUMN author_name VARCHAR(120) NOT NULL DEFAULT 'Dr. Tan Wei Ming'"))
-            if 'author_credentials' not in art_cols:
-                conn.execute(text("ALTER TABLE educational_articles ADD COLUMN author_credentials VARCHAR(200) NOT NULL DEFAULT 'MSc Sports & Exercise Science'"))
-            if 'read_time_minutes' not in art_cols:
-                conn.execute(text("ALTER TABLE educational_articles ADD COLUMN read_time_minutes INT NOT NULL DEFAULT 6"))
-            if 'references_json' not in art_cols:
-                col_type = 'JSON NULL' if engine.dialect.name == 'mysql' else 'TEXT NULL'
-                conn.execute(text(f"ALTER TABLE educational_articles ADD COLUMN references_json {col_type}"))
-        prod_cols = {col['name'] for col in inspect(engine).get_columns('products')}
-        with engine.begin() as conn:
-            if 'business_user_id' not in prod_cols:
-                conn.execute(text("ALTER TABLE products ADD COLUMN business_user_id INT NULL"))
-            if 'sponsor_name' not in prod_cols:
-                conn.execute(text("ALTER TABLE products ADD COLUMN sponsor_name VARCHAR(150) NULL"))
-            if 'is_sponsored' not in prod_cols:
-                conn.execute(text("ALTER TABLE products ADD COLUMN is_sponsored BOOLEAN NOT NULL DEFAULT 0"))
-            if 'points_cost' not in prod_cols:
-                conn.execute(text("ALTER TABLE products ADD COLUMN points_cost INT NOT NULL DEFAULT 0"))
-            if engine.dialect.name == 'mysql':
-                conn.execute(text("ALTER TABLE products MODIFY COLUMN product_type ENUM('meal_plan','workout_plan','article','subscription','partner_perk','partner_program') NOT NULL"))
         PointTransaction.__table__.create(bind=engine, checkfirst=True)
-    except Exception:
-        app.logger.exception('Could not run column migrations')
+    except Exception as exc:
+        app.logger.warning('Could not verify point_transactions table: %s', exc)
 
 
 @app.before_request
@@ -822,6 +837,7 @@ def onboarding_assess():
     age_bracket = data.get('ageBracket', '30-44')
     activity_level = data.get('activityLevel', 'moderate')
     baseline = data.get('baseline') if isinstance(data.get('baseline'), dict) else {}
+    body_metrics = data.get('bodyMetrics') if isinstance(data.get('bodyMetrics'), dict) else {}
 
     # Extract or infer baseline metrics for the ML model
     sleep = baseline.get('sleep')
@@ -875,6 +891,38 @@ def onboarding_assess():
 
     plan_class = ml_result['plan_level']
 
+    try:
+        w_kg = round(min(max(float(body_metrics.get('weightKg', 70.0)), 30.0), 250.0), 1)
+    except (TypeError, ValueError):
+        w_kg = 70.0
+    try:
+        h_cm = round(min(max(float(body_metrics.get('heightCm', 170.0)), 100.0), 240.0), 1)
+    except (TypeError, ValueError):
+        h_cm = 170.0
+    sex_val = str(body_metrics.get('sex') or 'other').strip().lower()
+    if sex_val not in ('male', 'female', 'other'):
+        sex_val = 'other'
+    try:
+        age_yrs = int(body_metrics['ageYears']) if body_metrics.get('ageYears') is not None else None
+        if age_yrs is not None:
+            age_yrs = min(max(age_yrs, 16), 100)
+    except (TypeError, ValueError):
+        age_yrs = None
+    goal_mode = str(body_metrics.get('calorieGoalMode') or 'maintain').strip()
+    if goal_mode not in ('maintain', 'mild_deficit', 'lean_surplus'):
+        goal_mode = 'maintain'
+
+    metabolic_preview = calculate_daily_metabolic_summary({
+        'weight_kg': w_kg,
+        'height_cm': h_cm,
+        'sex': sex_val,
+        'age_years': age_yrs,
+        'age_bracket': age_bracket,
+        'baseline_resting_hr': heart_rate,
+        'baseline_steps': steps,
+        'calorie_goal_mode': goal_mode,
+    })
+
     roadmaps = {
         0: [
             {"day": "Days 1-2", "focus": "Restorative Pacing", "action": f"Prioritize your {sleep}h sleep target and gentle mobility walking."},
@@ -902,8 +950,16 @@ def onboarding_assess():
             'steps': steps,
             'fatigue': fatigue,
             'ageBracket': age_bracket,
-            'activityLevel': activity_level
+            'activityLevel': activity_level,
+            'bodyMetrics': {
+                'weightKg': w_kg,
+                'heightCm': h_cm,
+                'sex': sex_val,
+                'ageYears': metabolic_preview['physiology']['age_years'],
+                'calorieGoalMode': goal_mode,
+            },
         },
+        'metabolic_preview': metabolic_preview,
         'personalized_profile': {
             'objective': objective,
             'motivation': motivation,
@@ -937,6 +993,47 @@ def onboarding():
             return jsonify({'error': f'{key} must be a whole number'}), 400
     if Decimal(str(baseline['sleep'])).as_tuple().exponent < -1:
         return jsonify({'error': 'Sleep may have at most one decimal place'}), 400
+
+    bm_input = data.get('bodyMetrics')
+    parsed_bm = {}
+    if bm_input is not None:
+        if not isinstance(bm_input, dict):
+            return jsonify({'error': 'Body metrics must be an object'}), 400
+        if 'weightKg' in bm_input and bm_input['weightKg'] is not None:
+            try:
+                w_val = float(bm_input['weightKg'])
+                if not 30.0 <= w_val <= 250.0:
+                    return jsonify({'error': 'Weight must be between 30.0 and 250.0 kg'}), 400
+                parsed_bm['weight_kg'] = round(w_val, 1)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Weight must be a valid number'}), 400
+        if 'heightCm' in bm_input and bm_input['heightCm'] is not None:
+            try:
+                h_val = float(bm_input['heightCm'])
+                if not 100.0 <= h_val <= 240.0:
+                    return jsonify({'error': 'Height must be between 100 and 240 cm'}), 400
+                parsed_bm['height_cm'] = round(h_val, 1)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Height must be a valid number'}), 400
+        if 'sex' in bm_input and bm_input['sex'] is not None:
+            s_val = str(bm_input['sex']).strip().lower()
+            if s_val not in ('male', 'female', 'other'):
+                return jsonify({'error': 'Sex must be male, female, or other'}), 400
+            parsed_bm['sex'] = s_val
+        if 'ageYears' in bm_input and bm_input['ageYears'] is not None:
+            try:
+                a_val = int(bm_input['ageYears'])
+                if not 16 <= a_val <= 100:
+                    return jsonify({'error': 'Age must be between 16 and 100 years'}), 400
+                parsed_bm['age_years'] = a_val
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Age must be a whole number'}), 400
+        if 'calorieGoalMode' in bm_input and bm_input['calorieGoalMode'] is not None:
+            m_val = str(bm_input['calorieGoalMode']).strip()
+            if m_val not in ('maintain', 'mild_deficit', 'lean_surplus'):
+                return jsonify({'error': 'Invalid calorie goal mode'}), 400
+            parsed_bm['calorie_goal_mode'] = m_val
+
     db = SessionLocal()
     try:
         user = db.query(User).filter_by(user_id=request.user_id).one()
@@ -947,6 +1044,8 @@ def onboarding():
         profile.baseline_resting_hr = baseline['heartRate']
         profile.baseline_steps = baseline['steps']
         profile.baseline_fatigue = baseline['fatigue']
+        for attr, val in parsed_bm.items():
+            setattr(profile, attr, val)
         user.onboarded = True
 
         # Optional: persist preferences and goals if passed from the interactive questionnaire
@@ -1079,6 +1178,47 @@ def profile():
                         except (TypeError, ValueError):
                             return jsonify({'error': 'Fatigue must be a valid number'}), 400
 
+                if 'bodyMetrics' in data and isinstance(data['bodyMetrics'], dict):
+                    bm = data['bodyMetrics']
+                    if 'weightKg' in bm and bm['weightKg'] is not None:
+                        try:
+                            val = float(bm['weightKg'])
+                            if not 30.0 <= val <= 250.0:
+                                return jsonify({'error': 'Weight must be between 30.0 and 250.0 kg'}), 400
+                            profile_obj.weight_kg = round(val, 1)
+                        except (TypeError, ValueError):
+                            return jsonify({'error': 'Weight must be a valid number'}), 400
+
+                    if 'heightCm' in bm and bm['heightCm'] is not None:
+                        try:
+                            val = float(bm['heightCm'])
+                            if not 100.0 <= val <= 240.0:
+                                return jsonify({'error': 'Height must be between 100 and 240 cm'}), 400
+                            profile_obj.height_cm = round(val, 1)
+                        except (TypeError, ValueError):
+                            return jsonify({'error': 'Height must be a valid number'}), 400
+
+                    if 'sex' in bm and bm['sex'] is not None:
+                        sex_val = str(bm['sex']).strip().lower()
+                        if sex_val not in ('male', 'female', 'other'):
+                            return jsonify({'error': 'Sex must be male, female, or other'}), 400
+                        profile_obj.sex = sex_val
+
+                    if 'ageYears' in bm and bm['ageYears'] is not None:
+                        try:
+                            age_val = int(bm['ageYears'])
+                            if not 16 <= age_val <= 100:
+                                return jsonify({'error': 'Age must be between 16 and 100 years'}), 400
+                            profile_obj.age_years = age_val
+                        except (TypeError, ValueError):
+                            return jsonify({'error': 'Age must be a whole number'}), 400
+
+                    if 'calorieGoalMode' in bm and bm['calorieGoalMode'] is not None:
+                        mode_val = str(bm['calorieGoalMode']).strip()
+                        if mode_val not in ('maintain', 'mild_deficit', 'lean_surplus'):
+                            return jsonify({'error': 'Invalid calorie goal mode'}), 400
+                        profile_obj.calorie_goal_mode = mode_val
+
             db.commit()
 
         result = user_payload(user)
@@ -1185,6 +1325,12 @@ def activities():
         adherence_status = data.get('adherence_status')
         recommendation_id = data.get('recommendation_id')
         training_load = data.get('training_load')
+        avg_speed_kmh = data.get('avg_speed_kmh')
+        incline_pct = data.get('incline_pct')
+        avg_hr = data.get('avg_hr')
+        strength_volume_kg = data.get('strength_volume_kg')
+        calorie_method = data.get('calorie_method')
+        calorie_formula = data.get('calorie_formula')
 
         if workout_type is not None and (not isinstance(workout_type, str) or len(workout_type) > 50):
             workout_type = None
@@ -1202,6 +1348,38 @@ def activities():
                     distance_km = None
             except (ValueError, TypeError):
                 distance_km = None
+        if avg_speed_kmh is not None:
+            try:
+                avg_speed_kmh = round(float(avg_speed_kmh), 2)
+                if not 0.5 <= avg_speed_kmh <= 60.0:
+                    avg_speed_kmh = None
+            except (ValueError, TypeError):
+                avg_speed_kmh = None
+        if incline_pct is not None:
+            try:
+                incline_pct = round(float(incline_pct), 1)
+                if not 0.0 <= incline_pct <= 30.0:
+                    incline_pct = None
+            except (ValueError, TypeError):
+                incline_pct = None
+        if avg_hr is not None:
+            try:
+                avg_hr = int(round(float(avg_hr)))
+                if not 45 <= avg_hr <= 220:
+                    avg_hr = None
+            except (ValueError, TypeError):
+                avg_hr = None
+        if strength_volume_kg is not None:
+            try:
+                strength_volume_kg = round(float(strength_volume_kg), 1)
+                if strength_volume_kg < 0 or strength_volume_kg > 100000:
+                    strength_volume_kg = None
+            except (ValueError, TypeError):
+                strength_volume_kg = None
+        if calorie_method is not None and (not isinstance(calorie_method, str) or len(calorie_method) > 80):
+            calorie_method = None
+        if calorie_formula is not None and (not isinstance(calorie_formula, str) or len(calorie_formula) > 300):
+            calorie_formula = None
         if intensity is not None and (not isinstance(intensity, str) or len(intensity) > 30):
             intensity = None
         if image_data is not None and (not isinstance(image_data, str) or len(image_data) > 3_000_000):
@@ -1228,27 +1406,55 @@ def activities():
             except (ValueError, TypeError):
                 recommendation_id = None
 
-        has_extra = any(v is not None for v in [workout_type, calories, distance_km, intensity, image_data, rpe_score, training_load, adherence_status, recommendation_id])
-        if has_extra:
-            stored_notes = json.dumps({
-                'notes': notes.strip(),
-                'workout_type': workout_type,
-                'calories': calories,
-                'distance_km': distance_km,
-                'intensity': intensity,
-                'image_data': image_data,
-                'rpe_score': rpe_score,
-                'training_load': training_load,
-                'adherence_status': adherence_status,
-                'recommendation_id': recommendation_id,
-            })
-        else:
-            stored_notes = notes.strip() or None
     db = SessionLocal()
     try:
         user = db.query(User).filter_by(user_id=request.user_id).one()
         profile = db.query(UserProfile).filter_by(user_id=user.id).one()
         if request.method == 'POST':
+            # Auto-compute transparent calories using user's real physiology when calories not explicitly supplied
+            if calories is None and duration and duration > 0:
+                burn_info = compute_workout_burn(
+                    modality=workout_type or 'other',
+                    duration_minutes=duration,
+                    intensity=intensity or 'moderate',
+                    physiology=profile,
+                    speed_kmh=avg_speed_kmh,
+                    incline_pct=incline_pct or 0.0,
+                    avg_hr=avg_hr,
+                    distance_km=distance_km,
+                    strength_volume_kg=strength_volume_kg,
+                )
+                calories = burn_info['calories_burned']
+                calorie_method = calorie_method or burn_info['method_used']
+                calorie_formula = calorie_formula or burn_info['formula_summary']
+
+            has_extra = any(v is not None for v in [
+                workout_type, calories, distance_km, intensity, image_data, rpe_score,
+                training_load, adherence_status, recommendation_id, avg_speed_kmh,
+                incline_pct, avg_hr, strength_volume_kg, calorie_method, calorie_formula,
+            ])
+            if has_extra:
+                stored_notes = json.dumps({
+                    'notes': notes.strip(),
+                    'workout_type': workout_type,
+                    'calories': calories,
+                    'distance_km': distance_km,
+                    'intensity': intensity,
+                    'image_data': image_data,
+                    'rpe_score': rpe_score,
+                    'training_load': training_load,
+                    'adherence_status': adherence_status,
+                    'recommendation_id': recommendation_id,
+                    'avg_speed_kmh': avg_speed_kmh,
+                    'incline_pct': incline_pct,
+                    'avg_hr': avg_hr,
+                    'strength_volume_kg': strength_volume_kg,
+                    'calorie_method': calorie_method,
+                    'calorie_formula': calorie_formula,
+                })
+            else:
+                stored_notes = notes.strip() or None
+
             act = ActivityLog(pseudonym_token=profile.pseudonym_token, activity_date=activity_date,
                               title=title.strip(), duration_minutes=duration, notes=stored_notes)
             db.add(act)
@@ -1280,6 +1486,7 @@ def activities():
             clean_notes = raw_notes
             w_type, cal, dist, intens, img = None, None, None, None, None
             rpe, load, adh, rec_id = None, None, None, None
+            spd, inc, a_hr, sv_kg, c_method, c_formula = None, None, None, None, None, None
             if raw_notes.startswith('{') and raw_notes.endswith('}'):
                 try:
                     parsed = json.loads(raw_notes)
@@ -1294,6 +1501,12 @@ def activities():
                         load = parsed.get('training_load')
                         adh = parsed.get('adherence_status')
                         rec_id = parsed.get('recommendation_id')
+                        spd = parsed.get('avg_speed_kmh')
+                        inc = parsed.get('incline_pct')
+                        a_hr = parsed.get('avg_hr')
+                        sv_kg = parsed.get('strength_volume_kg')
+                        c_method = parsed.get('calorie_method')
+                        c_formula = parsed.get('calorie_formula')
                 except (ValueError, TypeError):
                     pass
             result.append({
@@ -1311,6 +1524,12 @@ def activities():
                 'training_load': load,
                 'adherence_status': adh,
                 'recommendation_id': rec_id,
+                'avg_speed_kmh': spd,
+                'incline_pct': inc,
+                'avg_hr': a_hr,
+                'strength_volume_kg': sv_kg,
+                'calorie_method': c_method,
+                'calorie_formula': c_formula,
             })
         return jsonify({
             'activities': result,
@@ -3570,6 +3789,27 @@ def log_metrics():
         except InvalidMetricError as err:
             return jsonify({'error': str(err)}), 400
 
+        opt_weight = None
+        if payload.get('weightKg') not in (None, ''):
+            try:
+                w_val = round(float(payload['weightKg']), 1)
+                if not 30.0 <= w_val <= 250.0:
+                    return jsonify({'error': 'Weight must be between 30.0 and 250.0 kg'}), 400
+                opt_weight = w_val
+                profile.weight_kg = w_val
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Weight must be a valid number'}), 400
+
+        opt_calories = None
+        if payload.get('calorieIntake') not in (None, ''):
+            try:
+                c_val = int(round(float(payload['calorieIntake'])))
+                if not 500 <= c_val <= 10000:
+                    return jsonify({'error': 'Daily calorie intake must be between 500 and 10,000 kcal'}), 400
+                opt_calories = c_val
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Daily calorie intake must be a whole number'}), 400
+
         log_entry = DailyLog(
             pseudonym_token=profile.pseudonym_token,
             date=payload.get('date', datetime.now().strftime('%Y-%m-%d')),
@@ -3577,7 +3817,9 @@ def log_metrics():
             sleep=float(payload['sleep']) if payload.get('sleep') not in (None, '') else None,
             heart_rate=float(payload['heartRate']) if payload.get('heartRate') not in (None, '') else None,
             steps=float(payload['steps']) if payload.get('steps') not in (None, '') else None,
-            fatigue=float(payload['fatigue']) if payload.get('fatigue') not in (None, '') else None
+            fatigue=float(payload['fatigue']) if payload.get('fatigue') not in (None, '') else None,
+            weight_kg=opt_weight,
+            calories_intake=opt_calories,
         )
         db.add(log_entry)
         db.flush()
@@ -3667,19 +3909,90 @@ def get_trends():
             .order_by(DailyLog.date.desc())
             .all()
         )
-        return jsonify({
-            'logs': [
-                {
-                    'date': log.date,
-                    'sleep': log.sleep,
-                    'heartRate': log.heart_rate,
-                    'steps': log.steps,
-                    'fatigue': log.fatigue,
-                    'source': log.source,
-                    'is_simulated': log.is_simulated,
-                } for log in logs
-            ]
-        }), 200
+        logs_payload = []
+        for log in logs:
+            entry = {
+                'date': log.date,
+                'sleep': log.sleep,
+                'heartRate': log.heart_rate,
+                'steps': log.steps,
+                'fatigue': log.fatigue,
+                'source': log.source,
+                'is_simulated': log.is_simulated,
+            }
+            if log.weight_kg is not None:
+                entry['weightKg'] = log.weight_kg
+            if log.calories_intake is not None:
+                entry['calorieIntake'] = log.calories_intake
+            logs_payload.append(entry)
+        return jsonify({'logs': logs_payload}), 200
+    finally:
+        db.close()
+
+
+@app.route('/api/metabolic/summary', methods=['GET'])
+@require_auth
+@require_roles(*MEMBER_ROLES)
+def metabolic_summary():
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        profile = db.query(UserProfile).filter_by(user_id=user.id).first()
+        if not profile:
+            return jsonify({'error': 'Profile not found'}), 404
+        cutoff_logs = (datetime.now().date() - timedelta(days=20)).strftime('%Y-%m-%d')
+        cutoff_acts = datetime.now().date() - timedelta(days=6)
+        logs = (
+            db.query(DailyLog)
+            .filter(DailyLog.pseudonym_token == profile.pseudonym_token, DailyLog.date >= cutoff_logs)
+            .order_by(DailyLog.date.desc())
+            .all()
+        )
+        acts = (
+            db.query(ActivityLog)
+            .filter(ActivityLog.pseudonym_token == profile.pseudonym_token, ActivityLog.activity_date >= cutoff_acts)
+            .all()
+        )
+        summary = calculate_daily_metabolic_summary(profile, logs, acts)
+        return jsonify(summary), 200
+    finally:
+        db.close()
+
+
+@app.route('/api/metabolic/solve-target', methods=['POST'])
+@require_auth
+@require_roles(*MEMBER_ROLES)
+def metabolic_solve_target():
+    payload = request.get_json(silent=True) or {}
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=request.user_id).one()
+        profile = db.query(UserProfile).filter_by(user_id=user.id).first()
+        latest_rec = (
+            db.query(Recommendation)
+            .join(DailyLog, Recommendation.log_id == DailyLog.log_id)
+            .filter(DailyLog.pseudonym_token == profile.pseudonym_token, Recommendation.response_json.isnot(None))
+            .order_by(Recommendation.rec_id.desc())
+            .first()
+        ) if profile else None
+        plan_level = None
+        if latest_rec and isinstance(latest_rec.response_json, dict):
+            plan_level = latest_rec.response_json.get('plan_level')
+
+        modality = str(payload.get('modality') or 'running')
+        target_calories = float(payload.get('target_calories') or 300)
+        duration_minutes = float(payload.get('duration_minutes') or 30)
+        incline_pct = float(payload.get('incline_pct') or 0.0)
+
+        solution = solve_workout_target(
+            modality=modality,
+            target_calories=target_calories,
+            duration_minutes=duration_minutes,
+            incline_pct=incline_pct,
+            physiology=profile,
+            plan_level=plan_level,
+        )
+        return jsonify(solution), 200
     finally:
         db.close()
 

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { updateSubscription, saveOnboarding } from '../api';
+import { updateSubscription } from '../api';
 import Icon from '../components/Icon';
-import { homeForRole } from '../roles';
+import { homeForRole, MEMBER_ROLES } from '../roles';
 
 export default function RegisterPage() {
   const { register, refreshUser, loading } = useApp();
@@ -39,22 +39,14 @@ export default function RegisterPage() {
         }
       }
 
-      // If user came through the pre-signup questionnaire, auto-commit their baseline
-      const pendingBaselineStr = localStorage.getItem('h360_pending_baseline');
-      if (pendingBaselineStr && result.user.role === 'registered') {
-        try {
-          const pendingData = JSON.parse(pendingBaselineStr);
-          await saveOnboarding(pendingData);
-          await refreshUser();
-          localStorage.removeItem('h360_pending_baseline');
-          navigate('/dashboard', { replace: true });
-          return;
-        } catch {
-          // Fall through to onboarding
-        }
+      // Always enforce interactive onboarding for every newly registered member
+      localStorage.removeItem('h360_pending_baseline');
+      if (MEMBER_ROLES.includes(result.user.role)) {
+        navigate('/onboarding', { replace: true });
+        return;
       }
 
-      navigate(result.user.role === 'registered' ? '/onboarding' : homeForRole(result.user.role), { replace: true });
+      navigate(homeForRole(result.user.role), { replace: true });
     } catch (err) {
       setError(err.message);
     }

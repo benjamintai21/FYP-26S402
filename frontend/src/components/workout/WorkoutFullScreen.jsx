@@ -6,6 +6,7 @@ import Icon from '../Icon';
 export default function WorkoutFullScreen() {
   const { latest } = useApp();
   const {
+    physiology,
     isActive,
     status,
     isMinimized,
@@ -14,10 +15,18 @@ export default function WorkoutFullScreen() {
     intensity,
     seconds,
     currentCalories,
+    liveCalorieInfo,
     currentDistance,
+    speedKmh,
+    inclinePct,
+    avgHr,
+    targetCalories,
     recMeta,
     setModalityId,
     setIntensity,
+    setSpeedKmh,
+    setInclinePct,
+    setAvgHr,
     startWorkout,
     pauseWorkout,
     resumeWorkout,
@@ -150,12 +159,40 @@ export default function WorkoutFullScreen() {
           </div>
 
           {/* Big Live Calories Ticker */}
-          <div className="workout-fs-calories-wrap">
+          <div className="workout-fs-calories-wrap" style={{ flexDirection: 'column', alignItems: 'center', gap: '0.45rem' }}>
             <div className="workout-fs-cal-badge">
               <Icon name="flame" size={28} />
               <span className="workout-fs-cal-num">{currentCalories}</span>
               <span className="workout-fs-cal-unit">kcal</span>
             </div>
+            <div style={{ fontSize: '0.78rem', color: '#cbd5e1', textAlign: 'center', maxWidth: '520px', lineHeight: 1.4 }}>
+              <span style={{ color: '#34d399', fontWeight: 600 }}>{liveCalorieInfo.methodUsed}</span> · {liveCalorieInfo.rateSummary}
+              {liveCalorieInfo.karvonenZone && (
+                <span style={{ marginLeft: '0.4rem', background: 'rgba(59,130,246,0.2)', color: '#93c5fd', padding: '1px 7px', borderRadius: '999px', fontWeight: 600 }}>
+                  Zone {liveCalorieInfo.karvonenZone.zone} ({liveCalorieInfo.karvonenZone.hrrPct}% HRR)
+                </span>
+              )}
+            </div>
+            {targetCalories > 0 && (
+              <div style={{ width: '100%', maxWidth: '340px', marginTop: '0.25rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.2rem' }}>
+                  <span>Burn Goal Progress</span>
+                  <strong style={{ color: currentCalories >= targetCalories ? '#34d399' : '#f8fafc' }}>
+                    {currentCalories} / {targetCalories} kcal ({Math.min(100, Math.round((currentCalories / targetCalories) * 100))}%)
+                  </strong>
+                </div>
+                <div style={{ height: '6px', background: 'rgba(255,255,255,0.12)', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: `${Math.min(100, Math.round((currentCalories / targetCalories) * 100))}%`,
+                      height: '100%',
+                      background: '#10b981',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Real-Time Telemetry HUD Grid */}
@@ -175,9 +212,9 @@ export default function WorkoutFullScreen() {
               </div>
             )}
             <div className="workout-fs-tele-card">
-              <span className="workout-fs-tele-label">MET FACTOR</span>
+              <span className="workout-fs-tele-label">CALIBRATED FOR</span>
               <span className="workout-fs-tele-val" style={{ color: '#fbbf24' }}>
-                {activeModality.met}
+                {physiology.weightKg} kg
               </span>
             </div>
           </div>
@@ -199,6 +236,51 @@ export default function WorkoutFullScreen() {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Live Optional Pace / Incline / HR Calibration Inputs */}
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '560px', width: '100%' }}>
+            {activeModality.distance && (
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.72rem', color: '#94a3b8' }}>
+                Speed (km/h)
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="50"
+                  placeholder={activeModality.defaultSpeed ? String(activeModality.defaultSpeed) : 'Auto'}
+                  value={speedKmh}
+                  onChange={(e) => setSpeedKmh(e.target.value)}
+                  style={{ width: '95px', padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: '0.85rem' }}
+                />
+              </label>
+            )}
+            {(modalityId === 'running' || modalityId === 'walking') && (
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.72rem', color: '#94a3b8' }}>
+                Incline (%)
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="20"
+                  value={inclinePct}
+                  onChange={(e) => setInclinePct(Number(e.target.value) || 0)}
+                  style={{ width: '80px', padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: '0.85rem' }}
+                />
+              </label>
+            )}
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.72rem', color: '#94a3b8' }}>
+              Avg HR (bpm)
+              <input
+                type="number"
+                min="60"
+                max="220"
+                placeholder="Optional"
+                value={avgHr}
+                onChange={(e) => setAvgHr(e.target.value)}
+                style={{ width: '95px', padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: '0.85rem' }}
+              />
+            </label>
           </div>
 
           {/* If Idle: Modality Selector Chips */}
