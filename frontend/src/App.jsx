@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AppProvider } from './controls/context/AppContext';
+import { AppProvider, useApp } from './controls/context/AppContext';
 import { WorkoutProvider } from './controls/context/WorkoutContext';
+import { isNativeApp, hasMobileAccountHistory } from './controls/platform';
 import WorkoutFullScreen from './boundaries/components/workout/WorkoutFullScreen';
 import WorkoutFloatingBar from './boundaries/components/workout/WorkoutFloatingBar';
 import WorkoutSummaryModal from './boundaries/components/workout/WorkoutSummaryModal';
@@ -30,31 +31,55 @@ import MorePage from './boundaries/pages/MorePage';
 import FeedbackPage from './boundaries/pages/FeedbackPage';
 import ForgotPasswordPage from './boundaries/pages/ForgotPasswordPage';
 import ResetPasswordPage from './boundaries/pages/ResetPasswordPage';
-import { MEMBER_ROLES } from './controls/roles';
+import { homeForRole, MEMBER_ROLES } from './controls/roles';
 import './App.css';
 
+function HomeRoute() {
+  const { user, loading } = useApp();
+  if (!isNativeApp()) {
+    return <HomePage />;
+  }
+  if (loading) return <div className="loading">Loading...</div>;
+  if (!user) {
+    return <Navigate to={hasMobileAccountHistory() ? '/login' : '/onboarding'} replace />;
+  }
+  if (MEMBER_ROLES.includes(user.role) && !user.onboarded) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  return <Navigate to={homeForRole(user.role)} replace />;
+}
+
 export default function App() {
+  const nativeApp = isNativeApp();
+
   return (
     <AppProvider>
       <WorkoutProvider>
         <BrowserRouter>
           <div className="app-root">
             <Navbar />
-            {/* Global Workout Fullscreen HUD, Floating Background Widget, and Summary Modal */}
-            <WorkoutFullScreen />
-            <WorkoutFloatingBar />
-            <WorkoutSummaryModal />
+            {/* Global Workout Fullscreen HUD, Floating Background Widget, and Summary Modal (Mobile Native App Only) */}
+            {nativeApp && (
+              <>
+                <WorkoutFullScreen />
+                <WorkoutFloatingBar />
+                <WorkoutSummaryModal />
+              </>
+            )}
 
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={<HomeRoute />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/marketplace" element={<MarketplacePage />} />
-              <Route path="/login" element={<LogInPage />} />
-              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/login" element={<LogInPage portal="member" />} />
+              <Route path="/business/login" element={<LogInPage portal="business" />} />
+              <Route path="/admin/login" element={<LogInPage portal="admin" />} />
+              <Route path="/register" element={<RegisterPage portal="member" />} />
+              <Route path="/business/register" element={<RegisterPage portal="business" />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/dev-reset" element={<DevResetPage />} />
+              <Route path="/dev-reset" element={nativeApp ? <Navigate to="/login" replace /> : <DevResetPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/dashboard" element={<ProtectedRoute roles={MEMBER_ROLES}><Dashboard /></ProtectedRoute>} />
               <Route path="/log" element={<ProtectedRoute roles={MEMBER_ROLES}><LoggingPage /></ProtectedRoute>} />
@@ -71,10 +96,15 @@ export default function App() {
               <Route path="/profile" element={<ProtectedRoute roles={['registered', 'premium', 'business']} requireOnboarded={false}><ProfilePage /></ProtectedRoute>} />
               <Route path="/profile/edit" element={<ProtectedRoute roles={['registered', 'premium', 'business']} requireOnboarded={false}><ProfileEditPage /></ProtectedRoute>} />
               <Route path="/more" element={<ProtectedRoute roles={['registered', 'premium', 'business', 'admin']} requireOnboarded={false}><MorePage /></ProtectedRoute>} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to={nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/'} replace />} />
             </Routes>
             <footer className="site-footer">
               Healthy360 • Non-clinical lifestyle guidance only • Not medical advice • <a href="/about" style={{ color: 'inherit', textDecoration: 'underline' }}>About & Ethics</a> • <a href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy Policy & PDPA</a>
+              {!nativeApp && (
+                <>
+                  {' '}• <a href="/business/login" style={{ color: 'inherit', textDecoration: 'underline' }}>Partner Portal</a> • <a href="/admin/login" style={{ color: 'inherit', textDecoration: 'underline' }}>Admin Console</a>
+                </>
+              )}
             </footer>
           </div>
         </BrowserRouter>

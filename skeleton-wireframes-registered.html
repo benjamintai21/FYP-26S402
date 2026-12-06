@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthy360 — Registered User Skeleton Wireframes (1:1 User Stories)</title>
+<style>
+  :root {
+    --wf-bg: #FFFFFF;
+    --wf-block: #F3F4F6;
+    --wf-border: #9CA3AF;
+    --wf-text: #111827;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #F9FAFB;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--wf-text);
+  }
+  .wf-page-header { padding: 28px 24px 12px; }
+  .wf-page-header h1 { margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .wf-page-header p { margin: 0; font-size: 12px; color: var(--wf-text); }
+  .strip-label { padding: 14px 16px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #4B5563; }
+  .wf-strip { display: flex; gap: 24px; overflow-x: auto; padding: 0 16px 36px; align-items: flex-start; }
+  /* Wrapper holds metadata ABOVE the exact-sized wireframe screen */
+  .wf-item { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .wf-item-meta {
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    background: #FFFFFF;
+    overflow: hidden;
+  }
+  .wf-frame-label {
+    display: block;
+    padding: 7px 12px;
+    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--wf-text);
+    border-bottom: 1px solid #E5E7EB;
+    background: #FAFAFA;
+  }
+  .wf-story-ref {
+    padding: 7px 12px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #374151;
+    background: #F3F4F6;
+  }
+
+  /* Exact consistent wireframe viewport */
+  .wf-frame {
+    width: 1440px;
+    height: 860px;
+    background: var(--wf-bg);
+    border: 1.5px solid var(--wf-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .wf-mobile .wf-frame {
+    width: 412px;
+    height: 917px;
+  }
+  /* ---- primitives ---- */
+  .wf-nav { display: flex; align-items: center; justify-content: space-between; padding: 10px 24px; border-bottom: 1.5px solid var(--wf-border); flex-shrink: 0; }
+  .wf-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .wf-brand-mark { width: 22px; height: 22px; border: 1.5px solid var(--wf-text); border-radius: 6px; }
+  .wf-badge { font-size: 9px; border: 1px solid var(--wf-border); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.05em; display: inline-block; }
+  .wf-navlinks { display: flex; align-items: center; gap: 20px; }
+  .wf-navlink { font-size: 13px; color: var(--wf-text); white-space: nowrap; }
+  .wf-navlink.active { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .wf-navcta { font-size: 12px; border: 1.5px solid var(--wf-text); border-radius: 6px; padding: 5px 12px; font-weight: 600; background: var(--wf-text); color: #fff; }
+  .wf-avatar { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--wf-text); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; background: var(--wf-block); }
+  .wf-main { padding: 18px 24px; flex: 1; overflow: hidden; }
+  .wf-btn { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--wf-border); border-radius: 8px; padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--wf-text); background: var(--wf-bg); white-space: nowrap; }
+  .wf-btn-primary { background: var(--wf-text); border-color: var(--wf-text); color: #fff; }
+  .wf-btn-sm { padding: 5px 11px; font-size: 11px; }
+  .wf-card { border: 1.5px solid var(--wf-border); border-radius: 10px; background: var(--wf-bg); padding: 14px; margin-bottom: 12px; }
+  .wf-card h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+  .wf-card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .wf-cardhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+  .wf-bar { height: 7px; background: var(--wf-block); border-radius: 4px; margin: 5px 0; }
+  .wf-bar-sm { height: 5px; }
+  .wf-label { font-size: 12px; color: var(--wf-text); margin: 3px 0; }
+  .wf-sub { font-size: 11px; color: #6B7280; }
+  .wf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .wf-input { height: 32px; border: 1.5px solid var(--wf-border); border-radius: 6px; background: var(--wf-bg); display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: #6B7280; }
+  .wf-select { display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; }
+  .wf-textarea { height: 60px; border: 1.5px solid var(--wf-border); border-radius: 6px; background: var(--wf-bg); }
+  .wf-checkbox { width: 15px; height: 15px; border: 1.5px solid var(--wf-border); border-radius: 4px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+  .wf-formgroup { margin-bottom: 11px; }
+  .wf-slider { height: 4px; background: var(--wf-block); border-radius: 2px; position: relative; margin: 8px 0 2px; }
+  .wf-slider-fill { position: absolute; left: 0; top: 0; height: 100%; width: 55%; background: var(--wf-border); border-radius: 2px; }
+  .wf-slider-thumb { position: absolute; left: 55%; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--wf-text); transform: translate(-50%, -50%); }
+  .wf-ph { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--wf-border); border-radius: 8px; background: var(--wf-block); color: var(--wf-text); font-family: ui-monospace, Menlo, monospace; font-size: 11px; text-align: center; padding: 10px; }
+  .wf-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .wf-chip { border: 1.5px solid var(--wf-border); border-radius: 14px; padding: 3px 10px; font-size: 11px; }
+  .wf-chip-on { background: var(--wf-text); color: #fff; border-color: var(--wf-text); }
+  .wf-likert { display: flex; gap: 6px; }
+  .wf-likert .wf-chip { width: 28px; text-align: center; }
+  .wf-tabs { display: flex; gap: 14px; border-bottom: 1.5px solid var(--wf-border); margin-bottom: 12px; flex-wrap: wrap; }
+  .wf-tab { padding: 6px 2px; font-size: 12px; font-weight: 600; color: #6B7280; border-bottom: 2.5px solid transparent; }
+  .wf-tab.on { color: var(--wf-text); border-bottom-color: var(--wf-text); }
+  .wf-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wf-authwrap { display: flex; justify-content: center; padding: 18px 24px; }
+  .wf-authcard { width: 420px; border: 1.5px solid var(--wf-border); border-radius: 14px; background: var(--wf-bg); padding: 22px; }
+  .wf-authbrand { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 14px; }
+  .wf-eyebrow { font-size: 10px; letter-spacing: 0.12em; color: var(--wf-text); margin-bottom: 4px; text-transform: uppercase; }
+  .wf-consent { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
+  .wf-divider { border-top: 1.5px solid var(--wf-border); margin: 12px 0; }
+  .wf-footer { border-top: 1.5px solid var(--wf-border); padding: 12px 24px; font-size: 11px; color: var(--wf-text); text-align: center; flex-shrink: 0; }
+  .wf-listitem { padding: 8px 0; border-bottom: 1px solid var(--wf-block); }
+  .wf-listitem:last-child { border-bottom: none; }
+  .wf-progress { height: 6px; background: var(--wf-block); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .wf-progress-fill { height: 100%; background: var(--wf-text); }
+  .wf-title-sm { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+
+  /* Mobile layout inside exact 412x917 */
+  .wf-mobile .wf-nav .wf-navlinks,
+  .wf-mobile .wf-nav .wf-desktop-only { display: none; }
+  .wf-mobile .wf-nav { justify-content: space-between; padding: 10px 14px; }
+  .wf-mobile .wf-main { padding: 14px; }
+  .wf-mobile .wf-grid { grid-template-columns: 1fr; gap: 10px; }
+  .wf-mobile .wf-authwrap { padding: 10px 0; }
+  .wf-mobile .wf-authcard { width: 100%; padding: 16px; }
+  .wf-mobile .wf-card { padding: 12px; margin-bottom: 10px; }
+
+  /* Mobile bottom tab bar pinned inside flex column */
+  .wf-mobile-tabbar { display: none; }
+  .wf-mobile .wf-mobile-tabbar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-shrink: 0;
+    border-top: 1.5px solid var(--wf-border);
+    padding: 8px 4px 14px;
+    background: #FFFFFF;
+  }
+  .wf-mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 9px;
+    color: #9CA3AF;
+    text-decoration: none;
+    padding: 2px 6px;
+    min-width: 56px;
+  }
+  .wf-mobile-tab.active { color: var(--wf-text); font-weight: 700; }
+  .wf-mobile-tab-icon { width: 22px; height: 22px; border: 1.5px solid var(--wf-border); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .wf-mobile-tab.center .wf-mobile-tab-icon { width: 30px; height: 30px; border-radius: 50%; border-color: var(--wf-text); background: var(--wf-text); color: #fff; margin-top: -10px; }
+  .wf-mobile-tab.active .wf-mobile-tab-icon { border-color: var(--wf-text); background: #F3F4F6; }
+  .wf-mobile-tab.center.active .wf-mobile-tab-icon { background: var(--wf-text); color: #fff; }
+</style>
+</head>
+<body>
+<div class="wf-page-header">
+  <h1>Healthy360 — Registered User Skeleton Wireframes (1 Page : 1 User Story)</h1>
+  <p>Ordered 1-to-1 with <code>backend/database/userstories.txt</code> (US-R1 to US-R32). Desktop frames at <strong>1440px</strong>; Mobile frames at fixed <strong>412px &times; 917px</strong> without scrolling.</p>
+</div>
+
+<h2 class="strip-label">Desktop — 1440px (Ordered by User Story US-R1 to US-R32)</h2>
+<div class="wf-strip" id="desktop-strip"></div>
+
+<h2 class="strip-label">Mobile — 412px &times; 917px (Capacitor App, No Scroll)</h2>
+<div class="wf-strip" id="mobile-strip"></div>
+
+<script>
+/* ---------- primitives ---------- */
+const bar = (w, extra='') => `<div class="wf-bar ${extra}" style="width:${w}"></div>`;
+const sub = (t) => `<div class="wf-sub">${t}</div>`;
+const label = (t) => `<div class="wf-label">${t}</div>`;
+const btn = (t, primary=false, sm=false) => `<div class="wf-btn ${primary?'wf-btn-primary':''} ${sm?'wf-btn-sm':''}">${t}</div>`;
+const card = (inner, extra='') => `<div class="wf-card ${extra}">${inner}</div>`;
+const ph = (t, h=110) => `<div class="wf-ph" style="height:${h}px">${t}</div>`;
+const head = (h2, subText='') => `<div class="wf-cardhead"><h2>${h2}</h2>${subText?`<span class="wf-sub">${subText}</span>`:''}</div>`;
+const input = (t, placeholder='', w='100%') => `<div class="wf-formgroup"><div class="wf-label">${t}</div><div class="wf-input" style="width:${w}">${placeholder}</div></div>`;
+const select = (t) => `<div class="wf-formgroup"><div class="wf-label">${t}</div><div class="wf-input wf-select"><span class="wf-label">▾</span></div></div>`;
+const textarea = (t) => `<div class="wf-formgroup"><div class="wf-label">${t}</div><div class="wf-textarea"></div></div>`;
+const checkbox = (t) => `<div class="wf-consent"><span class="wf-checkbox"></span><span class="wf-label">${t}</span></div>`;
+const slider = (t, v) => `<div class="wf-formgroup"><div class="wf-label">${t}: <strong>${v}</strong></div><div class="wf-slider"><div class="wf-slider-fill"></div><div class="wf-slider-thumb"></div></div></div>`;
+const likert = (t, value) => `<div class="wf-formgroup"><div class="wf-label">${t}</div><div class="wf-likert">${[1,2,3,4,5].map(n=>`<span class="wf-chip ${n===value?'wf-chip-on':''}">${n}</span>`).join('')}</div></div>`;
+
+/* ---------- navbars (matches Navbar.jsx) ---------- */
+function desktopNav(currentPath) {
+  if (currentPath === '/login') {
+    return `<div class="wf-nav">
+      <div class="wf-brand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+      <div class="wf-navlinks"><span class="wf-navlink">Home</span><span class="wf-navlink">Explore</span><span class="wf-navlink">Rewards</span><span class="wf-navlink">About</span></div>
+      <div class="wf-row"><span class="wf-navlink active">Log in</span><span class="wf-navcta">Build Plan</span></div>
+    </div>`;
+  }
+  const links = [
+    { to: '/dashboard', label: 'Today' },
+    { to: '/marketplace', label: 'Explore' },
+    { to: '/rewards', label: 'Rewards' },
+  ];
+  const items = links.map(l => `<span class="wf-navlink ${currentPath===l.to?'active':''}">${l.label}</span>`).join('');
+  return `<div class="wf-nav">
+    <div class="wf-brand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+    <div class="wf-navlinks">${items}</div>
+    <div class="wf-row wf-desktop-only">
+      <span class="wf-navcta">Record</span>
+      <span class="wf-avatar">ML</span>
+      <span class="wf-badge">REGISTERED</span>
+    </div>
+  </div>`;
+}
+
+function mobileTopNav(currentPath) {
+  const right = currentPath === '/login'
+    ? `<span class="wf-navcta" style="padding:4px 9px;font-size:11px">Build Plan</span>`
+    : `<span class="wf-avatar">ML</span>`;
+  return `<div class="wf-nav">
+    <div class="wf-brand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+    <div class="wf-row">${right}</div>
+  </div>`;
+}
+
+function mobileTabBar(currentPath) {
+  const tabs = [
+    { to: '/dashboard', label: 'Today', icon: '⌂' },
+    { to: '/marketplace', label: 'Explore', icon: '◎' },
+    { to: '/log', label: 'Record', icon: '⚡', center: true },
+    { to: '/rewards', label: 'Rewards', icon: '★' },
+    { to: '/profile', label: 'You', icon: '○' },
+  ];
+  const items = tabs.map(t => {
+    const isActive = currentPath === t.to;
+    return `<span class="wf-mobile-tab ${t.center?'center':''} ${isActive?'active':''}"><span class="wf-mobile-tab-icon">${t.icon}</span><span>${t.label}</span></span>`;
+  }).join('');
+  return `<nav class="wf-mobile-tabbar">${items}</nav>`;
+}
+
+const footer = `<div class="wf-footer">Healthy360 • Non-clinical lifestyle guidance only • Not medical advice • About &amp; Ethics • Privacy Policy &amp; PDPA</div>`;
+
+function frameDesktop(inner, currentPath) {
+  return `${desktopNav(currentPath)}<div class="wf-main">${inner}</div>${footer}`;
+}
+
+function frameMobile(inner, currentPath) {
+  const hideTabBar = ['/login', '/onboarding'].includes(currentPath);
+  return `${mobileTopNav(currentPath)}<div class="wf-main">${inner}</div>${hideTabBar ? '' : mobileTabBar(currentPath)}`;
+}
+
+/* ---------- 1:1 REGISTERED USER STORIES (US-R1 to US-R32) ---------- */
+const PAGES = [
+  /* US-R1 */
+  {
+    id: 'US-R1',
+    page: 'LogInPage — /login',
+    story: 'As a Registered User, I want to log in to my account, so that I can access my personalised health and lifestyle features on the platform.',
+    path: '/login',
+    wf: `<div class="wf-authwrap"><div class="wf-authcard">
+      <div class="wf-authbrand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+      <div class="wf-eyebrow">YOUR WELLNESS, IN FOCUS</div>
+      <h1 style="font-size:22px;margin:0 0 10px">Welcome back</h1>
+      ${select('Sign in as (Member / Business / Admin)')}
+      ${input('Email address')}
+      ${input('Password')}
+      <div class="wf-sub" style="text-align:right;margin-bottom:10px">Forgot password?</div>
+      <div>${btn('Continue',true)}</div>
+      <div class="wf-divider"></div>
+      <div class="wf-sub">New to Healthy360? Create an account</div>
+    </div></div>`
+  },
+  /* US-R2 */
+  {
+    id: 'US-R2',
+    page: 'ProfilePage — /profile (Security Tab / Navbar Menu)',
+    story: 'As a Registered User, I want to log out of my account, so that I can protect my account from unauthorized access.',
+    path: '/profile',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">You Hub — Session Management</h1>
+      <div class="wf-tabs"><span class="wf-tab">Profile</span><span class="wf-tab">Goals</span><span class="wf-tab">Membership</span><span class="wf-tab on">Security &amp; PDPA</span></div>
+      ${card(head('Session Management','Sign out of your active session on this device')
+        + sub('Revokes your active JWT session token and redirects to Home.')
+        + `<div style="margin-top:12px">${btn('Log out of account',true)}</div>`)}
+    </div>`
+  },
+  /* US-R3 */
+  {
+    id: 'US-R3',
+    page: 'ProfilePage — /profile (Profile & Baselines Tab)',
+    story: 'As a Registered User, I want to view my profile, so that I can check my personal information.',
+    path: '/profile',
+    wf: `<div style="max-width:680px;margin:0 auto">
+      <h1 class="wf-title-sm">[Member Name] — You Hub</h1>
+      <div class="wf-tabs"><span class="wf-tab on">Profile &amp; Baselines</span><span class="wf-tab">Goals</span><span class="wf-tab">Membership</span><span class="wf-tab">Security</span></div>
+      ${card(head('Community & Account Identity')
+        + label('<strong>Display Name:</strong> [Member Name]')
+        + label('<strong>Email:</strong> [member@email.com]')
+        + label('<strong>Account Role:</strong> Registered')
+        + `<div style="margin-top:10px">${btn('Edit Profile &amp; Baselines',false,true)}</div>`)}
+      ${card(head('Active ML Baselines') + label('Age Bracket: 30–44 • Baseline Sleep: 7.0 hrs • BMR/TDEE: [Calculated]'))}
+    </div>`
+  },
+  /* US-R4 */
+  {
+    id: 'US-R4',
+    page: 'ProfilePage — /profile (Security & Credentials)',
+    story: 'As a Registered User, I want to change my password, so that I can maintain my account security.',
+    path: '/profile',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Security &amp; Credentials</h1>
+      <div class="wf-tabs"><span class="wf-tab">Profile</span><span class="wf-tab">Goals</span><span class="wf-tab">Membership</span><span class="wf-tab on">Security &amp; PDPA</span></div>
+      ${card(head('Change Password')
+        + input('Current password')
+        + input('New password')
+        + input('Confirm new password')
+        + `<div>${btn('Update Password',true)}</div>`)}
+    </div>`
+  },
+  /* US-R5 */
+  {
+    id: 'US-R5',
+    page: 'ProfileEditPage — /profile/edit',
+    story: 'As a Registered User, I want to edit my profile display name, so that I can personalize how my name appears on the platform.',
+    path: '/profile/edit',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Edit Profile &amp; Baselines</h1>
+      ${card(head('Personal Identity')
+        + input('Display Name','[Current Display Name]')
+        + input('Email Address (read-only)','[member@email.com]')
+        + `<div class="wf-row">${btn('Save Changes',true)}${btn('Cancel')}</div>`)}
+    </div>`
+  },
+  /* US-R6 */
+  {
+    id: 'US-R6',
+    page: 'OnboardingPage — /onboarding',
+    story: 'As a Registered User, I want to complete an onboarding flow with my lifestyle baseline and PDPA consent, so that the platform can provide personalized recommendations from the start.',
+    path: '/onboarding',
+    wf: `<div style="max-width:640px;margin:0 auto">
+      <h1 class="wf-title-sm">Set Up Your Lifestyle Baseline</h1>
+      ${card(head('Biometric & Lifestyle Baseline')
+        + select('Age bracket & typical activity level')
+        + slider('Average Sleep Duration','7.0 hrs')
+        + slider('Resting Heart Rate','68 bpm')
+        + slider('Typical Daily Steps','7,500')
+        + checkbox('I confirm my PDPA consent for personalized lifestyle recommendations.')
+        + `<div style="margin-top:10px">${btn('Save Baseline & Continue',true)}</div>`)}
+    </div>`
+  },
+  /* US-R7 */
+  {
+    id: 'US-R7',
+    page: 'FeedbackPage — /feedback',
+    story: 'As a Registered User, I want to submit feedback and trust ratings on AI recommendations, so that I can help improve the platform\'s guidance and share public reviews.',
+    path: '/feedback',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Share Feedback</h1>
+      ${card(head('Rate Your Experience','Help evaluate AI explanation clarity & trust')
+        + `<div class="wf-formgroup"><div class="wf-label">Did you follow today's plan?</div><div class="wf-chips"><span class="wf-chip wf-chip-on">Done</span><span class="wf-chip">Skipped</span></div></div>`
+        + likert('Explanation clarity (1–5)',4)
+        + likert('Trust in recommendation (1–5)',4)
+        + textarea('Comment (optional)')
+        + checkbox('Share this feedback publicly without my name.')
+        + `<div style="margin-top:8px">${btn('Submit feedback',true)}</div>`)}
+    </div>`
+  },
+  /* US-R8 */
+  {
+    id: 'US-R8',
+    page: 'Dashboard — /dashboard (Trends Tab)',
+    story: 'As a Registered User, I want to view my 7-day and 30-day habit and biometric trends, so that I can monitor my consistency and progress over time.',
+    path: '/dashboard',
+    wf: `<div style="max-width:860px;margin:0 auto">
+      <h1 class="wf-title-sm">Hi, [Member Name]</h1>
+      <div class="wf-tabs"><span class="wf-tab">Today's Plan</span><span class="wf-tab">Why This Plan (TreeSHAP)</span><span class="wf-tab on">7 &amp; 30-Day Trends</span></div>
+      ${card(`<div class="wf-cardhead"><div><h3>7 &amp; 30-Day Habit &amp; Biometric Trends</h3><span class="wf-sub">Sleep, steps, resting HR, fatigue</span></div><div class="wf-chips"><span class="wf-chip wf-chip-on">7 days</span><span class="wf-chip">30 days</span></div></div>` + ph('[7-Day / 30-Day Biometric Trend Line Chart Placeholder]', 200))}
+    </div>`
+  },
+  /* US-R9 */
+  {
+    id: 'US-R9',
+    page: 'MarketplacePage — /marketplace (Services & Training Tab)',
+    story: 'As a Registered User, I want to browse marketplace fitness services (such as training sessions, memberships, and classes), so that I can find offerings that match my fitness goals.',
+    path: '/marketplace',
+    wf: `<div style="max-width:860px;margin:0 auto">
+      <h1 class="wf-title-sm">Explore &amp; Discover — Fitness Services</h1>
+      <div class="wf-input" style="margin-bottom:10px">Search services, trainers, studio classes...</div>
+      <div class="wf-chips" style="margin-bottom:12px"><span class="wf-chip">All</span><span class="wf-chip">Events</span><span class="wf-chip wf-chip-on">Services &amp; Training</span><span class="wf-chip">My Bookings</span></div>
+      ${card(head('Fitness Services & Studio Classes')
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[1-on-1 Strength Coaching]</strong><span class="wf-badge">4 spots left</span></div>${bar('82%')}<div style="margin-top:6px">${btn('View & Reserve',true,true)}</div></div>`
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[Morning Yoga Membership]</strong><span class="wf-badge">8 spots left</span></div>${bar('74%')}<div style="margin-top:6px">${btn('View & Reserve',true,true)}</div></div>`)}
+    </div>`
+  },
+  /* US-R10 */
+  {
+    id: 'US-R10',
+    page: 'MarketplacePage — /marketplace (Reserve Service Modal)',
+    story: 'As a Registered User, I want to reserve a marketplace fitness service, so that I can secure a session with a trainer or facility.',
+    path: '/marketplace',
+    wf: `<div style="max-width:560px;margin:0 auto">
+      <h1 class="wf-title-sm">Reserve Fitness Service</h1>
+      ${card(`
+        <span class="wf-badge">SERVICE BOOKING • 4 SPOTS LEFT</span>
+        <h2 style="margin-top:8px">[1-on-1 Strength Coaching]</h2>
+        <div class="wf-sub">Hosted by [Studio Name] • \$45.00 • 60 mins</div>
+        ${bar('90%')}
+        ${input('Preferred Date & Time Slot','[Tomorrow, 09:00 AM]')}
+        ${textarea('Notes for trainer (optional)')}
+        <div class="wf-row" style="margin-top:8px">${btn('Confirm Service Reservation',true)}${btn('Cancel')}</div>
+      `)}
+    </div>`
+  },
+  /* US-R11 */
+  {
+    id: 'US-R11',
+    page: 'MarketplacePage — /marketplace (Events & Workshops Tab)',
+    story: 'As a Registered User, I want to browse upcoming fitness events and workshops, so that I can find community activities to attend.',
+    path: '/marketplace',
+    wf: `<div style="max-width:860px;margin:0 auto">
+      <h1 class="wf-title-sm">Explore &amp; Discover — Events &amp; Workshops</h1>
+      <div class="wf-input" style="margin-bottom:10px">Search community events and workshops...</div>
+      <div class="wf-chips" style="margin-bottom:12px"><span class="wf-chip">All</span><span class="wf-chip wf-chip-on">Events &amp; Workshops</span><span class="wf-chip">Services</span><span class="wf-chip">My Bookings</span></div>
+      ${card(head('Upcoming Fitness Events & Workshops')
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[Community 5K Fun Run]</strong><span class="wf-badge">12 spots left of 30</span></div>${bar('80%')}<div style="margin-top:6px">${btn('Register Spot',true,true)}</div></div>`
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[Sleep &amp; Recovery Workshop]</strong><span class="wf-badge">6 spots left of 20</span></div>${bar('70%')}<div style="margin-top:6px">${btn('Register Spot',true,true)}</div></div>`)}
+    </div>`
+  },
+  /* US-R12 */
+  {
+    id: 'US-R12',
+    page: 'MarketplacePage — /marketplace (Register for Event Modal)',
+    story: 'As a Registered User, I want to register for an event, so that I can reserve my spot as a participant',
+    path: '/marketplace',
+    wf: `<div style="max-width:560px;margin:0 auto">
+      <h1 class="wf-title-sm">Register for Event</h1>
+      ${card(`
+        <span class="wf-badge">EVENT REGISTRATION • 6 SPOTS LEFT</span>
+        <h2 style="margin-top:8px">[Sleep &amp; Recovery Workshop]</h2>
+        <div class="wf-sub">Date: [Sat, 10:00 AM] • Venue: [Community Hub]</div>
+        ${bar('85%')}
+        ${checkbox('I agree to receive event schedule/venue update notifications.')}
+        <div class="wf-row" style="margin-top:10px">${btn('Confirm Event Registration',true)}${btn('Close')}</div>
+      `)}
+    </div>`
+  },
+  /* US-R13 */
+  {
+    id: 'US-R13',
+    page: 'MarketplacePage — /marketplace (My Bookings — Cancel Service)',
+    story: 'As a Registered User, I want to cancel an existing service registration, so that I can release my spot to other participants.',
+    path: '/marketplace',
+    wf: `<div style="max-width:680px;margin:0 auto">
+      <h1 class="wf-title-sm">My Bookings — Cancel Service</h1>
+      <div class="wf-chips" style="margin-bottom:12px"><span class="wf-chip">All</span><span class="wf-chip">Events</span><span class="wf-chip">Services</span><span class="wf-chip wf-chip-on">My Bookings</span></div>
+      ${card(`
+        <div class="wf-row" style="justify-content:space-between"><strong>[1-on-1 Strength Coaching]</strong><span class="wf-badge">BOOKED</span></div>
+        <div class="wf-sub">Scheduled: [Tomorrow, 09:00 AM]</div>
+        ${bar('70%')}
+        <div style="margin-top:10px">${btn('Cancel Service Booking',true,true)}</div>
+      `)}
+      ${card(`<h3>Cancel Reservation?</h3><div class="wf-sub">Releasing your spot immediately updates live capacity for other members.</div><div class="wf-row" style="margin-top:8px">${btn('Confirm Cancellation',true,true)}${btn('Keep Booking',false,true)}</div>`)}
+    </div>`
+  },
+  /* US-R14 */
+  {
+    id: 'US-R14',
+    page: 'MarketplacePage — /marketplace (My Bookings — Cancel Event)',
+    story: 'As a Registered User, I want to cancel an existing event registration, so that I can release my spot to other participants.',
+    path: '/marketplace',
+    wf: `<div style="max-width:680px;margin:0 auto">
+      <h1 class="wf-title-sm">My Bookings — Cancel Event</h1>
+      <div class="wf-chips" style="margin-bottom:12px"><span class="wf-chip">All</span><span class="wf-chip">Events</span><span class="wf-chip">Services</span><span class="wf-chip wf-chip-on">My Bookings</span></div>
+      ${card(`
+        <div class="wf-row" style="justify-content:space-between"><strong>[Sleep &amp; Recovery Workshop]</strong><span class="wf-badge">RESERVED</span></div>
+        <div class="wf-sub">Sat, 10:00 AM • Community Hub</div>
+        ${bar('70%')}
+        <div style="margin-top:10px">${btn('Cancel Event Registration',true,true)}</div>
+      `)}
+      ${card(`<h3>Release Event Spot?</h3><div class="wf-sub">Your seat will immediately return to the available pool.</div><div class="wf-row" style="margin-top:8px">${btn('Confirm Cancellation',true,true)}${btn('Keep Spot',false,true)}</div>`)}
+    </div>`
+  },
+  /* US-R15 */
+  {
+    id: 'US-R15',
+    page: 'MarketplacePage — /marketplace (Step Challenges Tab)',
+    story: 'As a Registered User, I want to participate in challenges, so that I can stay motivated and engage with the community.',
+    path: '/marketplace',
+    wf: `<div style="max-width:780px;margin:0 auto">
+      <h1 class="wf-title-sm">Community Step Challenges</h1>
+      <div class="wf-chips" style="margin-bottom:12px"><span class="wf-chip">All</span><span class="wf-chip">My Bookings</span><span class="wf-chip wf-chip-on">Step Challenges</span></div>
+      ${card(head('Active Step Challenge','Joining shares your pseudonymous score on the leaderboard')
+        + `<div class="wf-row" style="justify-content:space-between"><strong>[30-Day 10k Steps Challenge]</strong><span class="wf-badge">18 Participants</span></div>`
+        + bar('78%')
+        + `<div class="wf-row" style="margin-top:10px">${btn('Join Challenge',true,true)}${btn('Leave Challenge',false,true)}</div>`)}
+      ${card(head('Live Pseudonymous Leaderboard') + `<div class="wf-listitem">1. [SwiftFalcon-42] — 248,500 steps</div><div class="wf-listitem">2. [CalmCedar-19] — 231,200 steps</div>`)}
+    </div>`
+  },
+  /* US-R16 */
+  {
+    id: 'US-R16',
+    page: 'CheckInPage — /checkin (Input Health Data)',
+    story: 'As a Registered User, I want to input my health data, so that the platform can provide recommendations relevant to my needs.',
+    path: '/checkin',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Daily Check-In — Health Data</h1>
+      ${card(head('Record Today\'s Biometric Signals')
+        + slider('Sleep Duration','7.2 hrs')
+        + slider('Resting Heart Rate','68 bpm')
+        + slider('Daily Step Count','8,400')
+        + slider('Perceived Fatigue (1–10)','4')
+        + `<div style="margin-top:10px">${btn('Save &amp; Generate Recommendation',true)}</div>`)}
+    </div>`
+  },
+  /* US-R17 */
+  {
+    id: 'US-R17',
+    page: 'CheckInPage — /checkin (Log Daily Activities & Habits)',
+    story: 'As a Registered User, I want to log my daily activities and habits, so that I can track my lifestyle patterns.',
+    path: '/checkin',
+    wf: `<div style="max-width:660px;margin:0 auto">
+      <h1 class="wf-title-sm">Daily Activities &amp; Habit Log</h1>
+      ${card(head('Import / Log Daily Habits &amp; Activities')
+        + select('Activity / Habit Category (Walking / Hydration / Sleep Hygiene / Mobility)')
+        + input('Duration or Count (e.g. 30 mins)')
+        + `<div style="margin-top:8px">${btn('Log Activity',true,true)}</div>`)}
+      ${card(head('Recent Logged Activities')
+        + `<div class="wf-listitem"><strong>Today:</strong> Brisk Walk • 30 min • Completed</div>`
+        + `<div class="wf-listitem"><strong>Yesterday:</strong> Mobility Stretch • 15 min • Completed</div>`)}
+    </div>`
+  },
+  /* US-R18 */
+  {
+    id: 'US-R18',
+    page: 'LoggingPage — /log (Live Workout Recorder)',
+    story: 'As a Registered User, I want to record live workout sessions so that I can track my exercise dynamically rather than logging static entries manually.',
+    path: '/log',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Live Workout Recorder</h1>
+      ${card(`
+        <span class="wf-badge">LIVE SESSION ACTIVE</span>
+        <h2 style="margin-top:8px">Dynamic Workout Tracker</h2>
+        ${select('Activity Type (Walking / Running / Cycling / HIIT / Strength / Yoga)')}
+        ${ph('[Live Timer: 00:24:15  |  186 kcal  |  Active]', 110)}
+        <div class="wf-row" style="margin-top:12px">${btn('Pause')}${btn('Finish Workout',true)}${btn('Minimize Floating Bar')}</div>
+      `)}
+    </div>`
+  },
+  /* US-R19 */
+  {
+    id: 'US-R19',
+    page: 'LoggingPage — /log (Post-Workout Review Modal)',
+    story: 'As a Registered User, I want to review my completed workout, so that I maintain a complete record of my workout intensity and reflections.',
+    path: '/log',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Completed Workout Review</h1>
+      ${card(`
+        <span class="wf-badge">SESSION COMPLETE • CYCLING</span>
+        <h2 style="margin-top:8px">Summary: 35 min • 245 kcal</h2>
+        ${input('Edit Duration (minutes)','35')}
+        ${slider('Rate Perceived Exertion (RPE 1–10)','6')}
+        ${textarea('Workout reflections &amp; notes')}
+        <div class="wf-row" style="margin-top:8px">${btn('Save Completed Workout',true)}${btn('Discard')}</div>
+      `)}
+    </div>`
+  },
+  /* US-R20 */
+  {
+    id: 'US-R20',
+    page: 'LoggingPage — /log (Workout Calendar & History)',
+    story: 'As a Registered User, I want to view my workout history so that I can check past sessions across specific dates.',
+    path: '/log',
+    wf: `<div style="max-width:760px;margin:0 auto">
+      <h1 class="wf-title-sm">Workout Calendar &amp; History</h1>
+      ${card(head('Interactive Monthly Calendar','Select a date to inspect past sessions') + ph('[Monthly Workout Calendar Grid Placeholder]', 140))}
+      ${card(head('Past Sessions')
+        + `<div class="wf-listitem"><strong>Dec 01:</strong> Cycling • 35 min • RPE 6</div>`
+        + `<div class="wf-listitem"><strong>Nov 29:</strong> Brisk Walk • 25 min • RPE 4</div>`)}
+    </div>`
+  },
+  /* US-R21 */
+  {
+    id: 'US-R21',
+    page: 'CheckInPage — /checkin (Wearable Sync)',
+    story: 'As a Registered User, I want to synchronise my wearable device data, so that my activity information can be updated automatically.',
+    path: '/checkin',
+    wf: `<div style="max-width:640px;margin:0 auto">
+      <h1 class="wf-title-sm">Wearable Device Synchronisation</h1>
+      ${card(head('Sync Connected Smartwatch / Band','Pull sleep, resting HR, and step counts')
+        + `<div class="wf-listitem"><strong>Status:</strong> Connected ([Demo Wearable Sync])</div>`
+        + `<div class="wf-listitem"><strong>Last Synced:</strong> Today, 08:15 AM • 7.4h sleep • 67 bpm • 8,120 steps</div>`
+        + `<div class="wf-row" style="margin-top:12px">${btn('Sync Wearable Data Now',true)}${btn('Import CSV / JSON')}</div>`)}
+    </div>`
+  },
+  /* US-R22 */
+  {
+    id: 'US-R22',
+    page: 'GoalsPage — /goals (Create Goal)',
+    story: 'As a Registered User, I want to create fitness goals, so that I can work towards my personal fitness targets.',
+    path: '/goals',
+    wf: `<div style="max-width:600px;margin:0 auto">
+      <h1 class="wf-title-sm">Create Fitness Goal</h1>
+      ${card(`
+        ${input('Goal Title','e.g. Daily Step Target')}
+        ${select('Category (Steps / Sleep / Workouts / Consistency)')}
+        <div class="wf-grid">${input('Target Value','10,000')}${input('Unit','steps')}</div>
+        ${input('Deadline (optional)','YYYY-MM-DD')}
+        <div>${btn('Create Goal',true)}</div>
+      `)}
+    </div>`
+  },
+  /* US-R23 */
+  {
+    id: 'US-R23',
+    page: 'GoalsPage — /goals (Update Goal)',
+    story: 'As a Registered User, I want to update my fitness goals, so that they reflect my changing needs.',
+    path: '/goals',
+    wf: `<div style="max-width:600px;margin:0 auto">
+      <h1 class="wf-title-sm">Update Fitness Goal</h1>
+      ${card(`
+        <span class="wf-badge">EDITING GOAL</span>
+        <h2 style="margin-top:8px">[Daily Step Target]</h2>
+        ${input('Current Progress','8,500')}
+        ${input('Target Value','10,000')}
+        ${select('Status (Active / Completed / Paused)')}
+        <div class="wf-row">${btn('Save Updated Goal',true)}${btn('Cancel')}</div>
+      `)}
+    </div>`
+  },
+  /* US-R24 */
+  {
+    id: 'US-R24',
+    page: 'GoalsPage — /goals (Delete Goal)',
+    story: 'As a Registered User, I want to delete fitness goals, so that I can remove goals that are no longer relevant.',
+    path: '/goals',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Your Goals — Remove Goal</h1>
+      ${card(head('Active & Past Goals')
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[Daily Step Target] — 8,500 / 10,000</strong><span class="wf-badge">ACTIVE</span></div><div class="wf-row" style="margin-top:8px">${btn('Edit',false,true)}${btn('Delete Goal',true,true)}</div></div>`
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[Sleep 7.5 hrs/night] — 7.2 / 7.5</strong><span class="wf-badge">ACTIVE</span></div><div class="wf-row" style="margin-top:8px">${btn('Edit',false,true)}${btn('Delete Goal',false,true)}</div></div>`)}
+    </div>`
+  },
+  /* US-R25 */
+  {
+    id: 'US-R25',
+    page: 'GoalsPage — /goals (Workout Preferences)',
+    story: 'As a Registered User, I want to set my workout preferences, so that I receive suitable workout recommendations.',
+    path: '/goals',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Workout Preferences</h1>
+      ${card(head('Tailor Recommended Activities')
+        + `<div class="wf-formgroup"><div class="wf-label">Preferred Movement Styles</div><div class="wf-chips"><span class="wf-chip wf-chip-on">Walking</span><span class="wf-chip wf-chip-on">Cycling</span><span class="wf-chip">Yoga</span><span class="wf-chip">Strength</span></div></div>`
+        + input('Dietary preferences &amp; restrictions','e.g. Vegetarian, Low-sodium')
+        + `<div>${btn('Save Workout Preferences',true)}</div>`)}
+    </div>`
+  },
+  /* US-R26 */
+  {
+    id: 'US-R26',
+    page: 'GoalsPage — /goals (Available Time)',
+    story: 'As a Registered User, I want to specify my available time, so that recommended activities fit my schedule.',
+    path: '/goals',
+    wf: `<div style="max-width:620px;margin:0 auto">
+      <h1 class="wf-title-sm">Schedule &amp; Available Time</h1>
+      ${card(head('Daily Time Budget')
+        + slider('Available minutes per day','30 mins')
+        + `<div class="wf-chips" style="margin:10px 0 14px"><span class="wf-chip">15 min</span><span class="wf-chip wf-chip-on">30 min</span><span class="wf-chip">45 min</span><span class="wf-chip">60 min</span></div>`
+        + `<div>${btn('Save Available Time',true)}</div>`)}
+    </div>`
+  },
+  /* US-R27 */
+  {
+    id: 'US-R27',
+    page: 'Dashboard — /dashboard (Today\'s Plan Tab)',
+    story: 'As a Registered User, I want to view lifestyle recommendations, so that I can identify ways to improve my daily habits.',
+    path: '/dashboard',
+    wf: `<div style="max-width:760px;margin:0 auto">
+      <h1 class="wf-title-sm">Hi, [Member Name]</h1>
+      <div class="wf-tabs"><span class="wf-tab on">Today's Plan</span><span class="wf-tab">Why This Plan (TreeSHAP)</span><span class="wf-tab">7 &amp; 30-Day Trends</span></div>
+      ${card(`
+        <span class="wf-badge">TODAY'S LIFESTYLE RECOMMENDATION</span>
+        <h2 style="margin-top:8px">[Moderate Recovery Walk • 30 mins]</h2>
+        ${bar('94%')}${bar('82%')}
+        <div class="wf-sub" style="margin-top:8px">Non-clinical lifestyle guidance • Tailored to your sleep, resting HR &amp; fatigue</div>
+        <div class="wf-row" style="margin-top:12px">${btn('Start Recommended Workout',true,true)}${btn('Share Feedback',false,true)}</div>
+      `)}
+    </div>`
+  },
+  /* US-R28 */
+  {
+    id: 'US-R28',
+    page: 'Dashboard — /dashboard (Why This Plan / TreeSHAP Tab)',
+    story: 'As a Registered User, I want to understand why a recommendation was generated, so that I can make informed decisions about whether to follow it.',
+    path: '/dashboard',
+    wf: `<div style="max-width:760px;margin:0 auto">
+      <h1 class="wf-title-sm">Why This Plan? (Explainable AI)</h1>
+      <div class="wf-tabs"><span class="wf-tab">Today's Plan</span><span class="wf-tab on">Why This Plan (TreeSHAP)</span><span class="wf-tab">7 &amp; 30-Day Trends</span></div>
+      ${card(head('Plain-English Rationale') + bar('96%') + bar('78%'))}
+      ${card(head('TreeSHAP Feature Attribution','Impact of each biometric signal (&le; 2.0s)') + ph('[TreeSHAP Horizontal Impact Bars: Sleep +0.34, Fatigue -0.22, Steps +0.15]', 120))}
+    </div>`
+  },
+  /* US-R29 */
+  {
+    id: 'US-R29',
+    page: 'ExplorerPage — /explorer (What-If Scenario Comparison)',
+    story: 'As a Registered User, I want to compare recommendations from different scenarios, so that I can identify options that better suit my circumstances.',
+    path: '/explorer',
+    wf: `<div style="max-width:860px;margin:0 auto">
+      <h1 class="wf-title-sm">What-If Explorer — Scenario Comparison</h1>
+      <div class="wf-grid">
+        ${card(head('Adjust Scenario') + slider('Sleep Duration','8.0 hrs') + slider('Daily Steps','9,000') + `<div>${btn('Add to Comparison (1/2)',true,true)}</div>`)}
+        ${card(head('Side-by-Side Comparison')
+          + `<div class="wf-listitem"><strong>Scenario A (Current):</strong> [Light Recovery]${bar('78%','wf-bar-sm')}</div>`
+          + `<div class="wf-listitem"><strong>Scenario B (+1h Sleep):</strong> [Moderate Training]${bar('90%','wf-bar-sm')}</div>`)}
+      </div>
+    </div>`
+  },
+  /* US-R30 */
+  {
+    id: 'US-R30',
+    page: 'SubscriptionPage — /subscription (Free-Tier Usage Limits)',
+    story: 'As a Registered User, I want to see my remaining usage limits on free-tier generators, so that I understand my monthly allowance and can decide when to upgrade to a premium plan.',
+    path: '/subscription',
+    wf: `<div style="max-width:680px;margin:0 auto">
+      <h1 class="wf-title-sm">Free-Tier Usage Allowance</h1>
+      ${card(`
+        <div class="wf-row" style="justify-content:space-between"><strong>Monthly AI Generator Previews</strong><span class="wf-badge">2 OF 3 REMAINING</span></div>
+        <div class="wf-progress"><div class="wf-progress-fill" style="width:33%"></div></div>
+        <div class="wf-sub">1 of 3 free monthly previews used • Resets on the 1st of next month</div>
+        <div style="margin-top:12px">${btn('Upgrade to Plus for Unlimited Access',true,true)}</div>
+      `)}
+    </div>`
+  },
+  /* US-R31 */
+  {
+    id: 'US-R31',
+    page: 'SubscriptionPage — /subscription (Subscribe to Premium)',
+    story: 'As a Registered User, I want to subscribe to a premium plan, so that I can unlock personalized workout and meal plans and advanced AI insights.',
+    path: '/subscription',
+    wf: `<div style="max-width:680px;margin:0 auto">
+      <h1 class="wf-title-sm">Subscribe to Healthy360 Plus</h1>
+      ${card(`
+        <span class="wf-badge">PLUS MEMBERSHIP • \$9.90/MO OR \$95.00/YR</span>
+        <h2 style="margin-top:8px">Checkout: Healthy360 Plus</h2>
+        ${select('Billing Cycle (Monthly \$9.90 / Annual \$95.00)')}
+        ${select('Payment Method (Credit/Debit Card / PayNow)')}
+        <div class="wf-sub" style="margin-bottom:10px">Includes unlimited workout &amp; meal generators, What-If comparisons &amp; library.</div>
+        <div>${btn('Complete Purchase &amp; Unlock Plus',true)}</div>
+      `)}
+    </div>`
+  },
+  /* US-R32 */
+  {
+    id: 'US-R32',
+    page: 'ProfilePage — /profile (Security & PDPA Rights) & MarketplacePage',
+    story: 'As a Registered User, I want to withdraw my data sharing consent from challenges or cohorts, so that I maintain control over my personal data under PDPA regulations.',
+    path: '/profile',
+    wf: `<div style="max-width:660px;margin:0 auto">
+      <h1 class="wf-title-sm">Data Protection &amp; PDPA Rights</h1>
+      <div class="wf-tabs"><span class="wf-tab">Profile</span><span class="wf-tab">Goals</span><span class="wf-tab">Membership</span><span class="wf-tab on">Security &amp; PDPA</span></div>
+      ${card(head('Manage Cohort &amp; Challenge Sharing Consent','PDPA k-anonymity &amp; opt-out controls')
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[30-Day Step Challenge]</strong><span class="wf-badge">OPTED IN</span></div><div style="margin-top:6px">${btn('Withdraw Consent &amp; Leave',false,true)}</div></div>`
+        + `<div class="wf-listitem"><div class="wf-row" style="justify-content:space-between"><strong>[Partner Analytics Cohort]</strong><span class="wf-badge">OPTED IN</span></div><div style="margin-top:6px">${btn('Withdraw Data Sharing Consent',true,true)}</div></div>`)}
+    </div>`
+  }
+];
+
+/* ---------- render ---------- */
+const renderStrip = (id, mobile) => {
+  const el = document.getElementById(id);
+  const w = mobile ? 412 : 1440;
+  const dim = mobile ? '412×917px' : '1440×860px';
+  el.innerHTML = PAGES.map(p => `
+    <div class="wf-item ${mobile?'wf-mobile':''}" style="width:${w}px">
+      <div class="wf-item-meta">
+        <span class="wf-frame-label">${p.id} · ${p.page} · ${dim}</span>
+        <div class="wf-story-ref"><strong>User Story:</strong> "${p.story}"</div>
+      </div>
+      <section class="wf-frame">
+        ${mobile ? frameMobile(p.wf, p.path) : frameDesktop(p.wf, p.path)}
+      </section>
+    </div>`).join('');
+};
+renderStrip('desktop-strip', false);
+renderStrip('mobile-strip', true);
+</script>
+</body>
+</html>

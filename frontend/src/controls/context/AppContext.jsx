@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { logMetrics, getTrends, getLatestRecommendation, registerUser, loginUser, logoutUser, getMe, saveOnboarding, syncSampleWearable, importLogs, importLogsCsv } from '../../boundaries/api';
+import { logMetrics, getTrends, getLatestRecommendation, registerUser, loginUser, loginAdmin, logoutUser, getMe, saveOnboarding, syncSampleWearable, importLogs, importLogsCsv } from '../../boundaries/api';
 import { MEMBER_ROLES } from '../roles';
+import { isNativeApp, markMobileAccountHistory } from '../platform';
 
 const AppContext = createContext(null);
 
@@ -16,7 +17,16 @@ export function AppProvider({ children }) {
     const token = localStorage.getItem('h360_token');
     if (token) {
       getMe()
-        .then((res) => setUser(res.user))
+        .then((res) => {
+          if (isNativeApp() && !MEMBER_ROLES.includes(res.user?.role)) {
+            localStorage.removeItem('h360_token');
+            return;
+          }
+          if (isNativeApp()) {
+            markMobileAccountHistory();
+          }
+          setUser(res.user);
+        })
         .catch(() => localStorage.removeItem('h360_token'))
         .finally(() => setLoading(false));
     } else {
@@ -54,6 +64,9 @@ export function AppProvider({ children }) {
     setError(null);
     try {
       const res = await registerUser(email, password, name, role, consent);
+      if (isNativeApp()) {
+        markMobileAccountHistory();
+      }
       setHistory([]);
       setLatest(null);
       setUser(res.user);
@@ -70,7 +83,12 @@ export function AppProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await loginUser(email, password, profile);
+      const res = profile === 'admin'
+        ? await loginAdmin(email, password)
+        : await loginUser(email, password, profile);
+      if (isNativeApp()) {
+        markMobileAccountHistory();
+      }
       setHistory([]);
       setLatest(null);
       setUser(res.user);

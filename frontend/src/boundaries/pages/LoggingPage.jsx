@@ -1,11 +1,13 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
+import { isNativeApp } from '../../controls/platform';
 import ActivityLog from '../components/ActivityLog';
 import Icon from '../components/Icon';
 
 export default function LoggingPage() {
   const { error } = useApp();
   const [searchParams] = useSearchParams();
+  const nativeApp = isNativeApp();
 
   if (searchParams.get('tab') === 'biometrics') {
     return <Navigate to="/checkin" replace />;
@@ -19,7 +21,9 @@ export default function LoggingPage() {
         </div>
         <h1 style={{ margin: 0, fontSize: '2rem' }}>Workout Tracker & Calendar</h1>
         <p className="sub-text">
-          Record live workouts, log completed sessions, and review your activity calendar.
+          {nativeApp
+            ? 'Record live workouts, log completed sessions, and review your activity calendar.'
+            : 'Enter workouts manually, upload completed workout files, and review your activity calendar.'}
         </p>
       </header>
 

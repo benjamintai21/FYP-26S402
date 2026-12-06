@@ -29,9 +29,11 @@ services:
     container_name: healthy360_backend
     environment:
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-healthy360_user}:${MYSQL_PASSWORD:-changeme}@db:3306/${MYSQL_DATABASE:-healthy360_db}
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-secret-change-in-production-32bytes}
       FLASK_ENV: production
       PYTHONUNBUFFERED: 1
+    volumes:
+      - ./frontend/android/app/build/outputs/apk/debug:/app/apk:ro
     ports:
       - "5000:5000"
     depends_on:

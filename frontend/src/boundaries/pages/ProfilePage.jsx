@@ -1044,7 +1044,7 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
               {user?.role !== 'premium' ? (
                 <Link to="/subscription" className="submit-btn" style={{ padding: '0.55rem 1.25rem', fontSize: '0.9rem' }}>
-                  Upgrade to Healthy360 Plus ($9.90/mo)
+                  Upgrade to Healthy360 Plus (${(subData?.referencePrice ?? 9.90).toFixed(2)}/mo)
                 </Link>
               ) : (
                 <>

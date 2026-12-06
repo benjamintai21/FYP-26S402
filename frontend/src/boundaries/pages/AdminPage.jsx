@@ -86,6 +86,7 @@ export default function AdminPage() {
         drafts[p.tierCode] = {
           planName: p.planName || '',
           priceMonthly: String(p.priceMonthly ?? '0'),
+          priceAnnual: String(p.priceAnnual ?? p.annualPrice ?? (p.tierCode === 'premium' ? '95' : '0')),
           currency: p.currency || 'SGD',
           benefitsText: Array.isArray(p.benefits) ? p.benefits.join('\n') : '',
           isActive: p.isActive !== false,
@@ -192,6 +193,7 @@ export default function AdminPage() {
         tier_code: tierCode,
         plan_name: draft.planName,
         price_monthly: Number(draft.priceMonthly),
+        price_annual: Number(draft.priceAnnual || 0),
         currency: draft.currency,
         benefits,
         is_active: draft.isActive,
@@ -464,8 +466,8 @@ export default function AdminPage() {
                     onChange={(e) => updateDraft('planName', e.target.value)}
                   />
                 </div>
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <div className="form-group" style={{ flex: 2 }}>
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <div className="form-group" style={{ flex: 2, minWidth: '140px' }}>
                     <label htmlFor={`plan-price-${p.tierCode}`}>Monthly Price</label>
                     <input
                       id={`plan-price-${p.tierCode}`}
@@ -476,7 +478,18 @@ export default function AdminPage() {
                       onChange={(e) => updateDraft('priceMonthly', e.target.value)}
                     />
                   </div>
-                  <div className="form-group" style={{ flex: 1 }}>
+                  <div className="form-group" style={{ flex: 2, minWidth: '140px' }}>
+                    <label htmlFor={`plan-annual-${p.tierCode}`}>Yearly (Annual) Price</label>
+                    <input
+                      id={`plan-annual-${p.tierCode}`}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={draft.priceAnnual ?? '0'}
+                      onChange={(e) => updateDraft('priceAnnual', e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group" style={{ flex: 1, minWidth: '90px' }}>
                     <label htmlFor={`plan-curr-${p.tierCode}`}>Currency</label>
                     <input
                       id={`plan-curr-${p.tierCode}`}
@@ -486,6 +499,13 @@ export default function AdminPage() {
                     />
                   </div>
                 </div>
+                {Number(draft.priceMonthly) > 0 && Number(draft.priceAnnual) > 0 && (
+                  <p className="sub-text" style={{ fontSize: '0.8rem', margin: '-0.35rem 0 0.85rem 0' }}>
+                    Effective yearly rate: {draft.currency || 'SGD'} {(Number(draft.priceAnnual) / 12).toFixed(2)}/mo
+                    {Number(draft.priceAnnual) < Number(draft.priceMonthly) * 12 &&
+                      ` (Save ${Math.round((1 - Number(draft.priceAnnual) / (Number(draft.priceMonthly) * 12)) * 100)}% vs 12 months)`}
+                  </p>
+                )}
                 <div className="form-group">
                   <label htmlFor={`plan-benefits-${p.tierCode}`}>Benefits (one per line)</label>
                   <textarea

@@ -162,6 +162,23 @@ def _article_payload(article):
     }
 
 
+def _annual_savings_label(price_monthly: float, price_annual: float):
+    if price_monthly > 0 and price_annual > 0 and price_annual < price_monthly * 12:
+        pct = round((1.0 - (price_annual / (price_monthly * 12.0))) * 100)
+        if pct > 0:
+            return f'Save {pct}%'
+    return None
+
+
+def _resolve_plan_annual_price(db, plan):
+    if plan.tier_code == 'premium':
+        prod = db.query(Product).filter_by(product_code='subscription_premium_annual').first()
+        if prod and prod.price_cents is not None:
+            return round(float(prod.price_cents) / 100.0, 2)
+        return 95.0
+    return 0.0
+
+
 def public_plans_ctrl():
     db = SessionLocal()
     try:
@@ -169,13 +186,21 @@ def public_plans_ctrl():
         if not plans:
             ensure_default_seed_data(db)
             plans = db.query(SubscriptionPlan).filter_by(is_active=True).order_by(SubscriptionPlan.plan_id).all()
-        return {
-            'plans': [{
-                'tierCode': plan.tier_code, 'planName': plan.plan_name,
-                'priceMonthly': float(plan.price_monthly), 'annualPrice': 95.0,
-                'annualSavings': 'Save 20%', 'currency': plan.currency, 'benefits': plan.benefits_json,
-            } for plan in plans]
-        }, 200
+        payload = []
+        for plan in plans:
+            monthly_val = float(plan.price_monthly)
+            annual_val = _resolve_plan_annual_price(db, plan)
+            payload.append({
+                'tierCode': plan.tier_code,
+                'planName': plan.plan_name,
+                'priceMonthly': monthly_val,
+                'priceAnnual': annual_val,
+                'annualPrice': annual_val,
+                'annualSavings': _annual_savings_label(monthly_val, annual_val),
+                'currency': plan.currency,
+                'benefits': plan.benefits_json,
+            })
+        return {'plans': payload}, 200
     finally:
         db.close()
 
@@ -227,19 +252,23 @@ def subscription_ctrl(user_id: str, method: str, data=None):
                 if not sub_product:
                     ensure_default_seed_data(db)
                     sub_product = db.query(Product).filter_by(product_code=prod_code, is_active=True).first()
+                resolved_annual = _resolve_plan_annual_price(db, plan)
+                charge_cents = int(round((resolved_annual if cycle == 'annual' else float(plan.price_monthly)) * 100))
                 if not sub_product:
                     sub_product = Product(
                         product_code=prod_code, product_type='subscription',
                         title='Healthy360 Plus (Annual)' if cycle == 'annual' else 'Healthy360 Plus (Monthly)',
                         description='Monthly or annual premium subscription unlocking personalized plan generators and AI insights.',
                         content_json={'billing_period': cycle},
-                        price_cents=9500 if cycle == 'annual' else 990,
-                        currency='SGD', is_active=True, premium_only=True,
+                        price_cents=charge_cents,
+                        currency=plan.currency or 'SGD', is_active=True, premium_only=True,
                     )
                     db.add(sub_product)
                     db.flush()
+                else:
+                    sub_product.price_cents = charge_cents
                 db.add(Purchase(user_id=user.id, product_id=sub_product.product_id,
-                                amount_cents=sub_product.price_cents, currency=sub_product.currency, status='completed'))
+                                amount_cents=charge_cents, currency=plan.currency or sub_product.currency, status='completed'))
                 db.flush()
                 user.role = 'premium'
             db.commit()
@@ -256,10 +285,12 @@ def subscription_ctrl(user_id: str, method: str, data=None):
                 'receipt_no': f'REC-{rec.purchase_id:06d}',
             } for rec in records]
 
+        monthly_price = float(plan.price_monthly)
+        annual_price = _resolve_plan_annual_price(db, plan)
         return {
             'mode': 'subscription_purchase', 'plan': plan.plan_name,
-            'referencePrice': float(plan.price_monthly), 'annualPrice': 95.0,
-            'annualSavings': 'Save 20%', 'currency': plan.currency, 'benefits': plan.benefits_json,
+            'referencePrice': monthly_price, 'annualPrice': annual_price,
+            'annualSavings': _annual_savings_label(monthly_price, annual_price), 'currency': plan.currency, 'benefits': plan.benefits_json,
             'paymentMethod': 'simulated',
             'subscription': None if not current else {
                 'status': current.status, 'startDate': current.start_date.isoformat(),

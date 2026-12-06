@@ -2,7 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useApp } from '../../controls/context/AppContext';
 import { homeForRole } from '../../controls/roles';
-import { getPublicFeedback, getPublicPlans, updateSubscription } from '../api';
+import { isNativeApp } from '../../controls/platform';
+import { getPublicFeedback, getPublicPlans, updateSubscription, APK_DOWNLOAD_URL } from '../api';
 import Icon from '../components/Icon';
 
 const FEATURES = [
@@ -67,6 +68,8 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
+  const [appGuideOpen, setAppGuideOpen] = useState(false);
+  const nativeApp = isNativeApp();
 
   useEffect(() => {
     let active = true;
@@ -79,11 +82,19 @@ export default function HomePage() {
 
   const destination = user ? homeForRole(user.role) : '/onboarding';
   const ctaLabel = user ? 'Go to your account' : 'Build Your Personalized Plan';
+  const isPortalUser = user && ['business', 'admin'].includes(user.role);
+  const portalDestination = isPortalUser ? homeForRole(user.role) : '/business/login';
+  const portalLabel = isPortalUser
+    ? `Open ${user.role === 'business' ? 'Business' : 'Admin'} Portal`
+    : 'Business Partner Login';
 
   const premiumPlan = plans.find((p) => p.tierCode === 'premium');
-  const priceMonthly = premiumPlan?.priceMonthly || 9.90;
-  const priceAnnual = premiumPlan?.priceAnnual || 95.00;
+  const planCurrency = premiumPlan?.currency || 'SGD';
+  const priceMonthly = premiumPlan?.priceMonthly ?? 9.90;
+  const priceAnnual = premiumPlan?.priceAnnual ?? premiumPlan?.annualPrice ?? 95.00;
+  const annualSavings = premiumPlan?.annualSavings;
   const activePrice = billingCycle === 'annual' ? priceAnnual : priceMonthly;
+  const annualMonthlyEq = (priceAnnual / 12).toFixed(2);
 
   const handleOpenCheckout = () => {
     setCheckoutError('');
@@ -226,7 +237,7 @@ export default function HomePage() {
                   }}
                   onClick={() => setBillingCycle('annual')}
                 >
-                  Annual (SGD ${priceAnnual.toFixed(2)}/yr) · <span style={{ color: '#059669', fontWeight: 700 }}>SAVE 20%</span>
+                  Annual ({planCurrency} ${priceAnnual.toFixed(2)}/yr){annualSavings ? <> · <span style={{ color: '#059669', fontWeight: 700 }}>{annualSavings.toUpperCase()}</span></> : null}
                 </button>
                 <button
                   type="button"
@@ -508,6 +519,59 @@ export default function HomePage() {
         </div>
       )}
 
+      {/* ANDROID MOBILE APP MODAL (WEB ONLY) */}
+      {!nativeApp && appGuideOpen && (
+        <div className="modal-overlay" onClick={() => setAppGuideOpen(false)}>
+          <div className="modal" style={{ maxWidth: '500px', padding: '1.75rem' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+              <div>
+                <span className="role-badge role-registered" style={{ display: 'inline-block', marginBottom: '0.4rem' }}>
+                  MOBILE APP · ANDROID
+                </span>
+                <h2 style={{ margin: 0, fontSize: '1.35rem' }}>Get Healthy360 for Android</h2>
+              </div>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ padding: '0.25rem 0.6rem', fontSize: '1rem', border: 'none' }}
+                onClick={() => setAppGuideOpen(false)}
+                aria-label="Close mobile app modal"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="sub-text" style={{ lineHeight: 1.55, marginBottom: '1rem' }}>
+              The Healthy360 consumer app is packaged for <strong>Android 7.0+ (API 24+)</strong> via Capacitor (<code>com.csit26.healthy360</code>). Google Play and iOS App Store distribution are planned for future release.
+            </p>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.9rem 1rem', marginBottom: '1.25rem', fontSize: '0.88rem', color: '#334155', lineHeight: 1.55 }}>
+              <strong>Running locally on Android:</strong>
+              <ul style={{ margin: '0.45rem 0 0 1.1rem', padding: 0 }}>
+                <li>Install the generated APK from <code>frontend/android/</code> or launch via Android Studio.</li>
+                <li>Prefer to test immediately? All consumer tools also run responsively right in this browser.</li>
+              </ul>
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <a
+                href={APK_DOWNLOAD_URL}
+                download="Healthy360.apk"
+                className="submit-btn"
+                style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }}
+              >
+                Download Healthy360.apk
+              </a>
+              <Link
+                to={destination}
+                className="btn-outline"
+                style={{ flex: 1, textAlign: 'center', textDecoration: 'none' }}
+                onClick={() => setAppGuideOpen(false)}
+              >
+                {user ? 'Open Web App' : 'Try in Browser'}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* HERO SECTION */}
       <section className="hero">
         <div className="hero-badge">Non-clinical lifestyle guidance · Not medical advice</div>
@@ -516,7 +580,7 @@ export default function HomePage() {
         <div className="hero-actions">
           <Link to={destination} className="submit-btn hero-btn primary">{ctaLabel}</Link>
           {!user && <Link to="/login" className="btn-outline hero-btn">Log in</Link>}
-          {!user && <Link to="/about" className="btn-outline hero-btn">Learn more</Link>}
+          {!user && !nativeApp && <Link to="/about" className="btn-outline hero-btn">Learn more</Link>}
         </div>
         <div className="hero-trust">
           <span className="trust-item">Fairlearn-audited</span>
@@ -528,6 +592,83 @@ export default function HomePage() {
           <span className="trust-item">{'<'} 2s latency</span>
         </div>
       </section>
+
+      {/* PLATFORM ACCESS: MOBILE APP & WEB PORTAL (WEB BROWSER ONLY) */}
+      {!nativeApp && (
+        <section className="platform-split-section" aria-label="Platform access">
+          <div className="section-header">
+            <h2>Choose how you use Healthy360</h2>
+            <p className="sub-text">
+              Designed for mobile-first daily wellness, backed by a dedicated web portal for business partners and administrators.
+            </p>
+          </div>
+          <div className="platform-split-grid">
+            <article className="card platform-card platform-card-mobile">
+              <div className="platform-card-top">
+                <div className="platform-icon platform-icon-mobile">
+                  <Icon name="activity" size={24} />
+                </div>
+                <span className="role-badge role-registered">ANDROID APP · CONSUMERS</span>
+              </div>
+              <h3>Healthy360 Mobile App</h3>
+              <p className="sub-text">
+                Track daily check-ins, live workouts, SHAP drivers, What-If simulations, goals, and Healthy360 Rewards on Android 7.0+.
+              </p>
+              <div className="platform-card-actions">
+                <a
+                  href={APK_DOWNLOAD_URL}
+                  download="Healthy360.apk"
+                  className="submit-btn"
+                >
+                  Download APK
+                </a>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => setAppGuideOpen(true)}
+                >
+                  Install Guide
+                </button>
+                <Link to={destination} className="btn-outline">
+                  {user ? 'Open Web Preview' : 'Try in Browser'}
+                </Link>
+              </div>
+              <p className="platform-release-note">
+                Google Play &amp; iOS App Store — Planned Future Release
+              </p>
+            </article>
+
+            <article className="card platform-card platform-card-portal">
+              <div className="platform-card-top">
+                <div className="platform-icon platform-icon-portal">
+                  <Icon name="grid" size={24} />
+                </div>
+                <span className="role-badge role-business">WEB PORTAL · PARTNERS &amp; ADMINS</span>
+              </div>
+              <h3>Business &amp; System Admin Portal</h3>
+              <p className="sub-text">
+                Publish fitness services, workshops, and challenges, inspect k-anonymous cohort analytics, or run Fairlearn audits and governance checks.
+              </p>
+              <div className="platform-card-actions">
+                <Link to={portalDestination} className="submit-btn platform-portal-btn">
+                  {portalLabel}
+                </Link>
+                {!isPortalUser && (
+                  <Link to="/admin/login" className="btn-outline">
+                    Admin Console
+                  </Link>
+                )}
+                <Link to="/marketplace" className="btn-outline">
+                  Explore Marketplace
+                </Link>
+              </div>
+              <p className="platform-release-note">
+                Optimized for Chrome, Firefox, Edge, and Safari on desktop
+              </p>
+            </article>
+          </div>
+        </section>
+      )}
 
       {/* HOW IT WORKS */}
       <section className="how-it-works">
@@ -630,9 +771,11 @@ export default function HomePage() {
                 onClick={() => setBillingCycle('annual')}
               >
                 <span>Annual (${priceAnnual.toFixed(2)}/yr)</span>
-                <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', padding: '0.1rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
-                  SAVE 20%
-                </span>
+                {annualSavings && (
+                  <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', padding: '0.1rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
+                    {annualSavings.toUpperCase()}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -685,9 +828,9 @@ export default function HomePage() {
               <h3 style={{ fontSize: '1.4rem', margin: '0 0 0.5rem 0' }}>Plus Membership</h3>
               <p className="sub-text">Everything in Core, plus tailored plans and deeper insights.</p>
               <div style={{ fontSize: '2rem', fontWeight: 'bold', margin: '1rem 0' }}>
-                SGD ${activePrice.toFixed(2)}
+                {planCurrency} ${activePrice.toFixed(2)}
                 <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#6b7280' }}>
-                  {billingCycle === 'annual' ? ' / year (approx $7.92/mo)' : ' / month'}
+                  {billingCycle === 'annual' ? ` / year (approx $${annualMonthlyEq}/mo)` : ' / month'}
                 </span>
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: '1.25rem 0', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -739,10 +882,11 @@ export default function HomePage() {
       {/* CTA SECTION */}
       <section className="card cta-section">
         <h2>Ready to understand your health data?</h2>
-        <p className="sub-text">Join hundreds of users getting explainable, non-clinical lifestyle guidance daily.</p>
+        <p className="sub-text">Download the Android app for full live workout tracking, or sign in on web to manage Business &amp; Admin portals.</p>
         <div className="hero-actions">
-          <Link to={destination} className="submit-btn hero-btn primary">{ctaLabel}</Link>
-          {!user && <Link to="/login" className="btn-outline hero-btn">Log in</Link>}
+          {!nativeApp && <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="submit-btn hero-btn primary">Download Android App (.apk)</a>}
+          <Link to={destination} className="btn-outline hero-btn">{ctaLabel}</Link>
+          {!user && <Link to="/login" className="btn-outline hero-btn">Portal Log in</Link>}
         </div>
       </section>
 

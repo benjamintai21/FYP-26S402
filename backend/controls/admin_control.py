@@ -13,7 +13,7 @@ except ImportError:
 
 from entities.database import SessionLocal
 from entities.models import (
-    DailyLog, EducationalArticle, FairnessAudit, Feedback, Recommendation,
+    DailyLog, EducationalArticle, FairnessAudit, Feedback, Product, Recommendation,
     SubscriptionPlan, SystemAuditLog, User, UserProfile, UserSubscription,
 )
 from controls.bootstrap_control import MEMBER_ROLES
@@ -192,11 +192,38 @@ def admin_plans_ctrl(data):
         if 'price_monthly' in data:
             try:
                 price = Decimal(str(data['price_monthly']))
-                if not price.is_finite() or price < 0 or price.as_tuple().exponent < -2:
+                if not price.is_finite() or price < 0 or price > Decimal('9999.99') or price.as_tuple().exponent < -2:
                     raise ValueError
                 plan.price_monthly = price
+                if plan.tier_code == 'premium':
+                    prod_m = db.query(Product).filter_by(product_code='subscription_premium_monthly').first()
+                    if prod_m:
+                        prod_m.price_cents = int(round(price * 100))
             except (InvalidOperation, ValueError):
                 return {'error': 'Invalid price'}, 400
+        if 'price_annual' in data:
+            try:
+                annual = Decimal(str(data['price_annual']))
+                if not annual.is_finite() or annual < 0 or annual > Decimal('9999.99') or annual.as_tuple().exponent < -2:
+                    raise ValueError
+                if plan.tier_code == 'premium':
+                    prod_a = db.query(Product).filter_by(product_code='subscription_premium_annual').first()
+                    if prod_a:
+                        prod_a.price_cents = int(round(annual * 100))
+                    else:
+                        db.add(Product(
+                            product_code='subscription_premium_annual',
+                            product_type='subscription',
+                            title='Healthy360 Plus (Annual)',
+                            description='Annual premium subscription unlocking all premium tools.',
+                            content_json={'billing_period': 'annual', 'days': 365},
+                            price_cents=int(round(annual * 100)),
+                            currency=plan.currency or 'SGD',
+                            is_active=True,
+                            premium_only=True,
+                        ))
+            except (InvalidOperation, ValueError):
+                return {'error': 'Invalid annual price'}, 400
         if 'currency' in data and isinstance(data['currency'], str) and len(data['currency']) == 3:
             plan.currency = data['currency'].upper()
         if 'benefits' in data and isinstance(data['benefits'], list):
@@ -205,9 +232,16 @@ def admin_plans_ctrl(data):
             plan.is_active = data['is_active']
         plan.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.commit()
+        annual_out = 0.0
+        if plan.tier_code == 'premium':
+            prod_a = db.query(Product).filter_by(product_code='subscription_premium_annual').first()
+            annual_out = round(float(prod_a.price_cents) / 100.0, 2) if (prod_a and prod_a.price_cents is not None) else 95.0
         return {'plan': {
             'tierCode': plan.tier_code, 'planName': plan.plan_name,
-            'priceMonthly': float(plan.price_monthly), 'currency': plan.currency,
+            'priceMonthly': float(plan.price_monthly),
+            'priceAnnual': annual_out,
+            'annualPrice': annual_out,
+            'currency': plan.currency,
             'benefits': plan.benefits_json, 'isActive': plan.is_active,
         }}, 200
     finally:

@@ -42,9 +42,12 @@ export default function SubscriptionPage() {
     return () => { active = false; };
   }, []);
 
-  const priceMonthly = data?.referencePrice || 9.90;
-  const priceAnnual = data?.annualPrice || 95.00;
+  const planCurrency = data?.currency || 'SGD';
+  const priceMonthly = data?.referencePrice ?? 9.90;
+  const priceAnnual = data?.annualPrice ?? 95.00;
+  const annualSavings = data?.annualSavings;
   const currentPrice = billingCycle === 'annual' ? priceAnnual : priceMonthly;
+  const annualMonthlyEq = (priceAnnual / 12).toFixed(2);
 
   const handleCheckoutSubmit = async (e) => {
     if (e) e.preventDefault();
@@ -224,9 +227,11 @@ export default function SubscriptionPage() {
                 onClick={() => setBillingCycle('annual')}
               >
                 <span>Annual (${priceAnnual.toFixed(2)}/yr)</span>
-                <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', padding: '0.15rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
-                  SAVE 20%
-                </span>
+                {annualSavings && (
+                  <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', padding: '0.15rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
+                    {annualSavings.toUpperCase()}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -278,9 +283,9 @@ export default function SubscriptionPage() {
                 <h3 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0' }}>Plus Membership</h3>
                 <p className="sub-text">Everything in Core, plus tailored plans and deeper insights.</p>
                 <div style={{ fontSize: '2.25rem', fontWeight: 'bold', margin: '1rem 0' }}>
-                  SGD ${currentPrice.toFixed(2)}
+                  {planCurrency} ${currentPrice.toFixed(2)}
                   <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#6b7280' }}>
-                    {billingCycle === 'annual' ? ' / year (approx $7.92/mo)' : ' / month'}
+                    {billingCycle === 'annual' ? ` / year (approx $${annualMonthlyEq}/mo)` : ' / month'}
                   </span>
                 </div>
                 <ul style={{ listStyle: 'none', padding: 0, margin: '1.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

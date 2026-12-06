@@ -88,13 +88,22 @@ def test_tc_adm_006_manage_subscription_plan_pricing_and_benefits(client):
     upd = client.put('/api/admin/plans', headers=admin_headers, json={
         'tier_code': 'premium',
         'plan_name': 'Healthy360 Plus',
-        'price_monthly': 9.90,
+        'price_monthly': 12.00,
+        'price_annual': 108.00,
         'currency': 'SGD',
         'benefits': ['Personalized Workout & Meal Plans', 'What-If Explorer', 'Priority Insights'],
         'is_active': True,
     })
     assert upd.status_code == 200
+    assert upd.get_json()['plan']['priceAnnual'] == 108.00
     assert 'Priority Insights' in upd.get_json()['plan']['benefits']
+
+    pub = client.get('/api/plans/public').get_json()['plans']
+    prem = next(p for p in pub if p['tierCode'] == 'premium')
+    assert prem['priceMonthly'] == 12.00
+    assert prem['priceAnnual'] == 108.00
+    assert prem['annualPrice'] == 108.00
+    assert prem['annualSavings'] == 'Save 25%'
 
 
 def test_tc_adm_007_review_and_approve_or_reject_articles(client):

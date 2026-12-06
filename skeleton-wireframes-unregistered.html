@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Healthy360 — Unregistered User Skeleton Wireframes (1:1 User Stories)</title>
+<style>
+  :root {
+    --wf-bg: #FFFFFF;
+    --wf-block: #F3F4F6;
+    --wf-border: #9CA3AF;
+    --wf-text: #111827;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #F9FAFB;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--wf-text);
+  }
+  .wf-page-header { padding: 28px 24px 12px; }
+  .wf-page-header h1 { margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .wf-page-header p { margin: 0; font-size: 12px; color: var(--wf-text); }
+  .strip-label { padding: 14px 16px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #4B5563; }
+  .wf-strip { display: flex; gap: 24px; overflow-x: auto; padding: 0 16px 36px; align-items: flex-start; }
+
+  /* Wrapper holds metadata ABOVE the exact-sized wireframe screen */
+  .wf-item { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .wf-item-meta {
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    background: #FFFFFF;
+    overflow: hidden;
+  }
+  .wf-frame-label {
+    display: block;
+    padding: 7px 12px;
+    font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--wf-text);
+    border-bottom: 1px solid #E5E7EB;
+    background: #FAFAFA;
+  }
+  .wf-story-ref {
+    padding: 7px 12px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #374151;
+    background: #F3F4F6;
+  }
+
+  /* Exact consistent wireframe viewport */
+  .wf-frame {
+    width: 1440px;
+    height: 860px;
+    background: var(--wf-bg);
+    border: 1.5px solid var(--wf-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .wf-mobile .wf-frame {
+    width: 412px;
+    height: 917px;
+  }
+
+  /* ---- primitives ---- */
+  .wf-nav { display: flex; align-items: center; justify-content: space-between; padding: 11px 24px; border-bottom: 1.5px solid var(--wf-border); flex-shrink: 0; }
+  .wf-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .wf-brand-mark { width: 22px; height: 22px; border: 1.5px solid var(--wf-text); border-radius: 6px; }
+  .wf-badge { font-size: 9px; border: 1px solid var(--wf-border); padding: 2px 6px; border-radius: 4px; letter-spacing: 0.05em; display: inline-block; }
+  .wf-navlinks { display: flex; align-items: center; gap: 20px; }
+  .wf-navlink { font-size: 13px; color: var(--wf-text); white-space: nowrap; }
+  .wf-navlink.active { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .wf-navcta { font-size: 12px; border: 1.5px solid var(--wf-text); border-radius: 6px; padding: 5px 12px; font-weight: 600; background: var(--wf-text); color: #fff; text-decoration: none; }
+  .wf-main { padding: 20px 24px; flex: 1; overflow: hidden; }
+  .wf-hero { text-align: center; padding: 28px 32px 20px; }
+  .wf-hero h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 10px; }
+  .wf-hero .wf-bar { margin: 0 auto 18px; }
+  .wf-btnrow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .wf-btn { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--wf-border); border-radius: 8px; padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--wf-text); background: var(--wf-bg); white-space: nowrap; }
+  .wf-btn-primary { background: var(--wf-text); border-color: var(--wf-text); color: #fff; }
+  .wf-btn-sm { padding: 5px 11px; font-size: 11px; }
+  .wf-card { border: 1.5px solid var(--wf-border); border-radius: 10px; background: var(--wf-bg); padding: 14px; margin-bottom: 12px; }
+  .wf-card h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+  .wf-card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .wf-card h4 { margin: 0 0 5px; font-size: 12px; font-weight: 700; }
+  .wf-bar { height: 7px; background: var(--wf-block); border-radius: 4px; margin: 5px 0; }
+  .wf-bar-sm { height: 5px; }
+  .wf-label { font-size: 12px; color: var(--wf-text); margin: 3px 0; }
+  .wf-sub { font-size: 11px; color: #6B7280; }
+  .wf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .wf-featuregrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 12px; }
+  .wf-input { height: 32px; border: 1.5px solid var(--wf-border); border-radius: 6px; background: var(--wf-bg); }
+  .wf-select { display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; }
+  .wf-checkbox { width: 15px; height: 15px; border: 1.5px solid var(--wf-border); border-radius: 4px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+  .wf-formgroup { margin-bottom: 11px; }
+  .wf-slider { height: 4px; background: var(--wf-block); border-radius: 2px; position: relative; margin: 8px 0 2px; }
+  .wf-slider-fill { position: absolute; left: 0; top: 0; height: 100%; width: 55%; background: var(--wf-border); border-radius: 2px; }
+  .wf-slider-thumb { position: absolute; left: 55%; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--wf-text); transform: translate(-50%, -50%); }
+  .wf-ph { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--wf-border); border-radius: 8px; background: var(--wf-block); color: var(--wf-text); font-family: ui-monospace, Menlo, monospace; font-size: 11px; text-align: center; padding: 10px; }
+  .wf-likert { display: flex; gap: 6px; }
+  .wf-chip { border: 1.5px solid var(--wf-border); border-radius: 14px; padding: 3px 10px; font-size: 11px; }
+  .wf-chip-on { background: var(--wf-text); color: #fff; border-color: var(--wf-text); }
+  .wf-likert .wf-chip { width: 28px; text-align: center; }
+  .wf-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wf-authwrap { display: flex; justify-content: center; padding: 24px; }
+  .wf-authcard { width: 420px; border: 1.5px solid var(--wf-border); border-radius: 14px; background: var(--wf-bg); padding: 22px; }
+  .wf-authbrand { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 14px; }
+  .wf-eyebrow { font-size: 10px; letter-spacing: 0.12em; color: var(--wf-text); margin-bottom: 4px; text-transform: uppercase; }
+  .wf-consent { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
+  .wf-divider { border-top: 1.5px solid var(--wf-border); margin: 12px 0; }
+  .wf-footer { border-top: 1.5px solid var(--wf-border); padding: 12px 24px; font-size: 11px; color: var(--wf-text); text-align: center; flex-shrink: 0; }
+  .wf-listitem { padding: 8px 0; border-bottom: 1px solid var(--wf-block); }
+  .wf-listitem:last-child { border-bottom: none; }
+  .wf-progress { height: 6px; background: var(--wf-block); border-radius: 4px; overflow: hidden; margin: 8px 0 14px; }
+  .wf-progress-fill { height: 100%; background: var(--wf-text); }
+  .wf-toggle { display: inline-flex; border: 1.5px solid var(--wf-border); border-radius: 20px; padding: 3px; gap: 4px; margin: 0 auto 14px; }
+  .wf-toggle-opt { padding: 4px 12px; border-radius: 16px; font-size: 11px; font-weight: 600; }
+  .wf-toggle-opt.on { background: var(--wf-text); color: #fff; }
+  .wf-title-sm { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+
+  /* Mobile layout inside exact 412x917 */
+  .wf-mobile .wf-nav .wf-navlinks { display: none; }
+  .wf-mobile .wf-nav { justify-content: space-between; padding: 10px 14px; }
+  .wf-mobile .wf-main { padding: 14px; }
+  .wf-mobile .wf-hero { padding: 16px 10px 12px; }
+  .wf-mobile .wf-hero h1 { font-size: 20px; }
+  .wf-mobile .wf-grid { grid-template-columns: 1fr; gap: 10px; }
+  .wf-mobile .wf-featuregrid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wf-mobile .wf-authwrap { padding: 8px 0; }
+  .wf-mobile .wf-authcard { width: 100%; padding: 16px; }
+  .wf-mobile .wf-card { padding: 12px; margin-bottom: 10px; }
+
+  /* Mobile bottom tab bar pinned inside flex column */
+  .wf-mobile-tabbar { display: none; }
+  .wf-mobile .wf-mobile-tabbar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    flex-shrink: 0;
+    border-top: 1.5px solid var(--wf-border);
+    padding: 8px 4px 14px;
+    background: #FFFFFF;
+  }
+  .wf-mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 9px;
+    color: #9CA3AF;
+    text-decoration: none;
+    padding: 2px 6px;
+    min-width: 56px;
+  }
+  .wf-mobile-tab.active { color: var(--wf-text); font-weight: 700; }
+  .wf-mobile-tab-icon { width: 22px; height: 22px; border: 1.5px solid var(--wf-border); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .wf-mobile-tab.active .wf-mobile-tab-icon { border-color: var(--wf-text); background: #F3F4F6; }
+</style>
+</head>
+<body>
+<div class="wf-page-header">
+  <h1>Healthy360 — Unregistered User Skeleton Wireframes (1 Page : 1 User Story)</h1>
+  <p>Ordered 1-to-1 with <code>backend/database/userstories.txt</code> (US-U1 to US-U7). Consistent fixed viewport dimensions: Desktop <strong>1440px &times; 860px</strong>; Mobile <strong>412px &times; 917px</strong> (metadata placed above each screen).</p>
+</div>
+
+<h2 class="strip-label">Desktop — 1440px &times; 860px</h2>
+<div class="wf-strip" id="desktop-strip"></div>
+
+<h2 class="strip-label">Mobile — 412px &times; 917px (Capacitor App)</h2>
+<div class="wf-strip" id="mobile-strip"></div>
+
+<script>
+/* ---------- primitives ---------- */
+const bar = (w, extra='') => `<div class="wf-bar ${extra}" style="width:${w}"></div>`;
+const sub = (t) => `<div class="wf-sub">${t}</div>`;
+const label = (t) => `<div class="wf-label">${t}</div>`;
+const btn = (t, primary=false, sm=false) => `<div class="wf-btn ${primary?'wf-btn-primary':''} ${sm?'wf-btn-sm':''}">${t}</div>`;
+const card = (inner, extra='') => `<div class="wf-card ${extra}">${inner}</div>`;
+const ph = (t, h=100) => `<div class="wf-ph" style="height:${h}px">${t}</div>`;
+const input = (t, w='100%') => `<div class="wf-formgroup"><div class="wf-label">${t}</div><div class="wf-input" style="width:${w}"></div></div>`;
+const select = (t) => `<div class="wf-formgroup"><div class="wf-label">${t}</div><div class="wf-input wf-select"><span class="wf-label">▾</span></div></div>`;
+const checkbox = (t) => `<div class="wf-consent"><span class="wf-checkbox"></span><span class="wf-label">${t}</span></div>`;
+const slider = (t, v) => `<div class="wf-formgroup"><div class="wf-label">${t}: <strong>${v}</strong></div><div class="wf-slider"><div class="wf-slider-fill"></div><div class="wf-slider-thumb"></div></div></div>`;
+
+/* ---------- navbars (matches Navbar.jsx) ---------- */
+function desktopNav(currentPath) {
+  const links = [
+    { to: '/', label: 'Home' },
+    { to: '/marketplace', label: 'Explore' },
+    { to: '/rewards', label: 'Rewards' },
+    { to: '/about', label: 'About' },
+  ];
+  const items = links.map(l => `<span class="wf-navlink ${currentPath===l.to?'active':''}">${l.label}</span>`).join('');
+  return `<div class="wf-nav">
+    <div class="wf-brand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+    <div class="wf-navlinks">${items}</div>
+    <div class="wf-row"><span class="wf-navlink">Log in</span><span class="wf-navcta">Build Plan</span></div>
+  </div>`;
+}
+
+function mobileTopNav() {
+  return `<div class="wf-nav">
+    <div class="wf-brand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+    <div class="wf-row"><span class="wf-navlink" style="font-size:11px">Log in</span><span class="wf-navcta" style="padding:4px 9px;font-size:11px">Build Plan</span></div>
+  </div>`;
+}
+
+function mobileTabBar(currentPath) {
+  const tabs = [
+    { to: '/', label: 'Home', icon: '⌂' },
+    { to: '/onboarding', label: 'Build Plan', icon: '⚡' },
+    { to: '/marketplace', label: 'Explore', icon: '◎' },
+    { to: '/login', label: 'Log in', icon: '○' },
+  ];
+  const items = tabs.map(t => `<span class="wf-mobile-tab ${currentPath===t.to?'active':''}"><span class="wf-mobile-tab-icon">${t.icon}</span><span>${t.label}</span></span>`).join('');
+  return `<nav class="wf-mobile-tabbar">${items}</nav>`;
+}
+
+const footer = `<div class="wf-footer">Healthy360 • Non-clinical lifestyle guidance only • Not medical advice • About &amp; Ethics • Privacy Policy &amp; PDPA</div>`;
+
+function frameDesktop(inner, currentPath) {
+  return `${desktopNav(currentPath)}<div class="wf-main">${inner}</div>${footer}`;
+}
+
+function frameMobile(inner, currentPath) {
+  const hideTabBar = ['/register', '/onboarding'].includes(currentPath);
+  return `${mobileTopNav()}<div class="wf-main">${inner}</div>${hideTabBar ? '' : mobileTabBar(currentPath)}`;
+}
+
+/* ---------- 1:1 UNREGISTERED USER STORIES ---------- */
+const PAGES = [
+  /* US-U1 (Part 1/2) */
+  {
+    id: 'US-U1 (Part 1/2)',
+    page: 'OnboardingPage — /onboarding',
+    story: 'As an Unregistered User, I want to complete a personalized health questionnaire before signing up, so that the platform can assess my baseline metrics.',
+    path: '/onboarding',
+    wf: `
+    <div style="max-width:660px;margin:0 auto">
+      <div class="wf-row" style="justify-content:space-between">
+        <span class="wf-eyebrow">PRE-SIGNUP QUESTIONNAIRE • STEP 4 OF 5</span>
+        <span class="wf-sub">80% Complete</span>
+      </div>
+      <div class="wf-progress"><div class="wf-progress-fill" style="width:80%"></div></div>
+      ${card(`
+        <h2>Your biometric baseline</h2>
+        ${sub('Steps 1–3: Objectives, Targets, Motivation • Step 4: Biometrics • Step 5: 1–5 State Ratings')}
+        <div style="margin-top:10px">
+          ${select('Age bracket (18–29 / 30–44 / 45–59 / 60+)')}
+          ${select('Typical activity level (Sedentary / Moderate / Active)')}
+          ${slider('Average Sleep Duration','7.0 hrs')}
+          ${slider('Resting Heart Rate','68 bpm')}
+          ${slider('Typical Daily Steps','7,500')}
+        </div>
+        <div class="wf-label">Daily State Rating (Energy / Stress / Recovery)</div>
+        <div class="wf-likert" style="margin-bottom:12px">${[1,2,3,4,5].map(n=>`<span class="wf-chip ${n===4?'wf-chip-on':''}">${n}</span>`).join('')}</div>
+        <div class="wf-row" style="justify-content:space-between">${btn('Back',false,true)}${btn('Generate My Personalized Plan',true,true)}</div>
+      `)}
+    </div>`
+  },
+  /* US-U1 (Part 2/2) */
+  {
+    id: 'US-U1 (Part 2/2)',
+    page: 'OnboardingPage — /onboarding (Blueprint & Unlock Gate)',
+    story: 'As an Unregistered User, I want to complete a personalized health questionnaire before signing up, so that the platform can assess my baseline metrics.',
+    path: '/onboarding',
+    wf: `
+    <div style="max-width:720px;margin:0 auto">
+      <h1 class="wf-title-sm">Your Personalized Wellness Blueprint</h1>
+      ${card(`
+        <span class="wf-badge">CALIBRATED TIER • XGBOOST + TREESHAP</span>
+        <h2 style="margin-top:6px">[Recommended Focus: Active Recovery / Moderate Pacing]</h2>
+        ${bar('92%')}${bar('76%')}
+        ${ph('[TreeSHAP Feature Attribution Bars Placeholder]', 90)}
+      `)}
+      ${card(`
+        <h3>Ready to Activate in Your Account</h3>
+        <div class="wf-grid" style="margin-top:8px">
+          ${card(`<h4>Core Protocol (Free)</h4>${bar('80%')}${btn('Register Free to Unlock',false,true)}`)}
+          ${card(`<h4>Plus Protocol (\$9.90/mo)</h4>${bar('90%')}${btn('Purchase Plus &amp; Unlock',true,true)}`)}
+        </div>
+      `)}
+    </div>`
+  },
+  /* US-U2 */
+  {
+    id: 'US-U2',
+    page: 'RegisterPage — /register',
+    story: 'As an Unregistered User, I want to register an account, so that I can access the platform’s features.',
+    path: '/register',
+    wf: `<div class="wf-authwrap"><div class="wf-authcard">
+      <div class="wf-authbrand"><span class="wf-brand-mark"></span><span>Healthy360</span></div>
+      <div class="wf-eyebrow">A FRESH START</div>
+      <h1 style="font-size:22px;margin:0 0 8px">Create your account</h1>
+      ${card(`<div class="wf-sub">Pre-signup baseline detected — saved automatically on registration.</div>`)}
+      ${select('Account type (Member / Business)')}
+      ${input('Your name')}
+      ${input('Email address')}
+      ${input('Password')}
+      ${checkbox('I consent to Healthy360 collecting and processing my lifestyle data under the PDPA. (View Privacy Policy)')}
+      <div style="margin-top:12px">${btn('Create account',true)}</div>
+      <div class="wf-divider"></div>
+      <div class="wf-sub">Already have an account? Sign in</div>
+    </div></div>`
+  },
+  /* US-U3 (Part 1/2) */
+  {
+    id: 'US-U3 (Part 1/2)',
+    page: 'HomePage — / (Hero & How It Works)',
+    story: 'As an Unregistered User, I want to view the app’s features, so that I can understand the platform’s functionality before registering.',
+    path: '/',
+    wf: `
+    <div class="wf-hero">
+      <span class="wf-badge" style="margin-bottom:8px">NON-CLINICAL WELLNESS GUIDANCE</span>
+      <h1>Health guidance you can actually understand</h1>
+      ${bar('50%')}
+      <div class="wf-btnrow">${btn('Take 2-Min Assessment (Free)',true)}${btn('Log in')}${btn('About &amp; Ethics')}</div>
+    </div>
+    <h3 style="text-align:center;margin:10px 0 12px">How it works (4-Step Flow)</h3>
+    <div class="wf-featuregrid">
+      ${['1. Log your day','2. Get plan','3. Explore What-If','4. Track trends'].map(t=>card(`<h4>${t}</h4>${bar('95%')}${bar('70%','wf-bar-sm')}`)).join('')}
+    </div>`
+  },
+  /* US-U3 (Part 2/2) */
+  {
+    id: 'US-U3 (Part 2/2)',
+    page: 'HomePage — / (Core Features) & AboutPage — /about',
+    story: 'As an Unregistered User, I want to view the app’s features, so that I can understand the platform’s functionality before registering.',
+    path: '/about',
+    wf: `
+    <div style="max-width:860px;margin:0 auto">
+      <h1 class="wf-title-sm">Built for Clarity, Control &amp; Trust</h1>
+      <div class="wf-featuregrid">
+        ${['Personalized Pacing','TreeSHAP Explainability','What-If Recourse','Fairlearn &amp; PDPA'].map(t=>card(`<h4>${t}</h4>${bar('95%')}${bar('75%','wf-bar-sm')}`)).join('')}
+      </div>
+      ${card(`<h3>About Healthy360 &amp; Scope</h3>${bar('96%')}${bar('82%')}${bar('64%','wf-bar-sm')}`)}
+    </div>`
+  },
+  /* US-U4 */
+  {
+    id: 'US-U4',
+    page: 'HomePage — / (Public Feedback Section)',
+    story: 'As an Unregistered User, I want to view public feedback, so that I can understand other users’ experiences with the platform.',
+    path: '/',
+    wf: `
+    <div style="max-width:820px;margin:0 auto">
+      <h1 class="wf-title-sm">What Members Say (Public Feedback)</h1>
+      ${sub('Verified ratings shared anonymously by opted-in users')}
+      <div style="margin-top:12px">
+        ${card(`
+          <div class="wf-listitem"><div class="wf-row"><span class="wf-badge">Clarity 5/5</span><span class="wf-badge">Trust 5/5</span><span class="wf-sub">Anonymous Member</span></div><div class="wf-label">[Public Feedback Comment 1]</div>${bar('86%','wf-bar-sm')}</div>
+          <div class="wf-listitem"><div class="wf-row"><span class="wf-badge">Clarity 4/5</span><span class="wf-badge">Trust 5/5</span><span class="wf-sub">Anonymous Member</span></div><div class="wf-label">[Public Feedback Comment 2]</div>${bar('74%','wf-bar-sm')}</div>
+          <div class="wf-listitem"><div class="wf-row"><span class="wf-badge">Clarity 5/5</span><span class="wf-badge">Trust 4/5</span><span class="wf-sub">Anonymous Member</span></div><div class="wf-label">[Public Feedback Comment 3]</div>${bar('68%','wf-bar-sm')}</div>
+        `)}
+      </div>
+    </div>`
+  },
+  /* US-U5 */
+  {
+    id: 'US-U5',
+    page: 'HomePage — / (Subscription Tiers & Pricing)',
+    story: 'As an Unregistered User, I want to view available subscription tiers and pricing, so that I can compare free and premium benefits before signing up.',
+    path: '/',
+    wf: `
+    <div style="max-width:860px;margin:0 auto">
+      <h1 class="wf-title-sm" style="text-align:center">Subscription Tiers &amp; Pricing</h1>
+      <div class="wf-grid" style="margin-top:12px">
+        ${card(`
+          <span class="wf-badge">FREE FOREVER</span>
+          <h2 style="margin-top:8px">Core Plan — \$0 / mo</h2>
+          <div class="wf-label">✓ Daily ML lifestyle pacing</div>
+          <div class="wf-label">✓ TreeSHAP factor explanations</div>
+          <div class="wf-label">✓ 7 &amp; 30-day trend charts</div>
+          <div class="wf-label">✓ 3 free-tier generator previews/mo</div>
+          <div style="margin-top:12px">${btn('Get Started Free')}</div>
+        `)}
+        ${card(`
+          <span class="wf-badge">PLUS MEMBERSHIP</span>
+          <h2 style="margin-top:8px">Plus Plan — \$9.90 / mo</h2>
+          <div class="wf-label">✓ Everything in Core</div>
+          <div class="wf-label">✓ Unlimited AI workout &amp; meal plans</div>
+          <div class="wf-label">✓ Unlimited What-If comparisons</div>
+          <div class="wf-label">✓ Expert-reviewed educational library</div>
+          <div style="margin-top:12px">${btn('Choose Plus',true)}</div>
+        `)}
+      </div>
+    </div>`
+  },
+  /* US-U6 */
+  {
+    id: 'US-U6',
+    page: 'HomePage — / (Monthly / Annual Billing Toggle)',
+    story: 'As an Unregistered User, I want to toggle between monthly and annual billing cycles, so that I can see potential cost savings before selecting a plan.',
+    path: '/',
+    wf: `
+    <div style="max-width:860px;margin:0 auto;text-align:center">
+      <h1 class="wf-title-sm">Compare Monthly vs. Annual Billing</h1>
+      <div class="wf-toggle" style="margin-top:10px">
+        <span class="wf-toggle-opt">Monthly (\$9.90/mo)</span>
+        <span class="wf-toggle-opt on">Annual (\$95.00/yr • Save 20%)</span>
+      </div>
+      <div class="wf-grid" style="text-align:left">
+        ${card(`
+          <span class="wf-badge">MONTHLY CYCLE</span>
+          <h2 style="margin-top:8px">Plus Monthly — \$9.90 / mo</h2>
+          ${sub('Billed monthly (\$118.80/year total)')}
+          ${bar('80%')}
+          <div style="margin-top:10px">${btn('Select Monthly',false,true)}</div>
+        `)}
+        ${card(`
+          <span class="wf-badge">ANNUAL SAVINGS • 20% OFF</span>
+          <h2 style="margin-top:8px">Plus Annual — \$95.00 / yr</h2>
+          ${sub('Equivalent to \$7.92/mo • Save \$23.80/year')}
+          ${bar('90%')}
+          <div style="margin-top:10px">${btn('Select Annual',true,true)}</div>
+        `)}
+      </div>
+    </div>`
+  },
+  /* US-U7 */
+  {
+    id: 'US-U7',
+    page: 'PrivacyPage — /privacy',
+    story: 'As an Unregistered User, I want to view the platform\'s privacy policy and non-clinical disclaimer, so that I understand how my health data is protected under the PDPA before registering.',
+    path: '/privacy',
+    wf: `
+    <div style="max-width:820px;margin:0 auto">
+      <h1 class="wf-title-sm">Privacy Policy &amp; PDPA Terms</h1>
+      ${card(`<h3>1. Non-Clinical Disclaimer</h3>${bar('95%')}${bar('72%','wf-bar-sm')}`)}
+      ${card(`<h3>2. Data Collection &amp; Pseudonymization</h3>${bar('95%')}${bar('80%','wf-bar-sm')}`)}
+      ${card(`<h3>3. Consent &amp; Purpose of Processing</h3>${bar('92%')}${bar('68%','wf-bar-sm')}`)}
+      ${card(`<h3>4. Data Retention &amp; Security</h3>${bar('88%')}${bar('60%','wf-bar-sm')}`)}
+      ${card(`<h3>5. Contact &amp; Data Protection Officer</h3>${bar('64%','wf-bar-sm')}`)}
+    </div>`
+  }
+];
+
+/* ---------- render ---------- */
+const renderStrip = (id, mobile) => {
+  const el = document.getElementById(id);
+  const w = mobile ? 412 : 1440;
+  const dim = mobile ? '412×917px' : '1440×860px';
+  el.innerHTML = PAGES.map(p => `
+    <div class="wf-item ${mobile?'wf-mobile':''}" style="width:${w}px">
+      <div class="wf-item-meta">
+        <span class="wf-frame-label">${p.id} · ${p.page} · ${dim}</span>
+        <div class="wf-story-ref"><strong>User Story:</strong> "${p.story}"</div>
+      </div>
+      <section class="wf-frame">
+        ${mobile ? frameMobile(p.wf, p.path) : frameDesktop(p.wf, p.path)}
+      </section>
+    </div>`).join('');
+};
+renderStrip('desktop-strip', false);
+renderStrip('mobile-strip', true);
+</script>
+</body>
+</html>

@@ -674,7 +674,7 @@ def test_business_profile_and_event_registrations():
         'description': 'High energy fitness training session.',
         'venue': 'Marina Bay Sands',
         'capacity': 25,
-        'dateTime': '2026-12-01T08:00',
+        'dateTime': f"{(date.today() + timedelta(days=30)).isoformat()}T08:00",
     }
     create_evt = client.post('/api/business/events', headers=biz_headers, json=event_payload)
     assert create_evt.status_code == 201
@@ -978,11 +978,12 @@ def test_admin_search_three_state_status_and_plan_management():
         assert act.get_json()['user']['account_status'] == 'active'
         assert act.get_json()['user']['is_active'] is True
 
-        # 3. Admin updates subscription plan metadata
+        # 3. Admin updates subscription plan metadata (monthly & annual)
         plan_res = client.put('/api/admin/plans', headers=admin_headers, json={
             'tier_code': 'premium',
             'plan_name': 'Healthy360 Plus Pro',
             'price_monthly': 12.50,
+            'price_annual': 120.00,
             'currency': 'SGD',
             'benefits': ['Unlimited AI Plans', 'Priority Insights'],
             'is_active': True,
@@ -991,7 +992,24 @@ def test_admin_search_three_state_status_and_plan_management():
         updated_plan = plan_res.get_json()['plan']
         assert updated_plan['planName'] == 'Healthy360 Plus Pro'
         assert updated_plan['priceMonthly'] == 12.50
+        assert updated_plan['priceAnnual'] == 120.00
         assert updated_plan['benefits'] == ['Unlimited AI Plans', 'Priority Insights']
+
+        # Public landing endpoint and subscription purchase reflect the updated annual price
+        pub_plans = client.get('/api/plans/public').get_json()['plans']
+        prem_pub = next(p for p in pub_plans if p['tierCode'] == 'premium')
+        assert prem_pub['priceAnnual'] == 120.00
+        assert prem_pub['annualPrice'] == 120.00
+        assert prem_pub['annualSavings'] == 'Save 20%'
+
+        _, buyer = register(client)
+        buyer_headers = {'Authorization': f"Bearer {buyer['token']}"}
+        sub_get = client.get('/api/subscription', headers=buyer_headers)
+        assert sub_get.status_code == 200
+        assert sub_get.get_json()['annualPrice'] == 120.00
+        sub_buy = client.post('/api/subscription', headers=buyer_headers, json={'action': 'start', 'billing_cycle': 'annual'})
+        assert sub_buy.status_code == 200
+        assert sub_buy.get_json()['receipts'][0]['amount_cents'] == 12000
     finally:
         db.close()
 
@@ -1391,6 +1409,87 @@ def test_onboarding_body_metrics_assess_and_persist():
     assert u['bodyMetrics']['sex'] == 'female'
     assert u['bodyMetrics']['ageYears'] == 26
     assert u['bodyMetrics']['calorieGoalMode'] == 'mild_deficit'
+
+
+def test_web_only_admin_and_business_login_restrictions():
+    client = app.test_client()
+
+    # Member can register and log in on both web and mobile
+    member_email, _ = register(client, role='registered')
+    mobile_member = client.post(
+        '/api/login',
+        headers={'X-App-Platform': 'mobile'},
+        json={'email': member_email, 'password': 'test-password', 'profile': 'member'},
+    )
+    assert mobile_member.status_code == 200
+
+    # Business cannot register or log in from mobile app
+    mobile_biz_reg = client.post(
+        '/api/register',
+        headers={'X-App-Platform': 'mobile'},
+        json={
+            'email': f'{uuid.uuid4()}@example.test',
+            'password': 'test-password',
+            'name': 'Mobile Biz',
+            'role': 'business',
+            'consent': True,
+        },
+    )
+    assert mobile_biz_reg.status_code == 403
+
+    biz_email, _ = register(client, role='business')
+    assert client.post(
+        '/api/login',
+        headers={'X-App-Platform': 'web'},
+        json={'email': biz_email, 'password': 'test-password', 'profile': 'business'},
+    ).status_code == 200
+    assert client.post(
+        '/api/login',
+        headers={'X-App-Platform': 'mobile'},
+        json={'email': biz_email, 'password': 'test-password', 'profile': 'business'},
+    ).status_code == 403
+
+    # Admin can log in via /api/admin/login on web only, while /api/login still blocks admin
+    admin_email, admin_reg = register(client)
+    db = SessionLocal()
+    try:
+        u = db.query(User).filter_by(user_id=admin_reg['user']['user_id']).one()
+        u.role = 'admin'
+        db.commit()
+    finally:
+        db.close()
+
+    assert client.post('/api/login', json={'email': admin_email, 'password': 'test-password'}).status_code == 401
+    assert client.post(
+        '/api/admin/login',
+        headers={'X-App-Platform': 'mobile'},
+        json={'email': admin_email, 'password': 'test-password'},
+    ).status_code == 403
+    web_admin = client.post(
+        '/api/admin/login',
+        headers={'X-App-Platform': 'web'},
+        json={'email': admin_email, 'password': 'test-password'},
+    )
+    assert web_admin.status_code == 200
+    assert web_admin.get_json()['user']['role'] == 'admin'
+
+    # APK download endpoint responds cleanly (200 if compiled APK exists, 404 otherwise)
+    apk_res = client.get('/api/download/apk')
+    assert apk_res.status_code in (200, 404)
+    apk_res.close()
+
+    # CORS preflight allows X-App-Platform header
+    preflight = client.options(
+        '/api/feedback/public',
+        headers={
+            'Origin': 'http://localhost:5173',
+            'Access-Control-Request-Method': 'GET',
+            'Access-Control-Request-Headers': 'x-app-platform',
+        },
+    )
+    assert preflight.status_code == 200
+    assert 'x-app-platform' in (preflight.headers.get('Access-Control-Allow-Headers') or '').lower()
+
 
 
 

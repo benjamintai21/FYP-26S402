@@ -8,6 +8,7 @@ import {
   getPremiumPlans,
   deletePremiumPlan,
   getProducts,
+  getPublicPlans,
   getPurchases,
   purchaseProduct,
   redeemProductWithPoints,
@@ -54,6 +55,7 @@ export default function PremiumPage() {
   const isPremium = user?.role === 'premium';
 
   const [plans, setPlans] = useState([]);
+  const [plusMonthlyPrice, setPlusMonthlyPrice] = useState(9.90);
   const [quota, setQuota] = useState(null);
   const [articles, setArticles] = useState([]);
   const [articleFilter, setArticleFilter] = useState('all');
@@ -77,15 +79,17 @@ export default function PremiumPage() {
 
   useEffect(() => {
     let active = true;
-    const tasks = [getPremiumPlans(), getProducts().catch(() => null), getPurchases().catch(() => null)];
+    const tasks = [getPremiumPlans(), getProducts().catch(() => null), getPurchases().catch(() => null), getPublicPlans().catch(() => null)];
     if (isPremium) {
       tasks.push(getPremiumArticles(), getGoalInsights());
     }
     Promise.all(tasks)
-      .then(([planData, prodData, purchData, articleData, insightData]) => {
+      .then(([planData, prodData, purchData, publicPlansData, articleData, insightData]) => {
         if (!active) return;
         setPlans(planData.plans || []);
         if (planData.quota) setQuota(planData.quota);
+        const pPlus = (publicPlansData?.plans || []).find((p) => p.tierCode === 'premium');
+        if (pPlus?.priceMonthly != null) setPlusMonthlyPrice(pPlus.priceMonthly);
         if (prodData?.products) {
           setCuratedPrograms(prodData.products.filter((p) => ['meal_plan', 'workout_plan', 'partner_program'].includes(p.type)));
         }
@@ -207,7 +211,7 @@ export default function PremiumPage() {
                   fontSize: '0.95rem',
                 }}
               >
-                Upgrade to Plus ($9.90/mo) →
+                Upgrade to Plus (${plusMonthlyPrice.toFixed(2)}/mo) →
               </Link>
               <Link
                 to="/subscription"

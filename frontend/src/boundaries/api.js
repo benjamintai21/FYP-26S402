@@ -1,8 +1,10 @@
+import { isNativeApp } from '../controls/platform';
+
 const getApiBase = () => {
   if (typeof window === 'undefined') return 'http://localhost:5000/api';
   // Only route to Android emulator host loopback (10.0.2.2) if running in a native Capacitor Android app
   // or explicitly loaded from 10.0.2.2. Do NOT route to 10.0.2.2 in desktop browser responsive/emulation mode.
-  const isCapacitor = window.location.protocol === 'capacitor:' || Boolean(window.Capacitor?.isNativePlatform?.());
+  const isCapacitor = isNativeApp();
   if (isCapacitor && /Android/i.test(navigator.userAgent)) {
     // Physical device over Wi-Fi (PC IP: 192.168.10.128). If using Emulator, change to http://10.0.2.2:5000/api
     return 'http://192.168.10.128:5000/api';
@@ -17,12 +19,16 @@ const getApiBase = () => {
 };
 
 export const API_BASE = getApiBase();
+export const APK_DOWNLOAD_URL = `${API_BASE}/download/apk`;
 
 const getToken = () => localStorage.getItem('h360_token');
 
 const apiCall = async (url, options = {}) => {
   const token = getToken();
-  const headers = { ...options.headers };
+  const headers = {
+    'X-App-Platform': isNativeApp() ? 'mobile' : 'web',
+    ...options.headers,
+  };
   if (token) headers['Authorization'] = `Bearer ${token}`;
   if (!options.responseType) {
     headers['Content-Type'] = 'application/json';
@@ -52,6 +58,15 @@ export async function loginUser(email, password, profile) {
   const data = await apiCall('/login', {
     method: 'POST',
     body: JSON.stringify({ email, password, profile }),
+  });
+  if (data.token) localStorage.setItem('h360_token', data.token);
+  return data;
+}
+
+export async function loginAdmin(email, password) {
+  const data = await apiCall('/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
   });
   if (data.token) localStorage.setItem('h360_token', data.token);
   return data;
@@ -103,6 +118,7 @@ export async function importLogsCsv(csvText) {
     headers: {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'text/csv',
+      'X-App-Platform': isNativeApp() ? 'mobile' : 'web',
     },
     body: csvText,
   });

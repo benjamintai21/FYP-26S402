@@ -1,15 +1,67 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import Icon from '../components/Icon';
 import { homeForRole, MEMBER_ROLES } from '../../controls/roles';
+import { isNativeApp, hasMobileAccountHistory } from '../../controls/platform';
 
-export default function LogInPage() {
+const PORTAL_META = {
+  member: {
+    badge: null,
+    badgeClass: '',
+    title: 'Welcome back',
+    subtitleWeb: 'Sign in to access your personalized wellness plan.',
+    subtitleNative: 'Sign in to your Healthy360 member account.',
+    submitLabel: 'Continue',
+    trustNote: 'Your health data stays private',
+    showRegister: true,
+    registerTo: '/register',
+    registerLabel: 'Create an account',
+    showReset: true,
+  },
+  business: {
+    badge: 'PARTNER PORTAL',
+    badgeClass: 'role-badge role-business',
+    title: 'Business Partner Sign In',
+    subtitleWeb: 'Manage your studio services, workshops, challenges, and cohort analytics.',
+    subtitleNative: '',
+    submitLabel: 'Sign in to Partner Portal',
+    trustNote: 'Web Partner Portal · k-anonymous analytics enforced',
+    showRegister: true,
+    registerTo: '/business/register',
+    registerLabel: 'Register a business account',
+    showReset: true,
+  },
+  admin: {
+    badge: 'SYSTEM ADMINISTRATION',
+    badgeClass: 'role-badge role-admin',
+    title: 'System Admin Console',
+    subtitleWeb: 'Authorized web governance, fairness auditing, and platform moderation.',
+    subtitleNative: '',
+    submitLabel: 'Sign in to Admin Console',
+    trustNote: 'Restricted web governance access',
+    showRegister: false,
+    registerTo: '',
+    registerLabel: '',
+    showReset: false,
+  },
+};
+
+export default function LogInPage({ portal = 'member' }) {
   const { login, loading } = useApp();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '', profile: 'member' });
+  const nativeApp = isNativeApp();
+  const activePortal = PORTAL_META[portal] ? portal : 'member';
+  const meta = PORTAL_META[activePortal];
+  const brandHome = nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/';
+
+  const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  if (nativeApp && activePortal !== 'member') {
+    return <Navigate to="/login" replace />;
+  }
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -17,7 +69,7 @@ export default function LogInPage() {
     e.preventDefault();
     setError(null);
     try {
-      const result = await login(form);
+      const result = await login({ ...form, profile: activePortal });
       if (MEMBER_ROLES.includes(result.user.role) && !result.user.onboarded) {
         navigate('/onboarding', { replace: true });
         return;
@@ -31,23 +83,21 @@ export default function LogInPage() {
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <Link to="/" className="auth-brand" aria-label="Healthy360 home">
+        <Link to={brandHome} className="auth-brand" aria-label="Healthy360 home">
           <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
           <span>Healthy<span>360</span></span>
         </Link>
         <div className="auth-heading">
-          <h1>Welcome back</h1>
-          <p>Sign in to pick up where you left off.</p>
+          {meta.badge && (
+            <span className={meta.badgeClass} style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
+              {meta.badge}
+            </span>
+          )}
+          <h1>{meta.title}</h1>
+          <p>{nativeApp ? meta.subtitleNative : meta.subtitleWeb}</p>
         </div>
         {error && <div className="alert-error" role="alert">{error}</div>}
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="profile">Sign in as</label>
-            <select id="profile" name="profile" value={form.profile} onChange={handleChange}>
-              <option value="member">Member (registered or premium)</option>
-              <option value="business">Business user</option>
-            </select>
-          </div>
           <div className="form-group auth-field">
             <label htmlFor="email">Email address</label>
             <div className="auth-input-wrap">
@@ -71,13 +121,44 @@ export default function LogInPage() {
             </div>
           </div>
           <button type="submit" className="submit-btn auth-submit" disabled={loading}>
-            {loading ? 'Signing in...' : <>Continue <Icon name="arrow" size={19} /></>}
+            {loading ? 'Signing in...' : <>{meta.submitLabel} <Icon name="arrow" size={19} /></>}
           </button>
         </form>
-        <div className="auth-trust"><Icon name="lock" size={15} /> Your health data stays private</div>
-        <p className="auth-switch">New to Healthy360? <Link to="/register">Create an account</Link></p>
-        <p className="auth-switch"><Link to="/forgot-password">Forgot password?</Link></p>
-        <p className="auth-switch"><Link to="/dev-reset">Development password reset</Link></p>
+        <div className="auth-trust"><Icon name="lock" size={15} /> {meta.trustNote}</div>
+
+        {meta.showRegister && (
+          <p className="auth-switch">
+            {activePortal === 'business' ? 'New wellness partner?' : 'New to Healthy360?'}{' '}
+            <Link to={meta.registerTo}>{meta.registerLabel}</Link>
+          </p>
+        )}
+        {meta.showReset && (
+          <>
+            <p className="auth-switch"><Link to="/forgot-password">Forgot password?</Link></p>
+            {!nativeApp && <p className="auth-switch"><Link to="/dev-reset">Development password reset</Link></p>}
+          </>
+        )}
+
+        {nativeApp && activePortal === 'member' && (
+          <p className="auth-switch">
+            First time here? <Link to="/onboarding">Start personalized onboarding</Link>
+          </p>
+        )}
+        {!nativeApp && activePortal === 'member' && (
+          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+            Fitness partner or sponsor? <Link to="/business/login">Business Partner Portal</Link>
+          </p>
+        )}
+        {!nativeApp && activePortal === 'business' && (
+          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+            Looking for member sign in? <Link to="/login">Consumer Login</Link>
+          </p>
+        )}
+        {!nativeApp && activePortal === 'admin' && (
+          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+            <Link to="/">Return to Healthy360 Home</Link>
+          </p>
+        )}
       </section>
     </main>
   );

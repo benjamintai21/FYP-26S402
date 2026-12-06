@@ -3,6 +3,8 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import Icon from './Icon';
 import { homeForRole, MEMBER_ROLES } from '../../controls/roles';
+import { isNativeApp, hasMobileAccountHistory } from '../../controls/platform';
+import { APK_DOWNLOAD_URL } from '../api';
 
 const MEMBER_MOBILE_TABS = [
   { to: '/dashboard', label: 'Today', icon: 'home' },
@@ -22,15 +24,35 @@ export default function Navbar() {
   const { user, logout } = useApp();
   const [logoutError, setLogoutError] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [apkBannerDismissed, setApkBannerDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem('h360_apk_banner_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const menuRef = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const nativeApp = isNativeApp();
 
   const linkClass = ({ isActive }) => (isActive ? 'active' : undefined);
-  const showMobileTabs = !['/login', '/register', '/onboarding', '/dev-reset'].includes(pathname);
+  const showMobileTabs = !['/login', '/business/login', '/admin/login', '/register', '/business/register', '/onboarding', '/dev-reset'].includes(pathname);
   const member = user && MEMBER_ROLES.includes(user.role);
-  const portalPath = user ? homeForRole(user.role) : '/';
+  const portalPath = user
+    ? homeForRole(user.role)
+    : (nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/');
   const mobileTabs = member ? MEMBER_MOBILE_TABS : PORTAL_MOBILE_TABS;
+  const showTopApkBanner = !nativeApp && !apkBannerDismissed && (!user || member);
+
+  const dismissApkBanner = () => {
+    setApkBannerDismissed(true);
+    try {
+      sessionStorage.setItem('h360_apk_banner_dismissed', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Close dropdown on route change or click outside
   useEffect(() => {
@@ -60,6 +82,27 @@ export default function Navbar() {
 
   return (
     <>
+      {showTopApkBanner && (
+        <div className="apk-top-banner" role="region" aria-label="Android mobile app download">
+          <div className="apk-top-banner-text">
+            <strong>Better on Mobile:</strong> Download the Healthy360 Android App (.apk) for live workout recording and full tracking.
+          </div>
+          <div className="apk-top-banner-actions">
+            <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="apk-banner-btn">
+              Download APK
+            </a>
+            <button
+              type="button"
+              className="apk-banner-close"
+              onClick={dismissApkBanner}
+              aria-label="Dismiss Android app banner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       <nav className="navbar">
         {/* BRAND LOGO */}
         <Link to={portalPath} className="nav-brand">
@@ -114,7 +157,7 @@ export default function Navbar() {
                   }}
                 >
                   <Icon name="activity" size={16} />
-                  <span>Record</span>
+                  <span>{nativeApp ? 'Record' : 'Log Workout'}</span>
                 </Link>
               )}
 
@@ -253,10 +296,12 @@ export default function Navbar() {
             ))
           ) : (
             <>
-              <NavLink to="/" end className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-                <span className="mobile-tab-icon"><Icon name="home" size={21} /></span>
-                <span>Home</span>
-              </NavLink>
+              {!nativeApp && (
+                <NavLink to="/" end className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
+                  <span className="mobile-tab-icon"><Icon name="home" size={21} /></span>
+                  <span>Home</span>
+                </NavLink>
+              )}
               <NavLink to="/onboarding" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
                 <span className="mobile-tab-icon"><Icon name="activity" size={21} /></span>
                 <span>Build Plan</span>
@@ -264,10 +309,6 @@ export default function Navbar() {
               <NavLink to="/marketplace" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
                 <span className="mobile-tab-icon"><Icon name="compass" size={21} /></span>
                 <span>Explore</span>
-              </NavLink>
-              <NavLink to="/rewards" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
-                <span className="mobile-tab-icon"><Icon name="trophy" size={21} /></span>
-                <span>Rewards</span>
               </NavLink>
               <NavLink to="/login" className={({ isActive }) => `mobile-tab${isActive ? ' active' : ''}`}>
                 <span className="mobile-tab-icon"><Icon name="user" size={21} /></span>

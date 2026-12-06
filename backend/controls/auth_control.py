@@ -63,7 +63,7 @@ def authenticate_bearer_token(token: str):
         db.close()
 
 
-def register_user_ctrl(data, logger=None):
+def register_user_ctrl(data, logger=None, platform='web'):
     db = SessionLocal()
     try:
         if not isinstance(data, dict) or not all(isinstance(data.get(key), str) and data[key].strip() for key in ('email', 'password', 'name')):
@@ -73,6 +73,8 @@ def register_user_ctrl(data, logger=None):
         role = data.get('role', 'registered')
         if role not in ('registered', 'business'):
             return {'error': 'Invalid registration role'}, 400
+        if platform == 'mobile' and role == 'business':
+            return {'error': 'Business accounts must register on the web version.'}, 403
         if data.get('consent') is not True:
             return {'error': 'Consent is required'}, 400
 
@@ -109,7 +111,7 @@ def register_user_ctrl(data, logger=None):
         db.close()
 
 
-def login_user_ctrl(data, logger=None):
+def login_user_ctrl(data, logger=None, platform='web'):
     db = SessionLocal()
     try:
         if not isinstance(data, dict) or not all(isinstance(data.get(key), str) and data[key] for key in ('email', 'password')):
@@ -117,11 +119,16 @@ def login_user_ctrl(data, logger=None):
         profile = data.get('profile')
         if profile is not None and (not isinstance(profile, str) or profile not in PROFILE_ROLES):
             return {'error': 'Invalid account type'}, 400
+        if platform == 'mobile' and profile == 'business':
+            return {'error': 'Business and System Admin portals are only available on the web version.'}, 403
 
         user = db.query(User).filter(User.email == data['email']).first()
-        if (not user or not user.is_active or user.role not in (*MEMBER_ROLES, 'business')
-                or not verify_password(data['password'], user.password_hash)
-                or (profile is not None and user.role not in PROFILE_ROLES[profile])):
+        if (not user or not user.is_active
+                or not verify_password(data['password'], user.password_hash)):
+            return {'error': 'Invalid email, password, or account type'}, 401
+        if platform == 'mobile' and user.role not in MEMBER_ROLES:
+            return {'error': 'Business and System Admin portals are only available on the web version.'}, 403
+        if user.role not in (*MEMBER_ROLES, 'business') or (profile is not None and user.role not in PROFILE_ROLES[profile]):
             return {'error': 'Invalid email, password, or account type'}, 401
 
         refresh_subscription_role(db, user)
@@ -134,6 +141,27 @@ def login_user_ctrl(data, logger=None):
     except Exception:
         if logger:
             logger.exception('Login failed')
+        return {'error': 'Could not sign in'}, 500
+    finally:
+        db.close()
+
+
+def login_admin_ctrl(data, logger=None, platform='web'):
+    """Authenticate a System Admin exclusively from the web portal."""
+    if platform == 'mobile':
+        return {'error': 'System Admin login is only available on the web version.'}, 403
+    db = SessionLocal()
+    try:
+        if not isinstance(data, dict) or not all(isinstance(data.get(key), str) and data[key] for key in ('email', 'password')):
+            return {'error': 'Missing email or password'}, 400
+        user = db.query(User).filter(User.email == data['email']).first()
+        if not user or not user.is_active or user.role != 'admin' or not verify_password(data['password'], user.password_hash):
+            return {'error': 'Invalid admin credentials'}, 401
+        token = create_access_token(user.user_id, user.session_version)
+        return {'token': token, 'user': user_payload(user)}, 200
+    except Exception:
+        if logger:
+            logger.exception('Admin login failed')
         return {'error': 'Could not sign in'}, 500
     finally:
         db.close()

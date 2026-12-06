@@ -1,20 +1,33 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import { updateSubscription } from '../api';
 import Icon from '../components/Icon';
 import { homeForRole, MEMBER_ROLES } from '../../controls/roles';
+import { isNativeApp } from '../../controls/platform';
 
-export default function RegisterPage() {
+export default function RegisterPage({ portal = 'member' }) {
   const { register, refreshUser, loading } = useApp();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const nativeApp = isNativeApp();
+  const isBusinessPortal = portal === 'business';
   const intendedPlan = searchParams.get('plan');
   const intendedCycle = searchParams.get('cycle') || 'monthly';
 
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'registered', consent: false });
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: isBusinessPortal ? 'business' : 'registered',
+    consent: false,
+  });
   const [error, setError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  if (nativeApp && isBusinessPortal) {
+    return <Navigate to="/register" replace />;
+  }
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -55,28 +68,30 @@ export default function RegisterPage() {
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <Link to="/" className="auth-brand" aria-label="Healthy360 home">
+        <Link to={nativeApp ? '/login' : '/'} className="auth-brand" aria-label="Healthy360 home">
           <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
           <span>Healthy<span>360</span></span>
         </Link>
         <div className="auth-heading">
-          <h1>Create your account</h1>
-          <p>Choose a member or business account to get started.</p>
+          {isBusinessPortal && (
+            <span className="role-badge role-business" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
+              PARTNER REGISTRATION
+            </span>
+          )}
+          <h1>{isBusinessPortal ? 'Register a Business Partner' : 'Create your account'}</h1>
+          <p>
+            {isBusinessPortal
+              ? 'Create a gym, trainer, or wellness sponsor account for the web portal.'
+              : 'Create your member account to begin personalized onboarding.'}
+          </p>
         </div>
-        {intendedPlan === 'premium' && (
+        {!isBusinessPortal && intendedPlan === 'premium' && (
           <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: '1.25rem', fontSize: '0.9rem' }}>
             🌟 <strong>Healthy360 Plus ({intendedCycle === 'annual' ? 'Annual Plan · Save 20%' : 'Monthly Plan'}) Selected</strong>: Create your account below to activate your premium access and continue directly to lifestyle onboarding.
           </div>
         )}
         {error && <div className="alert-error" role="alert">{error}</div>}
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="role">Account type</label>
-            <select id="role" name="role" value={form.role} onChange={handleChange}>
-              <option value="registered">Member</option>
-              <option value="business">Business user</option>
-            </select>
-          </div>
           <div className="form-group auth-field">
             <label htmlFor="name">Your name</label>
             <div className="auth-input-wrap">
@@ -120,7 +135,19 @@ export default function RegisterPage() {
           </button>
         </form>
         <div className="auth-trust"><Icon name="lock" size={15} /> Private by design. Non-clinical guidance.</div>
-        <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
+        <p className="auth-switch">
+          Already have an account? <Link to={isBusinessPortal ? '/business/login' : '/login'}>Sign in</Link>
+        </p>
+        {!nativeApp && !isBusinessPortal && (
+          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+            Registering a gym or wellness studio? <Link to="/business/register">Partner Sign Up</Link>
+          </p>
+        )}
+        {!nativeApp && isBusinessPortal && (
+          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+            Signing up as an individual user? <Link to="/register">Member Sign Up</Link>
+          </p>
+        )}
       </section>
     </main>
   );

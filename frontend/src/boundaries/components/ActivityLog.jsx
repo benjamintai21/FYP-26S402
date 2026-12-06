@@ -1,11 +1,41 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteActivity, getActivities, saveActivity, solveWorkoutTarget } from '../api';
+import { deleteActivity, getActivities, saveActivity, solveWorkoutTarget, APK_DOWNLOAD_URL } from '../api';
 import { useWorkout, MODALITIES, INTENSITIES, calculateCalories, calculateSmartCalories, formatStopwatch } from '../../controls/context/WorkoutContext';
+import { isNativeApp } from '../../controls/platform';
 import Icon from './Icon';
 
 const QUICK_DURATIONS = [15, 30, 45, 60, 90];
 const todayIso = () => new Date().toISOString().slice(0, 10);
+const WORKOUT_CSV_SAMPLE = `date,title,workout_type,duration,calories,distance_km,intensity,notes
+${todayIso()},Morning Tempo Run,running,35,340,5.4,moderate,Steady park loop
+${todayIso()},Evening Mobility Yoga,yoga,25,,0,light,Post-work recovery stretch`;
+
+function parseWorkoutUploadText(rawText) {
+  const trimmed = rawText.trim();
+  if (!trimmed) throw new Error('Select a .csv/.json file or paste workout data first.');
+
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    const parsed = JSON.parse(trimmed);
+    const items = Array.isArray(parsed) ? parsed : [parsed];
+    if (items.length === 0) throw new Error('JSON file contains no workout entries.');
+    return items;
+  }
+
+  const lines = trimmed.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) {
+    throw new Error('CSV must include a header row and at least one workout row.');
+  }
+  const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+  return lines.slice(1).map((line) => {
+    const cols = line.split(',').map((c) => c.trim());
+    const row = {};
+    headers.forEach((h, idx) => {
+      row[h] = cols[idx] ?? '';
+    });
+    return row;
+  });
+}
 
 async function compressImage(file, maxDimension = 900, quality = 0.78) {
   return new Promise((resolve, reject) => {
@@ -59,8 +89,13 @@ export default function ActivityLog() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  // Top Tracker Mode: 'live' or 'quick'
-  const [trackerMode, setTrackerMode] = useState('live');
+  const nativeApp = isNativeApp();
+
+  // Top Tracker Mode: 'live' (mobile only), 'quick' (manual entry), or 'upload' (CSV/JSON upload)
+  const [trackerMode, setTrackerMode] = useState(nativeApp ? 'live' : 'quick');
+  const [uploadText, setUploadText] = useState('');
+  const [uploadingWorkouts, setUploadingWorkouts] = useState(false);
+  const uploadFileInputRef = useRef(null);
 
   // Selected modality for starting a new live workout
   const [selectedLiveModality, setSelectedLiveModality] = useState('running');
@@ -440,8 +475,8 @@ export default function ActivityLog() {
         </div>
       )}
 
-      {/* ACTIVE WORKOUT RUNNING BANNER (If a session is active in background) */}
-      {isActive && status !== 'finished' && (
+      {/* ACTIVE WORKOUT RUNNING BANNER (Mobile App Only) */}
+      {nativeApp && isActive && status !== 'finished' && (
         <div className="workout-active-in-progress-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
             <span style={{ fontSize: '2rem' }}>{activeModality.icon}</span>
@@ -481,37 +516,62 @@ export default function ActivityLog() {
         </div>
       )}
 
-      {/* SECTION 1: WORKOUT LAUNCHER & QUICK LOGGER */}
+      {/* SECTION 1: WORKOUT LAUNCHER, MANUAL ENTRY & UPLOAD */}
       <section className="card" style={{ padding: '1.5rem' }}>
+        {!nativeApp && (
+          <div className="apk-inline-banner" style={{ marginBottom: '1.15rem' }}>
+            <div>
+              <strong>Live workout recording is on the Healthy360 Android App</strong>
+              <p className="sub-text" style={{ margin: '0.15rem 0 0', fontSize: '0.82rem' }}>
+                On the web version, you can enter completed workouts manually or upload workout logs (.csv / .json).
+              </p>
+            </div>
+            <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="btn-outline btn-sm" style={{ whiteSpace: 'nowrap', textDecoration: 'none', borderColor: '#10b981', color: '#065f46', background: '#ffffff', fontWeight: 700 }}>
+              Download APK
+            </a>
+          </div>
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.4rem' }}>Record Workout</h2>
+            <h2 style={{ margin: 0, fontSize: '1.4rem' }}>{nativeApp ? 'Record Workout' : 'Log or Upload Workout'}</h2>
             <p className="sub-text" style={{ margin: '0.2rem 0 0' }}>
-              Choose a workout type to launch full-screen immersion tracker or quick-log past sessions.
+              {nativeApp
+                ? 'Choose a workout type to launch full-screen tracker, enter manually, or upload sessions.'
+                : 'Enter a workout manually or upload completed sessions from a CSV or JSON file.'}
             </p>
           </div>
 
           {/* Tracker Mode Toggle */}
           <div className="segmented-nav-bar" style={{ minWidth: '280px' }}>
-            <button
-              type="button"
-              className={`segmented-nav-btn ${trackerMode === 'live' ? 'active' : ''}`}
-              onClick={() => setTrackerMode('live')}
-            >
-              <Icon name="clock" size={16} /> Live Tracker
-            </button>
+            {nativeApp && (
+              <button
+                type="button"
+                className={`segmented-nav-btn ${trackerMode === 'live' ? 'active' : ''}`}
+                onClick={() => setTrackerMode('live')}
+              >
+                <Icon name="clock" size={16} /> Live Tracker
+              </button>
+            )}
             <button
               type="button"
               className={`segmented-nav-btn ${trackerMode === 'quick' ? 'active' : ''}`}
               onClick={() => setTrackerMode('quick')}
             >
-              <Icon name="activity" size={16} /> Quick Log
+              <Icon name="activity" size={16} /> {nativeApp ? 'Quick Log' : 'Enter Manually'}
+            </button>
+            <button
+              type="button"
+              className={`segmented-nav-btn ${trackerMode === 'upload' ? 'active' : ''}`}
+              onClick={() => setTrackerMode('upload')}
+            >
+              <Icon name="chart" size={16} /> Upload Workout
             </button>
           </div>
         </div>
 
-        {/* 1A: LIVE WORKOUT LAUNCHPAD */}
-        {trackerMode === 'live' && (
+        {/* 1A: LIVE WORKOUT LAUNCHPAD (Mobile Native App Only) */}
+        {nativeApp && trackerMode === 'live' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
             {/* Transparent Physiology Calibration Banner */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: '#166534' }}>
@@ -1049,6 +1109,130 @@ export default function ActivityLog() {
               Save Activity
             </button>
           </form>
+        )}
+
+        {/* 1C: UPLOAD WORKOUT FILE (CSV / JSON) */}
+        {trackerMode === 'upload' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem', fontSize: '0.86rem', color: '#334155', lineHeight: 1.5 }}>
+              <strong>Upload a completed workout file (.csv or .json)</strong>
+              <p className="sub-text" style={{ margin: '0.25rem 0 0', fontSize: '0.82rem' }}>
+                Supported columns: <code>date,title,workout_type,duration,calories,distance_km,intensity,notes</code>. Calories are auto-estimated from your physiology profile if omitted.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => uploadFileInputRef.current?.click()}
+              >
+                Choose .CSV / .JSON File
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => {
+                  setUploadText(WORKOUT_CSV_SAMPLE);
+                  setError('');
+                }}
+              >
+                Load Sample CSV
+              </button>
+              <input
+                ref={uploadFileInputRef}
+                type="file"
+                accept=".csv,.json,text/csv,application/json"
+                style={{ display: 'none' }}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const text = await file.text();
+                    setUploadText(text);
+                    setError('');
+                  } catch {
+                    setError('Could not read the selected workout file.');
+                  }
+                }}
+              />
+            </div>
+
+            <div className="form-group" style={{ margin: 0 }}>
+              <label htmlFor="workout-upload-text">Workout Data (CSV or JSON)</label>
+              <textarea
+                id="workout-upload-text"
+                rows={5}
+                placeholder={WORKOUT_CSV_SAMPLE}
+                value={uploadText}
+                onChange={(e) => setUploadText(e.target.value)}
+                style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}
+              />
+            </div>
+
+            <div>
+              <button
+                type="button"
+                className="submit-btn"
+                disabled={uploadingWorkouts}
+                style={{ width: 'auto', minWidth: '180px' }}
+                onClick={async () => {
+                  setError('');
+                  setMessage('');
+                  setUploadingWorkouts(true);
+                  try {
+                    const rows = parseWorkoutUploadText(uploadText);
+                    let latestActivities = activities;
+                    let savedCount = 0;
+                    for (const row of rows) {
+                      const rawMod = String(row.workout_type || row.modality || 'running').toLowerCase();
+                      const validMod = MODALITIES.some((m) => m.id === rawMod) ? rawMod : 'other';
+                      const mins = row.duration !== '' && row.duration != null ? Number(row.duration) : 30;
+                      const intensityVal = ['light', 'moderate', 'vigorous'].includes(String(row.intensity || '').toLowerCase())
+                        ? String(row.intensity).toLowerCase()
+                        : 'moderate';
+                      const dist = row.distance_km !== '' && row.distance_km != null ? Number(row.distance_km) : null;
+                      const smart = calculateSmartCalories({
+                        modalityId: validMod,
+                        minutes: mins,
+                        intensity: intensityVal,
+                        weightKg: physiology.weightKg,
+                        ageYears: physiology.ageYears,
+                        sex: physiology.sex,
+                        restingHr: physiology.restingHr,
+                        speedKmh: dist && mins > 0 ? Number((dist / (mins / 60)).toFixed(2)) : null,
+                      });
+                      const cal = row.calories !== '' && row.calories != null ? Number(row.calories) : smart.totalCalories;
+                      const res = await saveActivity({
+                        title: String(row.title || `${MODALITIES.find((m) => m.id === validMod)?.label || 'Workout'} Upload`).slice(0, 150),
+                        date: String(row.date || todayIso()).slice(0, 10),
+                        duration: Number.isFinite(mins) ? mins : 30,
+                        workout_type: validMod,
+                        calories: Number.isFinite(cal) ? cal : null,
+                        distance_km: Number.isFinite(dist) ? dist : null,
+                        intensity: intensityVal,
+                        notes: String(row.notes || '').slice(0, 1000),
+                        calorie_method: smart.methodUsed,
+                        calorie_formula: smart.formulaSummary,
+                      });
+                      latestActivities = res.activities || latestActivities;
+                      savedCount += 1;
+                    }
+                    setActivities(latestActivities);
+                    setUploadText('');
+                    if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
+                    setMessage(`Uploaded ${savedCount} workout session(s) successfully.`);
+                  } catch (err) {
+                    setError(err.message || 'Could not upload workout data.');
+                  } finally {
+                    setUploadingWorkouts(false);
+                  }
+                }}
+              >
+                {uploadingWorkouts ? 'Uploading...' : 'Upload Workout(s)'}
+              </button>
+            </div>
+          </div>
         )}
       </section>
 

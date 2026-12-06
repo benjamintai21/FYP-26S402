@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
-import { assessOnboarding, saveOnboarding, updateSubscription } from '../api';
+import { isNativeApp } from '../../controls/platform';
+import { assessOnboarding, getPublicPlans, saveOnboarding, updateSubscription } from '../api';
 import Icon from '../components/Icon';
 
 const OBJECTIVES = [
@@ -59,9 +60,24 @@ const ACTIVITY_LEVELS = [
   { id: 'very_active', label: 'Very Active (5+ intense workouts or physical job)' },
 ];
 
+const CORE_PLAN_FEATURES = [
+  'Daily XGBoost pacing & recovery recommendations',
+  'TreeSHAP driver breakdown & plain-English rationale',
+  'Daily check-ins, workout logging & fitness goals',
+  '2 free AI workout or meal plans per month',
+];
+
+const PLUS_PLAN_FEATURES = [
+  'Everything in Healthy360 Core',
+  'Unlimited workout & meal plan generators',
+  'Multi-scenario What-If recourse explorer',
+  'AI goal insights & expert wellness library',
+];
+
 export default function OnboardingPage() {
   const { user, register, login, refreshUser, completeOnboarding } = useApp();
   const navigate = useNavigate();
+  const nativeApp = isNativeApp();
 
   // Phase: 'questionnaire' | 'generating' | 'results'
   const [phase, setPhase] = useState('questionnaire');
@@ -103,11 +119,36 @@ export default function OnboardingPage() {
   // Unlock / Checkout modal & inputs
   const [unlockMode, setUnlockMode] = useState('free'); // 'free' or 'plus'
   const [billingCycle, setBillingCycle] = useState('annual');
+  const [plusPlanPricing, setPlusPlanPricing] = useState({
+    monthly: 9.90,
+    annual: 95.00,
+    savings: 'Save 20%',
+    currency: 'SGD',
+  });
+
+  useEffect(() => {
+    let active = true;
+    getPublicPlans()
+      .then((res) => {
+        if (!active) return;
+        const p = (res?.plans || []).find((item) => item.tierCode === 'premium');
+        if (p) {
+          setPlusPlanPricing({
+            monthly: p.priceMonthly ?? 9.90,
+            annual: p.priceAnnual ?? p.annualPrice ?? 95.00,
+            savings: p.annualSavings || '',
+            currency: p.currency || 'SGD',
+          });
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [regName, setRegName] = useState(user?.name || '');
   const [regEmail, setRegEmail] = useState(user?.email || '');
   const [regPassword, setRegPassword] = useState('');
   const [regConsent, setRegConsent] = useState(false);
-  const [authAction, setAuthAction] = useState('register'); // 'register' or 'login'
+  const [authAction] = useState('register'); // 'register' or 'login'
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
   const [cardExpiry, setCardExpiry] = useState('12/28');
@@ -224,6 +265,30 @@ export default function OnboardingPage() {
     }
   };
 
+  const buildBaselinePayload = () => ({
+    ageBracket,
+    activityLevel,
+    bodyMetrics: planResult?.calibrated_baseline?.bodyMetrics || {
+      weightKg: Number(weightKg),
+      heightCm: Number(heightCm),
+      sex,
+      ageYears: Number(ageYears),
+      calorieGoalMode,
+    },
+    baseline: planResult?.calibrated_baseline || {
+      sleep: Number(baselineSleep),
+      heartRate: Number(baselineHeartRate),
+      steps: Number(baselineSteps),
+      fatigue: 4.0,
+    },
+    goals: {
+      dailySteps: Number(dailyStepsGoal),
+      sleepHours: Number(sleepHoursGoal),
+      workoutType,
+      availableMinutes: Number(availableMinutes),
+    },
+  });
+
   // Handle plan unlock / registration
   const handleUnlockPlan = async (e) => {
     e.preventDefault();
@@ -231,29 +296,7 @@ export default function OnboardingPage() {
     setSubmitting(true);
 
     try {
-      const baselinePayload = {
-        ageBracket,
-        activityLevel,
-        bodyMetrics: planResult?.calibrated_baseline?.bodyMetrics || {
-          weightKg: Number(weightKg),
-          heightCm: Number(heightCm),
-          sex,
-          ageYears: Number(ageYears),
-          calorieGoalMode,
-        },
-        baseline: planResult?.calibrated_baseline || {
-          sleep: Number(baselineSleep),
-          heartRate: Number(baselineHeartRate),
-          steps: Number(baselineSteps),
-          fatigue: 4.0,
-        },
-        goals: {
-          dailySteps: Number(dailyStepsGoal),
-          sleepHours: Number(sleepHoursGoal),
-          workoutType,
-          availableMinutes: Number(availableMinutes),
-        },
-      };
+      const baselinePayload = buildBaselinePayload();
 
       if (!user) {
         if (authAction === 'register') {
@@ -306,41 +349,21 @@ export default function OnboardingPage() {
     }
   };
 
-  // If already logged in, simple save baseline
-  const handleLoggedInSave = async () => {
+  // If already logged in, save baseline with Core or save and upgrade to Plus
+  const handleLoggedInSave = async (upgradeToPlus = false) => {
     setSubmitting(true);
     setUnlockError('');
     try {
-      const baselinePayload = {
-        ageBracket,
-        activityLevel,
-        bodyMetrics: planResult?.calibrated_baseline?.bodyMetrics || {
-          weightKg: Number(weightKg),
-          heightCm: Number(heightCm),
-          sex,
-          ageYears: Number(ageYears),
-          calorieGoalMode,
-        },
-        baseline: planResult?.calibrated_baseline || {
-          sleep: Number(baselineSleep),
-          heartRate: Number(baselineHeartRate),
-          steps: Number(baselineSteps),
-          fatigue: 4.0,
-        },
-        goals: {
-          dailySteps: Number(dailyStepsGoal),
-          sleepHours: Number(sleepHoursGoal),
-          workoutType,
-          availableMinutes: Number(availableMinutes),
-        },
-      };
-
+      const baselinePayload = buildBaselinePayload();
       await completeOnboarding(baselinePayload);
+      if (upgradeToPlus) {
+        await updateSubscription('start', billingCycle);
+      }
       if (refreshUser) await refreshUser();
       localStorage.removeItem('h360_pending_baseline');
-      navigate('/dashboard', { replace: true });
+      navigate(upgradeToPlus ? '/premium' : '/dashboard', { replace: true });
     } catch (err) {
-      setUnlockError(err.message || 'Could not save baseline.');
+      setUnlockError(err.message || 'Could not save your profile.');
     } finally {
       setSubmitting(false);
     }
@@ -426,6 +449,17 @@ export default function OnboardingPage() {
             <div style={{ fontSize: '0.8rem', color: '#6b7280', marginTop: '0.4rem', fontWeight: 500 }}>
               Step {step} of 5
             </div>
+            {nativeApp && !user && (
+              <div style={{ marginTop: '0.85rem' }}>
+                <Link
+                  to="/login"
+                  className="btn-outline"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 1rem', fontSize: '0.85rem', textDecoration: 'none' }}
+                >
+                  I already have an account →
+                </Link>
+              </div>
+            )}
           </header>
 
           {error && <div className="alert-error" role="alert" style={{ marginBottom: '1.5rem' }}>{error}</div>}
@@ -980,26 +1014,40 @@ export default function OnboardingPage() {
                 Shows the exact percentage impact each biometric factor contributed toward today’s pacing guidance.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                {planResult.shap_factors && Object.entries(planResult.shap_factors).map(([feature, pct]) => (
-                  <div key={feature} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.88rem' }}>
-                    <span style={{ width: '90px', fontWeight: 600, textTransform: 'capitalize' }}>
-                      {feature === 'heartRate' ? 'Resting HR' : feature}
-                    </span>
-                    <div style={{ flex: 1, background: '#e5e7eb', height: '10px', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          width: `${Math.min(Math.abs(pct) * 2, 100)}%`,
-                          height: '100%',
-                          background: pct >= 0 ? '#10b981' : '#f59e0b',
-                          borderRadius: '999px',
-                        }}
-                      />
+                {(Array.isArray(planResult.shap_factors)
+                  ? planResult.shap_factors.map((item, idx) => ({
+                      id: item.key || idx,
+                      label: item.feature || (item.key === 'heartRate' ? 'Resting HR' : item.key) || `Factor ${idx + 1}`,
+                      impact: Number(item.impact ?? item.pct ?? 0),
+                    }))
+                  : Object.entries(planResult.shap_factors || {}).map(([feature, pct]) => ({
+                      id: feature,
+                      label: feature === 'heartRate' ? 'Resting HR' : feature,
+                      impact: Number(typeof pct === 'object' && pct !== null ? (pct.impact ?? 0) : pct),
+                    }))
+                ).map((item) => {
+                  const pct = Number.isFinite(item.impact) ? item.impact : 0;
+                  return (
+                    <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.88rem' }}>
+                      <span style={{ width: '130px', flexShrink: 0, fontWeight: 600, textTransform: 'capitalize' }}>
+                        {item.label}
+                      </span>
+                      <div style={{ flex: 1, background: '#e5e7eb', height: '10px', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${Math.min(Math.abs(pct) * 1.5, 100)}%`,
+                            height: '100%',
+                            background: pct >= 0 ? '#10b981' : '#f59e0b',
+                            borderRadius: '999px',
+                          }}
+                        />
+                      </div>
+                      <span style={{ width: '58px', flexShrink: 0, textAlign: 'right', fontWeight: 600, color: pct >= 0 ? '#059669' : '#d97706' }}>
+                        {pct >= 0 ? `+${pct}%` : `${pct}%`}
+                      </span>
                     </div>
-                    <span style={{ width: '55px', textAlign: 'right', fontWeight: 600, color: pct >= 0 ? '#059669' : '#d97706' }}>
-                      {pct >= 0 ? `+${pct}%` : `${pct}%`}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -1061,55 +1109,187 @@ export default function OnboardingPage() {
             )}
           </div>
 
-          {/* UNLOCK GATE / SIGNUP SECTION */}
+          {/* UNLOCK GATE / PLAN SELECTION SECTION */}
           {user ? (
-            /* User already authenticated */
-            <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-              <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
-                <Icon name="check" size={28} />
-              </div>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Ready to Activate in Your Account</h2>
-              <p className="sub-text" style={{ maxWidth: '520px', margin: '0 auto 1.5rem auto' }}>
-                Save this calibrated baseline directly to your profile. Daily check-ins and trend tracking will reflect this pacing model immediately.
-              </p>
-
-              {unlockError && <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>{unlockError}</div>}
-
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            user.role === 'premium' ? (
+              /* Logged-in user already has Healthy360 Plus */
+              <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
+                <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
+                  <Icon name="check" size={28} />
+                </div>
+                <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Your Personalized Plan Is Ready</h2>
+                <p className="sub-text" style={{ maxWidth: '520px', margin: '0 auto 1.5rem auto' }}>
+                  Save your calibrated health baseline to update your daily check-ins, trends, and Plus generators.
+                </p>
+                {unlockError && <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>{unlockError}</div>}
                 <button
                   type="button"
                   className="submit-btn"
                   style={{ padding: '0.8rem 2rem', fontSize: '1.05rem', fontWeight: 600 }}
-                  onClick={handleLoggedInSave}
+                  onClick={() => handleLoggedInSave(false)}
                   disabled={submitting}
                 >
-                  {submitting ? 'Saving...' : 'Save Baseline & Go to Today’s Dashboard'}
+                  {submitting ? 'Saving...' : 'Save Profile & Go to Dashboard'}
                 </button>
-                {user.role === 'registered' && (
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ padding: '0.8rem 1.5rem', fontSize: '1.05rem', fontWeight: 600 }}
-                    onClick={() => navigate('/subscription')}
-                  >
-                    Upgrade to Plus
-                  </button>
-                )}
               </div>
-            </div>
+            ) : (
+              /* Logged-in Core user: compare Core vs Plus and save with chosen plan */
+              <div className="card" style={{ padding: '2rem' }}>
+                <div style={{ textAlign: 'center', maxWidth: '620px', margin: '0 auto 1.5rem auto' }}>
+                  <span className="role-badge role-registered" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
+                    CHOOSE YOUR PLAN
+                  </span>
+                  <h2 style={{ fontSize: '1.6rem', margin: '0 0 0.5rem 0' }}>Choose a Plan to Save Your Profile</h2>
+                  <p className="sub-text" style={{ margin: 0 }}>
+                    Save your calibrated health baseline with our free Core Plan, or save and upgrade to Healthy360 Plus to unlock unlimited planning tools.
+                  </p>
+
+                  {/* Billing cycle toggle for Plus comparison */}
+                  <div style={{ display: 'inline-flex', background: '#f3f4f6', padding: '0.3rem', borderRadius: '999px', border: '1px solid #e5e7eb', marginTop: '1.15rem' }}>
+                    <button
+                      type="button"
+                      style={{
+                        padding: '0.4rem 1rem',
+                        borderRadius: '999px',
+                        border: 'none',
+                        background: billingCycle === 'monthly' ? '#ffffff' : 'transparent',
+                        color: billingCycle === 'monthly' ? '#111827' : '#6b7280',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => setBillingCycle('monthly')}
+                    >
+                      Monthly ({plusPlanPricing.currency} ${plusPlanPricing.monthly.toFixed(2)}/mo)
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        padding: '0.4rem 1rem',
+                        borderRadius: '999px',
+                        border: 'none',
+                        background: billingCycle === 'annual' ? '#ffffff' : 'transparent',
+                        color: billingCycle === 'annual' ? '#111827' : '#6b7280',
+                        fontWeight: 600,
+                        fontSize: '0.85rem',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => setBillingCycle('annual')}
+                    >
+                      Annual ({plusPlanPricing.currency} ${plusPlanPricing.annual.toFixed(2)}/yr · {plusPlanPricing.savings || 'Save 20%'})
+                    </button>
+                  </div>
+                </div>
+
+                {unlockError && <div className="alert-error" role="alert" style={{ marginBottom: '1.25rem' }}>{unlockError}</div>}
+
+                <div className="responsive-card-grid" style={{ gap: '1.25rem', alignItems: 'stretch' }}>
+                  {/* Core Plan Option */}
+                  <div style={{ border: '1px solid #e5e7eb', borderRadius: '14px', padding: '1.4rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#ffffff' }}>
+                    <div>
+                      <span className="role-badge role-registered" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
+                        CORE PLAN
+                      </span>
+                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem' }}>Healthy360 Core</h3>
+                      <div style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.85rem' }}>
+                        {plusPlanPricing.currency} $0 <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#6b7280' }}>/ free forever</span>
+                      </div>
+                      <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1.25rem 0', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', color: '#374151' }}>
+                        {CORE_PLAN_FEATURES.map((feat) => (
+                          <li key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
+                            <span style={{ color: '#10b981', marginTop: '2px' }}><Icon name="check" size={15} /></span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      style={{ width: '100%', padding: '0.75rem', fontWeight: 600 }}
+                      onClick={() => handleLoggedInSave(false)}
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Saving...' : 'Save Baseline with Core Plan'}
+                    </button>
+                  </div>
+
+                  {/* Plus Plan Option */}
+                  <div style={{ border: '2px solid #10b981', borderRadius: '14px', padding: '1.4rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#fafdfb', position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: '-11px', right: '16px', background: '#10b981', color: '#ffffff', fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.6rem', borderRadius: '999px' }}>
+                      RECOMMENDED
+                    </div>
+                    <div>
+                      <span className="role-badge role-premium" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
+                        HEALTHY360 PLUS
+                      </span>
+                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem' }}>Healthy360 Plus</h3>
+                      <div style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.85rem' }}>
+                        {plusPlanPricing.currency} ${(billingCycle === 'annual' ? plusPlanPricing.annual : plusPlanPricing.monthly).toFixed(2)}{' '}
+                        <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#6b7280' }}>
+                          {billingCycle === 'annual' ? '/ year' : '/ month'}
+                        </span>
+                      </div>
+                      <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem 0', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', color: '#374151' }}>
+                        {PLUS_PLAN_FEATURES.map((feat) => (
+                          <li key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
+                            <span style={{ color: '#10b981', marginTop: '2px' }}><Icon name="check" size={15} /></span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div style={{ fontSize: '0.76rem', color: '#065f46', background: '#ecfdf5', padding: '0.45rem 0.65rem', borderRadius: '8px', marginBottom: '1rem' }}>
+                        Simulated checkout · Cancel renewal anytime
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="submit-btn"
+                      style={{ width: '100%', padding: '0.75rem', fontWeight: 700 }}
+                      onClick={() => handleLoggedInSave(true)}
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Saving & Upgrading...' : 'Save Baseline & Upgrade to Plus'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
           ) : (
             /* Unregistered User Gate */
             <div className="card" style={{ border: '2px solid #2563eb', padding: '2rem' }}>
               <div style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto 1.5rem auto' }}>
                 <span className="role-badge role-registered" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
-                  UNLOCK YOUR PROTOCOL
+                  CHOOSE YOUR PLAN
                 </span>
                 <h2 style={{ fontSize: '1.6rem', marginBottom: '0.5rem' }}>
-                  Save Your Blueprint & Start Today
+                  Save Your Plan &amp; Create Your Account
                 </h2>
                 <p className="sub-text" style={{ margin: 0 }}>
-                  Create an account to persist your baseline and receive daily pacing check-ins. Choose Core (Free) or Plus to unlock all custom generators.
+                  Start free with the Core Plan or unlock unlimited workout and meal generators with Healthy360 Plus.
                 </p>
+              </div>
+
+              {/* Compact Core vs Plus feature comparison */}
+              <div className="responsive-card-grid" style={{ gap: '1rem', marginBottom: '1.5rem' }}>
+                <div style={{ background: '#f9fafb', border: `1.5px solid ${unlockMode === 'free' ? '#2563eb' : '#e5e7eb'}`, borderRadius: '10px', padding: '1rem', cursor: 'pointer' }} onClick={() => setUnlockMode('free')}>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.35rem' }}>Core Plan · {plusPlanPricing.currency} $0</div>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem', color: '#4b5563' }}>
+                    {CORE_PLAN_FEATURES.map((feat) => (
+                      <li key={feat}>✓ {feat}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div style={{ background: '#f0fdf4', border: `1.5px solid ${unlockMode === 'plus' ? '#10b981' : '#bbf7d0'}`, borderRadius: '10px', padding: '1rem', cursor: 'pointer' }} onClick={() => setUnlockMode('plus')}>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#065f46', marginBottom: '0.35rem' }}>
+                    Plus Plan · {plusPlanPricing.currency} ${plusPlanPricing.monthly.toFixed(2)}/mo
+                  </div>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem', color: '#065f46' }}>
+                    {PLUS_PLAN_FEATURES.map((feat) => (
+                      <li key={feat}>✓ {feat}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
 
               {/* Mode Toggle: Free vs Plus */}
@@ -1185,7 +1365,7 @@ export default function OnboardingPage() {
                         }}
                         onClick={() => setBillingCycle('annual')}
                       >
-                        Annual SGD $95.00/yr (Save 20%)
+                        Annual {plusPlanPricing.currency} ${plusPlanPricing.annual.toFixed(2)}/yr{plusPlanPricing.savings ? ` (${plusPlanPricing.savings})` : ''}
                       </button>
                       <button
                         type="button"
@@ -1202,7 +1382,7 @@ export default function OnboardingPage() {
                         }}
                         onClick={() => setBillingCycle('monthly')}
                       >
-                        Monthly SGD $9.90/mo
+                        Monthly {plusPlanPricing.currency} ${plusPlanPricing.monthly.toFixed(2)}/mo
                       </button>
                     </div>
                   </div>
@@ -1343,7 +1523,7 @@ export default function OnboardingPage() {
                   {submitting
                     ? 'Setting Up Your Profile...'
                     : unlockMode === 'plus'
-                    ? `Purchase Plus (SGD $${billingCycle === 'annual' ? '95.00' : '9.90'}) & Unlock Protocol`
+                    ? `Purchase Plus (${plusPlanPricing.currency} $${(billingCycle === 'annual' ? plusPlanPricing.annual : plusPlanPricing.monthly).toFixed(2)}) & Unlock Protocol`
                     : 'Register Free & Unlock My Protocol'}
                 </button>
 

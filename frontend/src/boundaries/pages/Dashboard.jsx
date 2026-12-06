@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import { useWorkout } from '../../controls/context/WorkoutContext';
+import { isNativeApp } from '../../controls/platform';
 import ShapBreakdown from '../components/ShapBreakdown';
 import WhatIfExplorer from '../components/WhatIfExplorer';
-import { getPremiumPlans } from '../api';
+import { getPremiumPlans, APK_DOWNLOAD_URL } from '../api';
 import Icon from '../components/Icon';
 
 const Trends = lazy(() => import('../components/Trends'));
@@ -13,6 +14,7 @@ export default function Dashboard() {
   const { user, latest, history, error, rewardToast, clearRewardToast, updateRecommendationAdherence, importSampleWearable } = useApp();
   const { openTrackerPreview } = useWorkout();
   const navigate = useNavigate();
+  const nativeApp = isNativeApp();
 
   // Tabbed view state: 'plan' | 'explain' | 'trends' | 'feedback'
   const [activeTab, setActiveTab] = useState('plan');
@@ -154,16 +156,18 @@ export default function Dashboard() {
             <Icon name="trophy" size={15} />
             {(user?.points_balance ?? 0).toLocaleString()} pts
           </Link>
-          <button
-            type="button"
-            className="btn-outline"
-            style={{ padding: '0.5rem 1rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-            onClick={handleQuickWearableSync}
-            disabled={syncingWearable}
-          >
-            <Icon name="refresh" size={15} />
-            {syncingWearable ? 'Syncing...' : 'Sync Wearable'}
-          </button>
+          {nativeApp && (
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '0.5rem 1rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+              onClick={handleQuickWearableSync}
+              disabled={syncingWearable}
+            >
+              <Icon name="refresh" size={15} />
+              {syncingWearable ? 'Syncing...' : 'Sync Wearable'}
+            </button>
+          )}
           <Link to="/checkin" className="submit-btn" style={{ padding: '0.5rem 1.15rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
             <Icon name="sliders" size={15} />
             Daily Check-In
@@ -205,15 +209,19 @@ export default function Dashboard() {
           </div>
           <h2 style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>No Plan Generated Yet for Today</h2>
           <p className="sub-text" style={{ maxWidth: '480px', margin: '0 auto 1.75rem auto', lineHeight: 1.5 }}>
-            Complete your quick 30-second biometric check-in or sync your wearable band to run today’s XGBoost machine learning model.
+            {nativeApp
+              ? 'Complete your quick 30-second biometric check-in or sync your wearable band to run today’s XGBoost machine learning model.'
+              : 'Complete your quick 30-second biometric check-in or import historical CSV/JSON logs to run today’s XGBoost machine learning model.'}
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <Link to="/checkin" className="submit-btn" style={{ padding: '0.75rem 2rem', fontSize: '1rem', fontWeight: 600 }}>
               Start Today’s Check-In
             </Link>
-            <button type="button" className="btn-outline" onClick={handleQuickWearableSync} disabled={syncingWearable} style={{ padding: '0.75rem 1.5rem', fontSize: '1rem' }}>
-              {syncingWearable ? 'Syncing...' : 'Sync Wearable Device'}
-            </button>
+            {nativeApp && (
+              <button type="button" className="btn-outline" onClick={handleQuickWearableSync} disabled={syncingWearable} style={{ padding: '0.75rem 1.5rem', fontSize: '1rem' }}>
+                {syncingWearable ? 'Syncing...' : 'Sync Wearable Device'}
+              </button>
+            )}
           </div>
         </section>
       ) : (
@@ -268,29 +276,58 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* One-Tap Closed-Loop Start Session Pre-Fill */}
+            {/* One-Tap Closed-Loop Start Session Pre-Fill (Mobile) or Log/Upload Link (Web) */}
             <div style={{ marginBottom: '1.15rem' }}>
-              <button
-                type="button"
-                className="submit-btn mobile-w-full"
-                onClick={handleStartRecommendedSession}
-                style={{
-                  background: '#10b981',
-                  color: '#ffffff',
-                  fontSize: '1rem',
-                  fontWeight: 700,
-                  padding: '0.8rem 1.4rem',
-                  width: '100%',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  borderRadius: '12px',
-                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-                }}
-              >
-                <Icon name="play" size={18} /> Start Recommended Session (Pre-Filled)
-              </button>
+              {nativeApp ? (
+                <button
+                  type="button"
+                  className="submit-btn mobile-w-full"
+                  onClick={handleStartRecommendedSession}
+                  style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    fontSize: '1rem',
+                    fontWeight: 700,
+                    padding: '0.8rem 1.4rem',
+                    width: '100%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.5rem',
+                    borderRadius: '12px',
+                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+                  }}
+                >
+                  <Icon name="play" size={18} /> Start Recommended Session (Pre-Filled)
+                </button>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  <Link
+                    to="/log"
+                    className="submit-btn mobile-w-full"
+                    style={{
+                      background: '#10b981',
+                      color: '#ffffff',
+                      fontSize: '1rem',
+                      fontWeight: 700,
+                      padding: '0.8rem 1.4rem',
+                      width: '100%',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.5rem',
+                      borderRadius: '12px',
+                      textDecoration: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <Icon name="activity" size={18} /> Log or Upload Today’s Session
+                  </Link>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b', textAlign: 'center' }}>
+                    Live session recording is available on the Healthy360 Android App (<a href={APK_DOWNLOAD_URL} download="Healthy360.apk" style={{ color: '#059669', fontWeight: 600 }}>Download APK</a>).
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Adherence Quick Tracker */}

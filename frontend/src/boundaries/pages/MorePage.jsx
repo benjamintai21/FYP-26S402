@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
+import { isNativeApp } from '../../controls/platform';
 import Icon from '../components/Icon';
 
 function NavCard({ to, icon, title, description, badge }) {
@@ -72,6 +73,7 @@ function NavCard({ to, icon, title, description, badge }) {
 export default function MorePage() {
   const { user } = useApp();
   const member = user && ['registered', 'premium'].includes(user.role);
+  const nativeApp = isNativeApp();
 
   return (
     <main className="dashboard-container narrow">
@@ -142,8 +144,10 @@ export default function MorePage() {
             <NavCard
               to="/checkin"
               icon="sliders"
-              title="Daily Biometrics & Wearable Sync"
-              description="Log today's sleep, resting heart rate, steps, and fatigue or sync your wearable device."
+              title={nativeApp ? 'Daily Biometrics & Wearable Sync' : 'Daily Biometrics & Batch Import'}
+              description={nativeApp
+                ? "Log today's sleep, resting heart rate, steps, and fatigue or sync your wearable device."
+                : "Log today's sleep, resting heart rate, steps, and fatigue or import historical CSV/JSON files."}
             />
           )}
 
@@ -156,13 +160,13 @@ export default function MorePage() {
             />
           )}
 
-          {user?.role === 'premium' && (
+          {member && (
             <NavCard
               to="/premium"
               icon="sparkles"
               title="Plus Generators Hub"
               description="On-demand personalized walking, cycling, yoga, and dietary meal plans tailored to your recovery state."
-              badge="PLUS"
+              badge={user?.role === 'premium' ? 'PLUS' : '2 FREE/MO'}
             />
           )}
 
@@ -211,12 +215,14 @@ export default function MorePage() {
             description="Singapore Personal Data Protection Act (PDPA) guarantees, telemetry data usage, and user data rights."
           />
 
-          <NavCard
-            to="/dev-reset"
-            icon="refresh"
-            title="Developer Seed & Reset"
-            description="Quick utility for evaluators and testers to reseed test users, sample biometrics, and test accounts."
-          />
+          {!nativeApp && (
+            <NavCard
+              to="/dev-reset"
+              icon="refresh"
+              title="Developer Seed & Reset"
+              description="Quick utility for evaluators and testers to reseed test users, sample biometrics, and test accounts."
+            />
+          )}
         </div>
       </section>
     </main>

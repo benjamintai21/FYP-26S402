@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
-import { getMetabolicSummary } from '../api';
+import { isNativeApp } from '../../controls/platform';
+import { getMetabolicSummary, APK_DOWNLOAD_URL } from '../api';
 import MetricForm from '../components/MetricForm';
 import { DEFAULT_BASELINE } from '../../entities/constants';
 import Icon from '../components/Icon';
@@ -17,6 +18,7 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 export default function CheckInPage() {
   const { user, generatePlan, importSampleWearable, importData, importDataCsv, loading, error } = useApp();
   const navigate = useNavigate();
+  const nativeApp = isNativeApp();
 
   const [metabolic, setMetabolic] = useState(null);
   useEffect(() => {
@@ -100,7 +102,9 @@ export default function CheckInPage() {
         </div>
         <h1 style={{ margin: 0, fontSize: '2rem' }}>Daily Check-In</h1>
         <p className="sub-text">
-          Sync your wearable or log today’s biometrics to generate your adaptive XGBoost plan.
+          {nativeApp
+            ? 'Sync your wearable or log today’s biometrics to generate your adaptive XGBoost plan.'
+            : 'Log today’s biometrics manually or import historical wearable CSV/JSON files for your adaptive XGBoost plan.'}
         </p>
       </header>
 
@@ -110,45 +114,59 @@ export default function CheckInPage() {
         </div>
       )}
 
-      {/* 1. WEARABLE SYNC CARD */}
-      <section className="card" style={{ border: '1.5px solid #10b981', background: '#fcfdfd' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#065f46', fontWeight: 700, fontSize: '0.85rem', textTransform: 'uppercase' }}>
-              <Icon name="refresh" size={15} /> Wearable Device Integration
+      {/* 1. WEARABLE SYNC CARD (Mobile App Only) OR WEB CSV/APK NOTICE */}
+      {nativeApp ? (
+        <section className="card" style={{ border: '1.5px solid #10b981', background: '#fcfdfd' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#065f46', fontWeight: 700, fontSize: '0.85rem', textTransform: 'uppercase' }}>
+                <Icon name="refresh" size={15} /> Wearable Device Integration
+              </div>
+              <h2 style={{ fontSize: '1.25rem', margin: '0.25rem 0' }}>Sync Connected Smartwatch / Band</h2>
+              <p className="sub-text" style={{ margin: 0, fontSize: '0.9rem' }}>
+                Automatically ingest today’s steps, resting heart rate, and sleep duration into your AI pacing model.
+              </p>
             </div>
-            <h2 style={{ fontSize: '1.25rem', margin: '0.25rem 0' }}>Sync Connected Smartwatch / Band</h2>
-            <p className="sub-text" style={{ margin: 0, fontSize: '0.9rem' }}>
-              Automatically ingest today’s steps, resting heart rate, and sleep duration into your AI pacing model.
+            <button
+              type="button"
+              className="submit-btn mobile-w-full"
+              style={{ width: 'auto', padding: '0.65rem 1.4rem', fontSize: '0.95rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+              onClick={handleWearableSync}
+              disabled={wearableLoading || loading}
+            >
+              <Icon name="refresh" size={16} />
+              {wearableLoading ? 'Syncing Device...' : 'Sync sample wearable'}
+            </button>
+          </div>
+
+          {wearableMessage && (
+            <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span>✓ {wearableMessage}</span>
+              <Link to="/dashboard" className="btn-outline btn-sm" style={{ background: '#ffffff' }}>
+                View Today’s Recommendation →
+              </Link>
+            </div>
+          )}
+
+          {wearableError && (
+            <div className="alert-error" role="alert" style={{ marginTop: '1rem' }}>
+              {wearableError}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="apk-inline-banner">
+          <div>
+            <strong>Live wearable device sync is available on the Healthy360 Android App</strong>
+            <p className="sub-text" style={{ margin: '0.15rem 0 0', fontSize: '0.82rem' }}>
+              On the web version, enter today’s biometrics below or import exported CSV/JSON logs at the bottom of this page.
             </p>
           </div>
-          <button
-            type="button"
-            className="submit-btn mobile-w-full"
-            style={{ width: 'auto', padding: '0.65rem 1.4rem', fontSize: '0.95rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-            onClick={handleWearableSync}
-            disabled={wearableLoading || loading}
-          >
-            <Icon name="refresh" size={16} />
-            {wearableLoading ? 'Syncing Device...' : 'Sync sample wearable'}
-          </button>
-        </div>
-
-        {wearableMessage && (
-          <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <span>✓ {wearableMessage}</span>
-            <Link to="/dashboard" className="btn-outline btn-sm" style={{ background: '#ffffff' }}>
-              View Today’s Recommendation →
-            </Link>
-          </div>
-        )}
-
-        {wearableError && (
-          <div className="alert-error" role="alert" style={{ marginTop: '1rem' }}>
-            {wearableError}
-          </div>
-        )}
-      </section>
+          <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="btn-outline btn-sm" style={{ whiteSpace: 'nowrap', textDecoration: 'none', borderColor: '#10b981', color: '#065f46', background: '#ffffff', fontWeight: 700 }}>
+            Download APK
+          </a>
+        </section>
+      )}
 
       {/* 2. MANUAL BIOMETRIC SLIDERS */}
       <MetricForm
