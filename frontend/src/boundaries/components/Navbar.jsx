@@ -14,10 +14,15 @@ const MEMBER_MOBILE_TABS = [
   { to: '/profile', label: 'You', icon: 'user' },
 ];
 
-const PORTAL_MOBILE_TABS = [
+const BUSINESS_MOBILE_TABS = [
   { to: '/business', label: 'Portal', icon: 'home' },
   { to: '/marketplace', label: 'Explore', icon: 'compass' },
   { to: '/profile', label: 'Profile', icon: 'user' },
+];
+
+const ADMIN_MOBILE_TABS = [
+  { to: '/admin', label: 'Admin', icon: 'shield' },
+  { to: '/more', label: 'Tools', icon: 'compass' },
 ];
 
 export default function Navbar() {
@@ -38,13 +43,15 @@ export default function Navbar() {
 
   const linkClass = ({ isActive }) => (isActive ? 'active' : undefined);
   const isOnboardingRoute = pathname === '/onboarding';
-  const isAuthRoute = ['/login', '/business/login', '/admin/login', '/register', '/business/register', '/forgot-password', '/reset-password'].includes(pathname);
-  const showMobileTabs = !isAuthRoute && !['/onboarding', '/dev-reset'].includes(pathname);
+  const isAuthRoute = ['/login', '/business/login', '/admin/login', '/register', '/business/register', '/forgot-password', '/reset-password', '/dev-reset'].includes(pathname);
+  const showMobileTabs = !isAuthRoute && pathname !== '/onboarding';
   const member = user && MEMBER_ROLES.includes(user.role);
   const portalPath = user
     ? homeForRole(user.role)
     : (nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/');
-  const mobileTabs = member ? MEMBER_MOBILE_TABS : PORTAL_MOBILE_TABS;
+  const mobileTabs = member
+    ? MEMBER_MOBILE_TABS
+    : (user?.role === 'admin' ? ADMIN_MOBILE_TABS : BUSINESS_MOBILE_TABS);
   const showTopApkBanner = !nativeApp && !apkBannerDismissed && (!user || member);
 
   const dismissApkBanner = () => {
@@ -130,7 +137,7 @@ export default function Navbar() {
               ) : (
                 <>
                   <li><NavLink to={portalPath} className={linkClass}>{user.role === 'business' ? 'Business Portal' : 'Admin Portal'}</NavLink></li>
-                  <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
+                  {user.role === 'business' && <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>}
                 </>
               )
             ) : (

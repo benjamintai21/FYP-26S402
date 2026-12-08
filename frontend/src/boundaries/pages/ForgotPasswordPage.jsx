@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { requestPasswordReset } from '../api';
+import Icon from '../components/Icon';
+import PortalAuthHero from '../components/PortalAuthHero';
+import { isNativeApp, hasMobileAccountHistory } from '../../controls/platform';
 
 export default function ForgotPasswordPage() {
+  const nativeApp = isNativeApp();
+  const brandHome = nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/';
+  const showSplitPortalHero = !nativeApp;
+
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -24,27 +31,65 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="dashboard-container narrow">
-      <header className="page-header">
-        <h1>Forgot password</h1>
-        <p>Enter your email to receive a password reset token.</p>
-      </header>
-      {message && <p role="status">{message}</p>}
-      {error && <p className="alert-error" role="alert">{error}</p>}
-      <section className="card">
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="reset-email">Account email</label>
-            <input id="reset-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+    <main className={showSplitPortalHero ? 'auth-split-wrap' : 'auth-wrap'}>
+      {showSplitPortalHero && <PortalAuthHero portal="member" />}
+      <section className="auth-card">
+        <div className="auth-card-topbar">
+          <Link to={brandHome} className="auth-brand" aria-label="Healthy360 home">
+            <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
+            <span>Healthy<span>360</span></span>
+          </Link>
+          {!nativeApp && (
+            <Link to="/" className="auth-home-pill">
+              &larr; Home
+            </Link>
+          )}
+        </div>
+
+        <div className="auth-heading">
+          <h1>Forgot password</h1>
+          <p>Enter your account email to receive a password reset token.</p>
+        </div>
+
+        {message && (
+          <div className="auth-promo-banner" role="status">
+            {message}
           </div>
-          <button className="submit-btn" type="submit" disabled={busy}>
-            {busy ? 'Sending...' : 'Send reset token'}
+        )}
+        {error && <div className="alert-error" role="alert">{error}</div>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group auth-field">
+            <label htmlFor="reset-email">Account email</label>
+            <div className="auth-input-wrap">
+              <Icon name="mail" size={19} />
+              <input
+                id="reset-email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <button className="submit-btn auth-submit" type="submit" disabled={busy}>
+            {busy ? 'Sending...' : <>Send reset token <Icon name="arrow" size={19} /></>}
           </button>
         </form>
+
+        <div className="auth-trust"><Icon name="lock" size={15} /> SHA-256 protected 15-minute reset tokens</div>
+
+        <p className="auth-switch">
+          Already have a reset token? <Link to="/reset-password">Enter token</Link>
+        </p>
+        <p className="auth-switch auth-switch-divider">
+          Remembered your password? <Link to="/login">Back to Log In</Link>
+        </p>
       </section>
-      <p className="sub-text">
-        <Link to="/login">Back to login</Link>
-      </p>
     </main>
   );
 }

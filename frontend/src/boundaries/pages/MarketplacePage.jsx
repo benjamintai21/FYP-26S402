@@ -205,13 +205,36 @@ export default function MarketplacePage() {
       {/* HEADER */}
       <header className="page-header" style={{ marginBottom: 0 }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
-          <Icon name="compass" size={14} /> Community & Partner Ecosystem
+          <Icon name="compass" size={14} /> Community &amp; Partner Ecosystem
         </div>
-        <h1 style={{ margin: 0, fontSize: '2.2rem' }}>Explore & Discover</h1>
+        <h1 style={{ margin: 0, fontSize: '2.2rem' }}>Explore &amp; Discover</h1>
         <p className="sub-text" style={{ fontSize: '1rem', marginTop: '0.25rem' }}>
           Join community workouts, book local fitness coaching, browse partner tips, and join step challenges.
         </p>
       </header>
+
+      {user?.role === 'business' && (
+        <section
+          className="card"
+          style={{
+            background: '#f0f4fa',
+            border: '1px solid #c5d4ea',
+            padding: '0.9rem 1.2rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ color: '#0b1b34', fontSize: '0.9rem', fontWeight: 500 }}>
+            <strong>Partner Preview Mode:</strong> Read-only view of how your offerings appear to Healthy360 members.
+          </span>
+          <Link to="/business" className="btn-outline btn-sm" style={{ textDecoration: 'none' }}>
+            &larr; Back to Partner Portal
+          </Link>
+        </section>
+      )}
 
       {/* EVENT NOTIFICATIONS ALERT */}
       {notifications.length > 0 && (
@@ -644,9 +667,13 @@ export default function MarketplacePage() {
       {(activeCategory === 'all' || activeCategory === 'challenges') && (
         <section>
           <div style={{ marginBottom: '1rem' }}>
-            <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Community Step Challenges & Cohorts</h2>
+            <h2 style={{ fontSize: '1.4rem', margin: 0 }}>
+              {member ? 'Community Step Challenges & Cohorts' : 'Community Step Challenges'}
+            </h2>
             <p className="sub-text" style={{ margin: '0.2rem 0 0 0' }}>
-              Compete on public leaderboards under a privacy-safe pseudonym, or opt in to anonymous business research cohorts.
+              {member
+                ? 'Compete on public leaderboards under a privacy-safe pseudonym, or opt in to anonymous business research cohorts.'
+                : 'Live community leaderboards powered by privacy-safe pseudonyms.'}
             </p>
           </div>
           <Community member={Boolean(member)} />

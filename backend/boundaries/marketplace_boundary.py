@@ -52,7 +52,7 @@ def event_notifications():
 
 @marketplace_bp.route('/api/challenges', methods=['GET'])
 def public_challenges():
-    body, status = public_challenges_ctrl()
+    body, status = public_challenges_ctrl(request.headers.get('Authorization', ''), verify_token)
     return jsonify(body), status
 
 
@@ -75,7 +75,7 @@ def challenge_leaderboard(challenge_id):
 
 @marketplace_bp.route('/api/cohorts', methods=['GET'])
 def public_cohorts():
-    body, status = public_cohorts_ctrl()
+    body, status = public_cohorts_ctrl(request.headers.get('Authorization', ''), verify_token)
     return jsonify(body), status
 
 

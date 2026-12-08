@@ -658,13 +658,32 @@ def event_notifications_ctrl(user_id: str):
         db.close()
 
 
-def public_challenges_ctrl():
+def _resolve_optional_user(db, auth_header: str, verify_token_fn):
+    if not auth_header or not verify_token_fn or not auth_header.startswith('Bearer '):
+        return None
+    token_data = verify_token_fn(auth_header.replace('Bearer ', ''))
+    if not token_data:
+        return None
+    return db.query(User).filter(User.user_id == token_data.get('sub')).first()
+
+
+def public_challenges_ctrl(auth_header: str = '', verify_token_fn=None):
     db = SessionLocal()
     try:
+        user_obj = _resolve_optional_user(db, auth_header, verify_token_fn)
+        joined_ids = {
+            row.challenge_id
+            for row in db.query(ChallengeEntry.challenge_id).filter_by(user_id=user_obj.id).filter(
+                ChallengeEntry.participant_token.isnot(None)
+            ).all()
+        } if user_obj else set()
         rows = db.query(Challenge, User.name).join(User, Challenge.business_user_id == User.id).filter(
             User.is_active.is_(True), Challenge.end_date >= date.today()
         ).all()
-        return {'challenges': [{**challenge_payload(challenge), 'business': name} for challenge, name in rows]}, 200
+        return {'challenges': [
+            {**challenge_payload(challenge), 'business': name, 'joined': challenge.challenge_id in joined_ids}
+            for challenge, name in rows
+        ]}, 200
     finally:
         db.close()
 
@@ -782,11 +801,23 @@ def challenge_leaderboard_ctrl(challenge_id: int, auth_header: str, verify_token
         db.close()
 
 
-def public_cohorts_ctrl():
+def public_cohorts_ctrl(auth_header: str = '', verify_token_fn=None):
     db = SessionLocal()
     try:
+        user_obj = _resolve_optional_user(db, auth_header, verify_token_fn)
+        joined_ids = set()
+        if user_obj:
+            profile = db.query(UserProfile).filter_by(user_id=user_obj.id).first()
+            if profile:
+                joined_ids = {
+                    row.cohort_id
+                    for row in db.query(CohortMember.cohort_id).filter_by(pseudonym_token=profile.pseudonym_token).all()
+                }
         rows = db.query(Cohort, User.name).join(User, Cohort.business_user_id == User.id).filter(User.is_active.is_(True)).all()
-        return {'cohorts': [{'id': cohort.cohort_id, 'name': cohort.cohort_name, 'business': name} for cohort, name in rows]}, 200
+        return {'cohorts': [
+            {'id': cohort.cohort_id, 'name': cohort.cohort_name, 'business': name, 'joined': cohort.cohort_id in joined_ids}
+            for cohort, name in rows
+        ]}, 200
     finally:
         db.close()
 

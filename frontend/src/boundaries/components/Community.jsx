@@ -24,8 +24,8 @@ export default function Community({ member }) {
   const [joinedCohorts, setJoinedCohorts] = useState({});
   const [joinModalChallenge, setJoinModalChallenge] = useState(null);
   const [modalConsent, setModalConsent] = useState(false);
-  const [challengeConsent, setChallengeConsent] = useState(false);
-  const [cohortConsent, setCohortConsent] = useState(false);
+  const [joinModalCohort, setJoinModalCohort] = useState(null);
+  const [cohortModalConsent, setCohortModalConsent] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [loadingBoard, setLoadingBoard] = useState(false);
   const [message, setMessage] = useState('');
@@ -51,8 +51,11 @@ export default function Community({ member }) {
       .then(([a, b]) => {
         if (!active) return;
         const list = a.challenges || [];
+        const cohortList = b.cohorts || [];
         setChallenges(list);
-        setCohorts(b.cohorts || []);
+        setCohorts(cohortList);
+        setJoinedChallenges(Object.fromEntries(list.map((c) => [c.id, Boolean(c.joined)])));
+        setJoinedCohorts(Object.fromEntries(cohortList.map((c) => [c.id, Boolean(c.joined)])));
         if (list.length > 0) {
           setSelectedChallengeId(list[0].id);
           getLeaderboard(list[0].id)
@@ -138,41 +141,14 @@ export default function Community({ member }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fef3c7', color: '#92400e', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-              <Icon name="trophy" size={14} /> LIVE STEP CHALLENGES
+              <Icon name="trophy" size={14} /> LIVE CHALLENGES
             </div>
-            <h2 style={{ margin: 0, fontSize: '1.35rem' }}>Community Challenges & Standings</h2>
+            <h2 style={{ margin: 0, fontSize: '1.35rem' }}>Community Challenges &amp; Standings</h2>
             <p className="sub-text" style={{ margin: '0.25rem 0 0 0', fontSize: '0.88rem' }}>
-              Compete using your non-simulated daily step logs (capped at 20,000 steps/day) under a privacy-safe pseudonym.
+              Compete using your non-simulated activity logs under a privacy-safe pseudonym. Withdraw anytime by clicking Leave.
             </p>
           </div>
         </div>
-
-        {member && (
-          <label
-            className="consent"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              background: challengeConsent ? '#fff7ed' : '#f8fafc',
-              border: `1px solid ${challengeConsent ? '#f97316' : '#e2e8f0'}`,
-              padding: '0.75rem 1rem',
-              borderRadius: '10px',
-              marginBottom: '1.25rem',
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={challengeConsent}
-              onChange={(e) => setChallengeConsent(e.target.checked)}
-              style={{ width: 'auto', margin: 0 }}
-            />
-            <span style={{ fontSize: '0.88rem', fontWeight: 500, color: '#1e293b' }}>
-              I consent to displaying my pseudonymous step score on public challenge leaderboards (withdraw anytime).
-            </span>
-          </label>
-        )}
 
         {challenges.length === 0 ? (
           <p className="sub-text">No active challenges available right now.</p>
@@ -240,12 +216,8 @@ export default function Community({ member }) {
                           style={{ padding: '0.45rem 0.75rem', fontSize: '0.85rem', borderColor: '#f97316', color: '#ea580c' }}
                           disabled={busyId === `ch-${challenge.id}`}
                           onClick={() => {
-                            if (challengeConsent) {
-                              handleJoinChallenge(challenge);
-                            } else {
-                              setModalConsent(false);
-                              setJoinModalChallenge(challenge);
-                            }
+                            setModalConsent(false);
+                            setJoinModalChallenge(challenge);
                           }}
                         >
                           {busyId === `ch-${challenge.id}` ? 'Joining...' : 'Join (+50 pts)'}
@@ -384,39 +356,13 @@ export default function Community({ member }) {
         )}
       </section>
 
-      {/* OPT-IN RESEARCH COHORTS */}
+      {/* OPT-IN RESEARCH COHORTS (MEMBERS ONLY) */}
+      {member && (
       <section className="card" style={{ padding: '1.5rem' }}>
         <h2 style={{ margin: '0 0 0.35rem 0', fontSize: '1.25rem' }}>Opt-In Partner Analytics Cohorts</h2>
         <p className="sub-text" style={{ margin: '0 0 1rem 0', fontSize: '0.88rem' }}>
           Share your non-simulated sleep and step trends from the last 30 days with wellness partners. Results are k-anonymized (suppressed below 5 contributors). You may withdraw consent anytime.
         </p>
-
-        {member && (
-          <label
-            className="consent"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              background: cohortConsent ? '#fff7ed' : '#f8fafc',
-              border: `1px solid ${cohortConsent ? '#f97316' : '#e2e8f0'}`,
-              padding: '0.75rem 1rem',
-              borderRadius: '10px',
-              marginBottom: '1rem',
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={cohortConsent}
-              onChange={(e) => setCohortConsent(e.target.checked)}
-              style={{ width: 'auto', margin: 0 }}
-            />
-            <span style={{ fontSize: '0.88rem', fontWeight: 500, color: '#1e293b' }}>
-              I consent to contributing my anonymized 30-day activity summary to a partner cohort I join.
-            </span>
-          </label>
-        )}
 
         {cohorts.length === 0 ? (
           <p className="sub-text">No opt-in cohorts available.</p>
@@ -425,42 +371,61 @@ export default function Community({ member }) {
             {cohorts.map((cohort) => {
               const isJoined = Boolean(joinedCohorts[cohort.id]);
               return (
-                <div key={cohort.id} className="card" style={{ border: '1px solid #e2e8f0', padding: '1.15rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div
+                  key={cohort.id}
+                  className="card"
+                  style={{
+                    border: isJoined ? '1.5px solid #f97316' : '1px solid #e2e8f0',
+                    padding: '1.15rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
                   <div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>{cohort.business}</div>
-                    <strong style={{ fontSize: '1rem', color: '#0f172a' }}>{cohort.name}</strong>
+                    <strong style={{ fontSize: '1rem', color: '#0f172a', display: 'block' }}>{cohort.name}</strong>
+                    {isJoined && (
+                      <span style={{ display: 'inline-block', marginTop: '0.25rem', fontSize: '0.75rem', fontWeight: 600, color: '#ea580c' }}>
+                        ✓ Consented · Sharing anonymized summary
+                      </span>
+                    )}
                   </div>
-                  {member && (
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      {isJoined ? (
-                        <button
-                          type="button"
-                          className="btn-outline btn-sm"
-                          style={{ color: '#dc2626', borderColor: '#fca5a5' }}
-                          disabled={busyId === `co-${cohort.id}`}
-                          onClick={() => handleCohortAction(cohort, 'leave')}
-                        >
-                          Withdraw Consent
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn-outline btn-sm"
-                          style={{ borderColor: '#f97316', color: '#ea580c', opacity: cohortConsent ? 1 : 0.55 }}
-                          disabled={!cohortConsent || busyId === `co-${cohort.id}`}
-                          onClick={() => handleCohortAction(cohort, 'join')}
-                        >
-                          Join Cohort
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    {isJoined ? (
+                      <button
+                        type="button"
+                        className="btn-outline btn-sm"
+                        style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+                        disabled={busyId === `co-${cohort.id}`}
+                        onClick={() => handleCohortAction(cohort, 'leave')}
+                      >
+                        {busyId === `co-${cohort.id}` ? 'Withdrawing...' : 'Withdraw Consent'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-outline btn-sm"
+                        style={{ borderColor: '#f97316', color: '#ea580c' }}
+                        disabled={busyId === `co-${cohort.id}`}
+                        onClick={() => {
+                          setCohortModalConsent(false);
+                          setJoinModalCohort(cohort);
+                        }}
+                      >
+                        Join Cohort
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
         )}
       </section>
+      )}
 
       {joinModalChallenge && (
         <div className="modal-overlay" onClick={() => setJoinModalChallenge(null)}>
@@ -487,12 +452,47 @@ export default function Community({ member }) {
                 disabled={!modalConsent || busyId === `ch-${joinModalChallenge.id}`}
                 onClick={async () => {
                   const ch = joinModalChallenge;
-                  setChallengeConsent(true);
                   setJoinModalChallenge(null);
                   await handleJoinChallenge(ch);
                 }}
               >
                 Confirm & Join Challenge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {joinModalCohort && (
+        <div className="modal-overlay" onClick={() => setJoinModalCohort(null)}>
+          <div className="modal" style={{ maxWidth: '460px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ margin: '0 0 0.4rem 0', fontSize: '1.25rem' }}>Join "{joinModalCohort.name}"</h2>
+            <p className="sub-text" style={{ margin: '0 0 1rem 0', fontSize: '0.88rem' }}>
+              Partner: <strong>{joinModalCohort.business}</strong>. Only k-anonymized (k &ge; 5) aggregate trends are shown; simulated logs are excluded.
+            </p>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0.85rem', marginBottom: '1.15rem', cursor: 'pointer', fontSize: '0.86rem' }}>
+              <input
+                type="checkbox"
+                checked={cohortModalConsent}
+                onChange={(e) => setCohortModalConsent(e.target.checked)}
+                style={{ width: 'auto', marginTop: '0.15rem' }}
+              />
+              <span>I consent under the PDPA to contributing my anonymized 30-day activity summary to this cohort (withdraw anytime).</span>
+            </label>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => setJoinModalCohort(null)}>Cancel</button>
+              <button
+                type="button"
+                className="submit-btn"
+                style={{ flex: 2 }}
+                disabled={!cohortModalConsent || busyId === `co-${joinModalCohort.id}`}
+                onClick={async () => {
+                  const co = joinModalCohort;
+                  setJoinModalCohort(null);
+                  await handleCohortAction(co, 'join');
+                }}
+              >
+                Confirm &amp; Join Cohort
               </button>
             </div>
           </div>
