@@ -12,7 +12,9 @@ from controls.marketplace_business_control import (
     business_event_registrations_ctrl,
     business_item_ctrl,
     business_items_ctrl,
+    business_overview_ctrl,
     business_products_ctrl,
+    business_update_product_ctrl,
     submit_article_ctrl,
 )
 
@@ -87,6 +89,14 @@ def business_analytics_export_pdf():
     return send_file(payload, mimetype='application/pdf', as_attachment=True, download_name=filename)
 
 
+@business_bp.route('/api/business/overview', methods=['GET'])
+@require_auth
+@require_roles('business')
+def business_overview():
+    body, status = business_overview_ctrl(request.user_id)
+    return jsonify(body), status
+
+
 @business_bp.route('/api/business/products', methods=['GET', 'POST'])
 @require_auth
 @require_roles('business')
@@ -95,11 +105,14 @@ def business_products():
     return jsonify(body), status
 
 
-@business_bp.route('/api/business/products/<int:product_id>', methods=['DELETE'])
+@business_bp.route('/api/business/products/<int:product_id>', methods=['PUT', 'DELETE'])
 @require_auth
 @require_roles('business')
-def business_delete_product(product_id):
-    body, status = business_delete_product_ctrl(request.user_id, product_id)
+def business_product_item(product_id):
+    if request.method == 'PUT':
+        body, status = business_update_product_ctrl(request.user_id, product_id, request.get_json(silent=True))
+    else:
+        body, status = business_delete_product_ctrl(request.user_id, product_id)
     return jsonify(body), status
 
 

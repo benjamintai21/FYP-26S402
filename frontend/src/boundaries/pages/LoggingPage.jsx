@@ -16,7 +16,7 @@ export default function LoggingPage() {
   return (
     <main className="dashboard-container narrow" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <header className="page-header" style={{ marginBottom: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="activity" size={14} /> Workout Studio
         </div>
         <h1 style={{ margin: 0, fontSize: '2rem' }}>Workout Tracker & Calendar</h1>

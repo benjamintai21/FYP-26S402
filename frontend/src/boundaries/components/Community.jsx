@@ -128,7 +128,7 @@ export default function Community({ member }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {error && <div className="alert-error" role="alert">{error}</div>}
       {message && (
-        <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', fontWeight: 500 }}>
+        <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px', fontWeight: 500 }}>
           ✓ {message}
         </div>
       )}
@@ -154,8 +154,8 @@ export default function Community({ member }) {
               display: 'flex',
               alignItems: 'center',
               gap: '0.6rem',
-              background: challengeConsent ? '#ecfdf5' : '#f8fafc',
-              border: `1px solid ${challengeConsent ? '#10b981' : '#e2e8f0'}`,
+              background: challengeConsent ? '#fff7ed' : '#f8fafc',
+              border: `1px solid ${challengeConsent ? '#f97316' : '#e2e8f0'}`,
               padding: '0.75rem 1rem',
               borderRadius: '10px',
               marginBottom: '1.25rem',
@@ -186,8 +186,8 @@ export default function Community({ member }) {
                   key={challenge.id}
                   className="card"
                   style={{
-                    border: isSelected ? '2px solid #10b981' : '1px solid #e2e8f0',
-                    background: isSelected ? '#fafdfb' : '#ffffff',
+                    border: isSelected ? '2px solid #f97316' : '1px solid #e2e8f0',
+                    background: isSelected ? '#ffffff' : '#ffffff',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -200,7 +200,7 @@ export default function Community({ member }) {
                         {METRIC_META[challenge.metric]?.label || 'Steps Challenge'} · {challenge.business}
                       </span>
                       {isJoined && (
-                        <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                        <span style={{ background: '#fff7ed', color: '#9a3412', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                           ✓ JOINED
                         </span>
                       )}
@@ -209,7 +209,7 @@ export default function Community({ member }) {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem', color: '#475569', marginBottom: '1rem' }}>
                       <div>📅 <strong>Duration:</strong> {challenge.startDate} to {challenge.endDate}</div>
                       <div>🎯 <strong>Target Goal:</strong> {Number(challenge.target).toLocaleString()} {METRIC_META[challenge.metric]?.unit || 'steps'}</div>
-                      <div style={{ color: '#059669', fontWeight: 600 }}>🏆 <strong>Rewards:</strong> +50 pts to join · +150 pts on completion</div>
+                      <div style={{ color: '#ea580c', fontWeight: 600 }}>🏆 <strong>Rewards:</strong> +50 pts to join · +150 pts on completion</div>
                     </div>
                   </div>
 
@@ -237,7 +237,7 @@ export default function Community({ member }) {
                         <button
                           type="button"
                           className="btn-outline"
-                          style={{ padding: '0.45rem 0.75rem', fontSize: '0.85rem', borderColor: '#10b981', color: '#059669' }}
+                          style={{ padding: '0.45rem 0.75rem', fontSize: '0.85rem', borderColor: '#f97316', color: '#ea580c' }}
                           disabled={busyId === `ch-${challenge.id}`}
                           onClick={() => {
                             if (challengeConsent) {
@@ -271,7 +271,7 @@ export default function Community({ member }) {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 {leaderboard.currentUserRank && (
-                  <span style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', fontSize: '0.8rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
+                  <span style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', fontSize: '0.8rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '999px' }}>
                     Your Position: #{leaderboard.currentUserRank}
                   </span>
                 )}
@@ -306,21 +306,21 @@ export default function Community({ member }) {
                         <div
                           key={`${entry.participant}-${idx}`}
                           style={{
-                            background: isMe ? '#ecfdf5' : st.bg,
-                            border: isMe ? '2px solid #10b981' : `1.5px solid ${st.border}`,
+                            background: isMe ? '#fff7ed' : st.bg,
+                            border: isMe ? '2px solid #f97316' : `1.5px solid ${st.border}`,
                             borderRadius: '12px',
                             padding: '1rem',
                             textAlign: 'center',
                           }}
                         >
                           <div style={{ fontSize: '1.65rem', lineHeight: 1 }}>{MEDALS[idx]}</div>
-                          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: isMe ? '#065f46' : st.text, marginTop: '0.35rem' }}>
-                            {entry.participant} {isMe && <span style={{ fontSize: '0.72rem', background: '#10b981', color: '#fff', padding: '0.1rem 0.4rem', borderRadius: '999px', marginLeft: '0.25rem' }}>You</span>}
+                          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: isMe ? '#9a3412' : st.text, marginTop: '0.35rem' }}>
+                            {entry.participant} {isMe && <span style={{ fontSize: '0.72rem', background: '#f97316', color: '#fff', padding: '0.1rem 0.4rem', borderRadius: '999px', marginLeft: '0.25rem' }}>You</span>}
                           </div>
                           <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: '0.25rem 0' }}>
                             {Number(entry.score || 0).toLocaleString()} <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748b' }}>{boardUnit}</span>
                           </div>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: isMe ? '#065f46' : st.text }}>{pct}% of goal</div>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: isMe ? '#9a3412' : st.text }}>{pct}% of goal</div>
                         </div>
                       );
                     })}
@@ -336,8 +336,8 @@ export default function Community({ member }) {
                       <div
                         key={`${entry.participant}-${idx}`}
                         style={{
-                          background: isMe ? '#ecfdf5' : '#ffffff',
-                          border: isMe ? '2px solid #10b981' : '1px solid #e2e8f0',
+                          background: isMe ? '#fff7ed' : '#ffffff',
+                          border: isMe ? '2px solid #f97316' : '1px solid #e2e8f0',
                           borderRadius: '10px',
                           padding: '0.75rem 1rem',
                           display: 'flex',
@@ -347,14 +347,14 @@ export default function Community({ member }) {
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                            <span style={{ fontWeight: 800, color: isMe || idx < 3 ? '#059669' : '#64748b', minWidth: '28px' }}>
+                            <span style={{ fontWeight: 800, color: isMe || idx < 3 ? '#ea580c' : '#64748b', minWidth: '28px' }}>
                               #{idx + 1}
                             </span>
                             <span style={{ fontWeight: isMe ? 700 : 600, color: '#0f172a' }}>
                               {entry.participant}
                             </span>
                             {isMe && (
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700, background: '#10b981', color: '#ffffff', padding: '0.1rem 0.5rem', borderRadius: '999px' }}>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, background: '#f97316', color: '#ffffff', padding: '0.1rem 0.5rem', borderRadius: '999px' }}>
                                 YOU
                               </span>
                             )}
@@ -368,7 +368,7 @@ export default function Community({ member }) {
                             style={{
                               width: `${pct}%`,
                               height: '100%',
-                              background: isMe || idx === 0 ? '#10b981' : '#3b82f6',
+                              background: isMe || idx === 0 ? '#f97316' : '#f97316',
                               borderRadius: '999px',
                               transition: 'width 0.3s ease',
                             }}
@@ -398,8 +398,8 @@ export default function Community({ member }) {
               display: 'flex',
               alignItems: 'center',
               gap: '0.6rem',
-              background: cohortConsent ? '#ecfdf5' : '#f8fafc',
-              border: `1px solid ${cohortConsent ? '#10b981' : '#e2e8f0'}`,
+              background: cohortConsent ? '#fff7ed' : '#f8fafc',
+              border: `1px solid ${cohortConsent ? '#f97316' : '#e2e8f0'}`,
               padding: '0.75rem 1rem',
               borderRadius: '10px',
               marginBottom: '1rem',
@@ -446,7 +446,7 @@ export default function Community({ member }) {
                         <button
                           type="button"
                           className="btn-outline btn-sm"
-                          style={{ borderColor: '#10b981', color: '#059669', opacity: cohortConsent ? 1 : 0.55 }}
+                          style={{ borderColor: '#f97316', color: '#ea580c', opacity: cohortConsent ? 1 : 0.55 }}
                           disabled={!cohortConsent || busyId === `co-${cohort.id}`}
                           onClick={() => handleCohortAction(cohort, 'join')}
                         >

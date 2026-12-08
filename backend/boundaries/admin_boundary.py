@@ -6,6 +6,7 @@ from controls.admin_control import (
     admin_article_status_ctrl,
     admin_articles_ctrl,
     admin_fairness_audit_ctrl,
+    admin_fairness_history_ctrl,
     admin_feedback_ctrl,
     admin_feedback_visibility_ctrl,
     admin_logs_ctrl,
@@ -78,7 +79,7 @@ def admin_article_status(article_id):
 @require_auth
 @require_roles('admin')
 def admin_plans():
-    body, status = admin_plans_ctrl(request.get_json(silent=True))
+    body, status = admin_plans_ctrl(request.get_json(silent=True), actor_user_id=request.user_id)
     return jsonify(body), status
 
 
@@ -87,6 +88,14 @@ def admin_plans():
 @require_roles('admin')
 def admin_fairness_audit():
     body, status = admin_fairness_audit_ctrl(request.user_id, request.args.get('dimension', 'age_bracket'))
+    return jsonify(body), status
+
+
+@admin_bp.route('/api/admin/fairness-audit/history', methods=['GET'])
+@require_auth
+@require_roles('admin')
+def admin_fairness_history():
+    body, status = admin_fairness_history_ctrl()
     return jsonify(body), status
 
 

@@ -159,7 +159,7 @@ export default function PremiumPage() {
     <main className="dashboard-container">
       {/* Header Banner */}
       <header className="page-header" style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="sparkles" size={14} /> Healthy360 Plus Studio
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -180,7 +180,7 @@ export default function PremiumPage() {
         <section
           className="card"
           style={{
-            background: 'linear-gradient(135deg, #065f46 0%, #047857 100%)',
+            background: 'linear-gradient(135deg, #9a3412 0%, #c2410c 100%)',
             color: '#ffffff',
             padding: '1.75rem',
             borderRadius: '16px',
@@ -204,7 +204,7 @@ export default function PremiumPage() {
                 className="submit-btn"
                 style={{
                   background: '#ffffff',
-                  color: '#065f46',
+                  color: '#9a3412',
                   fontWeight: 700,
                   width: 'auto',
                   padding: '0.65rem 1.4rem',
@@ -233,7 +233,7 @@ export default function PremiumPage() {
 
       {/* Feedback & Error Notices */}
       {message && (
-        <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem', fontWeight: 500 }}>
+        <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem', fontWeight: 500 }}>
           ✓ {message}
         </div>
       )}
@@ -244,7 +244,7 @@ export default function PremiumPage() {
         {/* LEFT COLUMN: INTERACTIVE GENERATORS & PLANS */}
         <div className="grid-col">
           {/* GENERATOR STUDIO CONTROLS */}
-          <section className="card" style={{ border: '1.5px solid #10b981' }}>
+          <section className="card" style={{ border: '1.5px solid #f97316' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.25rem', margin: 0 }}>On-Demand Generator</h2>
@@ -252,15 +252,15 @@ export default function PremiumPage() {
                   Calibrated to your latest daily recovery level and target time
                 </p>
               </div>
-              <Icon name="refresh" size={20} style={{ color: '#059669' }} />
+              <Icon name="refresh" size={20} style={{ color: '#ea580c' }} />
             </div>
 
             {!isPremium && quota && (
               <div
                 style={{
-                  background: quota.remaining > 0 ? '#eff6ff' : '#fef2f2',
-                  border: `1px solid ${quota.remaining > 0 ? '#bfdbfe' : '#fecaca'}`,
-                  color: quota.remaining > 0 ? '#1e40af' : '#b91c1c',
+                  background: quota.remaining > 0 ? '#f0f4fa' : '#fef2f2',
+                  border: `1px solid ${quota.remaining > 0 ? '#c5d4ea' : '#fecaca'}`,
+                  color: quota.remaining > 0 ? '#0f2342' : '#b91c1c',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '8px',
                   fontSize: '0.85rem',
@@ -355,9 +355,9 @@ export default function PremiumPage() {
                       style={{
                         padding: '0.45rem 0.5rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${dietary === d.id ? '#10b981' : '#cbd5e1'}`,
-                        background: dietary === d.id ? '#ecfdf5' : '#ffffff',
-                        color: dietary === d.id ? '#065f46' : '#475569',
+                        border: `1.5px solid ${dietary === d.id ? '#f97316' : '#cbd5e1'}`,
+                        background: dietary === d.id ? '#fff7ed' : '#ffffff',
+                        color: dietary === d.id ? '#9a3412' : '#475569',
                         fontWeight: 600,
                         fontSize: '0.82rem',
                         cursor: 'pointer',
@@ -400,9 +400,9 @@ export default function PremiumPage() {
                       type="button"
                       className="btn-outline btn-sm"
                       style={{
-                        background: selectedCategory === tab.id ? '#ecfdf5' : '#ffffff',
-                        borderColor: selectedCategory === tab.id ? '#10b981' : '#cbd5e1',
-                        color: selectedCategory === tab.id ? '#065f46' : '#64748b',
+                        background: selectedCategory === tab.id ? '#fff7ed' : '#ffffff',
+                        borderColor: selectedCategory === tab.id ? '#f97316' : '#cbd5e1',
+                        color: selectedCategory === tab.id ? '#9a3412' : '#64748b',
                       }}
                       onClick={() => setSelectedCategory(tab.id)}
                     >
@@ -432,14 +432,14 @@ export default function PremiumPage() {
                         key={plan.id}
                         className="card"
                         style={{
-                          borderLeft: `4px solid ${isWorkout ? '#2563eb' : '#10b981'}`,
+                          borderLeft: `4px solid ${isWorkout ? '#0b1b34' : '#f97316'}`,
                           padding: '1.25rem',
                         }}
                       >
                         {/* Plan Header */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                           <div>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', background: isWorkout ? '#eff6ff' : '#ecfdf5', color: isWorkout ? '#1d4ed8' : '#065f46', marginBottom: '0.25rem', textTransform: 'uppercase' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', background: isWorkout ? '#f0f4fa' : '#fff7ed', color: isWorkout ? '#0b1b34' : '#9a3412', marginBottom: '0.25rem', textTransform: 'uppercase' }}>
                               <Icon name={isWorkout ? 'activity' : 'sparkles'} size={12} /> {plan.type}
                             </div>
                             <h3 style={{ fontSize: '1.15rem', margin: '0 0 0.25rem 0', color: '#0f172a' }}>{plan.title}</h3>
@@ -516,7 +516,7 @@ export default function PremiumPage() {
                     key={idx}
                     className="card"
                     style={{
-                      borderLeft: `4px solid ${idx === 0 ? '#2563eb' : '#10b981'}`,
+                      borderLeft: `4px solid ${idx === 0 ? '#0b1b34' : '#f97316'}`,
                       padding: '1.25rem',
                       opacity: 0.9,
                     }}
@@ -525,7 +525,7 @@ export default function PremiumPage() {
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', background: '#f1f5f9', color: '#475569', textTransform: 'uppercase' }}>
                         Sample Routine (Preview)
                       </span>
-                      <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>Included in Plus</span>
+                      <span style={{ fontSize: '0.75rem', color: '#ea580c', fontWeight: 600 }}>Included in Plus</span>
                     </div>
                     <h3 style={{ fontSize: '1.15rem', margin: '0 0 0.5rem 0' }}>{sample.title}</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', background: '#f9fafb', padding: '0.85rem', borderRadius: '8px' }}>
@@ -545,7 +545,7 @@ export default function PremiumPage() {
           {/* AI GOAL PROGRESS SUGGESTIONS */}
           <section className="card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem' }}>
-              <Icon name="target" size={18} style={{ color: '#059669' }} />
+              <Icon name="target" size={18} style={{ color: '#ea580c' }} />
               <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Adaptive Goal Suggestions</h2>
             </div>
             <p className="sub-text" style={{ fontSize: '0.82rem', marginBottom: '1rem' }}>
@@ -554,7 +554,7 @@ export default function PremiumPage() {
 
             {insights.length === 0 ? (
               <p className="sub-text" style={{ padding: '0.5rem 0' }}>
-                No active goals detected. Set goals in the <Link to="/profile?tab=goals" style={{ color: '#059669', fontWeight: 600 }}>You Hub</Link> to generate AI adjustments.
+                No active goals detected. Set goals in the <Link to="/profile?tab=goals" style={{ color: '#ea580c', fontWeight: 600 }}>You Hub</Link> to generate AI adjustments.
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -570,7 +570,7 @@ export default function PremiumPage() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                       <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{insight.goal}</strong>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: insight.progressPercent >= 100 ? '#059669' : '#2563eb' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: insight.progressPercent >= 100 ? '#ea580c' : '#0b1b34' }}>
                         {insight.progressPercent}%
                       </span>
                     </div>
@@ -580,7 +580,7 @@ export default function PremiumPage() {
                         style={{
                           width: `${Math.min(100, insight.progressPercent)}%`,
                           height: '100%',
-                          background: insight.progressPercent >= 100 ? '#10b981' : '#3b82f6',
+                          background: insight.progressPercent >= 100 ? '#f97316' : '#f97316',
                         }}
                       />
                     </div>
@@ -596,7 +596,7 @@ export default function PremiumPage() {
           {/* APPROVED EDUCATIONAL ARTICLES LIBRARY */}
           <section className="card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem' }}>
-              <Icon name="book" size={18} style={{ color: '#059669' }} />
+              <Icon name="book" size={18} style={{ color: '#ea580c' }} />
               <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Approved Recovery & Health Science</h2>
             </div>
             <p className="sub-text" style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>
@@ -617,9 +617,9 @@ export default function PremiumPage() {
                   style={{
                     borderRadius: '999px',
                     whiteSpace: 'nowrap',
-                    background: articleFilter === cat.id ? '#ecfdf5' : '#ffffff',
-                    borderColor: articleFilter === cat.id ? '#10b981' : '#e5e7eb',
-                    color: articleFilter === cat.id ? '#065f46' : '#4b5563',
+                    background: articleFilter === cat.id ? '#fff7ed' : '#ffffff',
+                    borderColor: articleFilter === cat.id ? '#f97316' : '#e5e7eb',
+                    color: articleFilter === cat.id ? '#9a3412' : '#4b5563',
                   }}
                   onClick={() => setArticleFilter(cat.id)}
                 >
@@ -645,7 +645,7 @@ export default function PremiumPage() {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 700, textTransform: 'uppercase' }}>
+                      <span style={{ fontSize: '0.7rem', color: '#ea580c', fontWeight: 700, textTransform: 'uppercase' }}>
                         {(article.category || 'recovery_pacing').replace(/_/g, ' ')}
                       </span>
                       <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
@@ -655,7 +655,7 @@ export default function PremiumPage() {
                     <h3 style={{ fontSize: '1rem', margin: '0.25rem 0 0.3rem 0', color: '#0f172a' }}>
                       {article.title}
                     </h3>
-                    <div style={{ fontSize: '0.76rem', color: '#065f46', fontWeight: 600, marginBottom: '0.4rem' }}>
+                    <div style={{ fontSize: '0.76rem', color: '#9a3412', fontWeight: 600, marginBottom: '0.4rem' }}>
                       By {article.authorName || 'Healthy360 Editorial'} · {article.authorCredentials || 'Verified Professional'}
                     </div>
                     <p style={{ margin: '0 0 0.65rem 0', fontSize: '0.82rem', color: '#64748b', lineHeight: 1.45 }}>
@@ -678,10 +678,10 @@ export default function PremiumPage() {
           <section className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Icon name="award" size={18} style={{ color: '#059669' }} />
+                <Icon name="award" size={18} style={{ color: '#ea580c' }} />
                 <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Curated Multi-Week Programs & Meal Plans</h2>
               </div>
-              <Link to="/rewards" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#059669' }}>
+              <Link to="/rewards" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#ea580c' }}>
                 Redeem Perks in Rewards →
               </Link>
             </div>
@@ -702,9 +702,9 @@ export default function PremiumPage() {
                   style={{
                     borderRadius: '999px',
                     whiteSpace: 'nowrap',
-                    background: programFilter === cat.id ? '#eff6ff' : '#ffffff',
-                    borderColor: programFilter === cat.id ? '#3b82f6' : '#e5e7eb',
-                    color: programFilter === cat.id ? '#1d4ed8' : '#4b5563',
+                    background: programFilter === cat.id ? '#f0f4fa' : '#ffffff',
+                    borderColor: programFilter === cat.id ? '#f97316' : '#e5e7eb',
+                    color: programFilter === cat.id ? '#0b1b34' : '#4b5563',
                   }}
                   onClick={() => setProgramFilter(cat.id)}
                 >
@@ -719,17 +719,17 @@ export default function PremiumPage() {
                 {curatedPrograms.filter((p) => programFilter === 'all' || p.type === programFilter).map((prog) => {
                   const isOwned = ownedIds.has(prog.id);
                   return (
-                    <div key={prog.id} style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.85rem', background: isOwned ? '#fafdfb' : '#ffffff' }}>
+                    <div key={prog.id} style={{ border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.85rem', background: isOwned ? '#ffffff' : '#ffffff' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{prog.title}</strong>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ea580c' }}>
                           {isOwned ? '✓ UNLOCKED' : `${prog.points_cost || prog.price_cents} pts / SGD $${(prog.price_cents / 100).toFixed(2)}`}
                         </span>
                       </div>
                       <p className="sub-text" style={{ fontSize: '0.8rem', margin: '0.3rem 0 0.6rem 0' }}>{prog.description}</p>
                       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                         {isOwned ? (
-                          <button type="button" className="btn-outline btn-sm" style={{ borderColor: '#10b981', color: '#059669' }} onClick={() => setActiveProgram(prog)}>
+                          <button type="button" className="btn-outline btn-sm" style={{ borderColor: '#f97316', color: '#ea580c' }} onClick={() => setActiveProgram(prog)}>
                             Open Program →
                           </button>
                         ) : (
@@ -737,7 +737,7 @@ export default function PremiumPage() {
                             <button
                               type="button"
                               className="btn-outline btn-sm"
-                              style={{ borderColor: '#10b981', color: '#065f46' }}
+                              style={{ borderColor: '#f97316', color: '#9a3412' }}
                               onClick={async () => {
                                 setError('');
                                 try {
@@ -805,7 +805,7 @@ export default function PremiumPage() {
           <div className="modal" style={{ maxWidth: '680px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.85rem', marginBottom: '1rem' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase' }}>
                   {(activeArticle.category || '').replace(/_/g, ' ')} · {activeArticle.readTimeMinutes || 6} min read
                 </span>
                 <h2 style={{ margin: '0.25rem 0 0.25rem 0' }}>{activeArticle.title}</h2>

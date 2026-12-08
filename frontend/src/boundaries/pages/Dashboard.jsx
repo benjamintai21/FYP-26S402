@@ -118,7 +118,7 @@ export default function Dashboard() {
     <main className="dashboard-container" id="dashboard" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {error && <div className="alert-error" role="alert">{error}</div>}
       {rewardToast && (
-        <div style={{ background: '#ecfdf5', border: '1.5px solid #10b981', color: '#065f46', padding: '0.85rem 1rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div style={{ background: '#fff7ed', border: '1.5px solid #f97316', color: '#9a3412', padding: '0.85rem 1rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <div style={{ fontSize: '0.92rem', fontWeight: 600 }}>
             🏆 <strong>+{rewardToast.pointsEarned} Healthy360 Points earned!</strong>
             {rewardToast.completedGoals?.length > 0 && (
@@ -126,7 +126,7 @@ export default function Dashboard() {
             )}
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <Link to="/rewards" className="btn-outline btn-sm" style={{ background: '#ffffff', borderColor: '#10b981', color: '#065f46' }}>
+            <Link to="/rewards" className="btn-outline btn-sm" style={{ background: '#ffffff', borderColor: '#f97316', color: '#9a3412' }}>
               Redeem Rewards
             </Link>
             <button type="button" className="btn-outline btn-sm" onClick={clearRewardToast}>✕</button>
@@ -134,7 +134,7 @@ export default function Dashboard() {
         </div>
       )}
       {history.some((entry) => entry.is_simulated) && (
-        <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', padding: '0.65rem 1rem', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ background: '#f0f4fa', border: '1px solid #c5d4ea', color: '#0f2342', padding: '0.65rem 1rem', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Icon name="info" size={16} /> Trends include simulated sample wearable logs (excluded from PDPA challenge metrics).
         </div>
       )}
@@ -151,7 +151,7 @@ export default function Dashboard() {
           <Link
             to="/rewards"
             className="btn-outline"
-            style={{ padding: '0.5rem 0.9rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderColor: '#10b981', color: '#065f46', background: '#ecfdf5', fontWeight: 700, textDecoration: 'none' }}
+            style={{ padding: '0.5rem 0.9rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', borderColor: '#f97316', color: '#9a3412', background: '#fff7ed', fontWeight: 700, textDecoration: 'none' }}
           >
             <Icon name="trophy" size={15} />
             {(user?.points_balance ?? 0).toLocaleString()} pts
@@ -176,7 +176,7 @@ export default function Dashboard() {
       </header>
 
       {/* COMPACT STREAK & TODAY'S HABIT CHECKLIST */}
-      <section className="card" style={{ padding: '1rem 1.25rem', background: '#fafdfb', border: '1px solid #d1fae5' }}>
+      <section className="card" style={{ padding: '1rem 1.25rem', background: '#ffffff', border: '1px solid #d1fae5' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', background: '#fef3c7', color: '#92400e', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 700 }}>
@@ -185,7 +185,7 @@ export default function Dashboard() {
             <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0f172a' }}>Today’s Habit Checklist</span>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem' }}>
-            <Link to="/checkin" style={{ textDecoration: 'none', padding: '0.3rem 0.65rem', borderRadius: '999px', background: checkedInToday ? '#ecfdf5' : '#ffffff', border: `1px solid ${checkedInToday ? '#10b981' : '#cbd5e1'}`, color: checkedInToday ? '#065f46' : '#334155', fontWeight: 600 }}>
+            <Link to="/checkin" style={{ textDecoration: 'none', padding: '0.3rem 0.65rem', borderRadius: '999px', background: checkedInToday ? '#fff7ed' : '#ffffff', border: `1px solid ${checkedInToday ? '#f97316' : '#cbd5e1'}`, color: checkedInToday ? '#9a3412' : '#334155', fontWeight: 600 }}>
               {checkedInToday ? '✓ Check-In Done' : '○ Daily Check-In (+15 pts)'}
             </Link>
             <Link to="/log" style={{ textDecoration: 'none', padding: '0.3rem 0.65rem', borderRadius: '999px', background: '#ffffff', border: '1px solid #cbd5e1', color: '#334155', fontWeight: 600 }}>
@@ -201,7 +201,7 @@ export default function Dashboard() {
       {/* EMPTY STATE IF NO RECOMMENDATION YET */}
       {!latest ? (
         <section className="card" style={{ textAlign: 'center', padding: '3.5rem 1.5rem', maxWidth: '640px', margin: '0 auto', width: '100%' }}>
-          <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem auto' }}>
+          <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#fff7ed', color: '#ea580c', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem auto' }}>
             <Icon name="calendar" size={32} />
           </div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fef3c7', color: '#92400e', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.75rem' }}>
@@ -227,10 +227,10 @@ export default function Dashboard() {
       ) : (
         /* PROMINENT TODAY'S RECOMMENDATION HERO CARD */
         <>
-          <section className="card hero-rec-card" style={{ border: '2px solid #10b981', background: '#ffffff', position: 'relative' }}>
+          <section className="card hero-rec-card" style={{ border: '2px solid #f97316', background: '#ffffff', position: 'relative' }}>
             {/* Top Date & Category Badge */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.75rem' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.02em', maxWidth: '100%' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.02em', maxWidth: '100%' }}>
                 <Icon name="calendar" size={14} /> TODAY · {todayFormatted.toUpperCase()}
               </div>
               <div style={{ fontSize: '0.76rem', color: '#6b7280' }}>
@@ -284,7 +284,7 @@ export default function Dashboard() {
                   className="submit-btn mobile-w-full"
                   onClick={handleStartRecommendedSession}
                   style={{
-                    background: '#10b981',
+                    background: '#f97316',
                     color: '#ffffff',
                     fontSize: '1rem',
                     fontWeight: 700,
@@ -306,7 +306,7 @@ export default function Dashboard() {
                     to="/log"
                     className="submit-btn mobile-w-full"
                     style={{
-                      background: '#10b981',
+                      background: '#f97316',
                       color: '#ffffff',
                       fontSize: '1rem',
                       fontWeight: 700,
@@ -324,7 +324,7 @@ export default function Dashboard() {
                     <Icon name="activity" size={18} /> Log or Upload Today’s Session
                   </Link>
                   <span style={{ fontSize: '0.78rem', color: '#64748b', textAlign: 'center' }}>
-                    Live session recording is available on the Healthy360 Android App (<a href={APK_DOWNLOAD_URL} download="Healthy360.apk" style={{ color: '#059669', fontWeight: 600 }}>Download APK</a>).
+                    Live session recording is available on the Healthy360 Android App (<a href={APK_DOWNLOAD_URL} download="Healthy360.apk" style={{ color: '#ea580c', fontWeight: 600 }}>Download APK</a>).
                   </span>
                 </div>
               )}
@@ -334,8 +334,8 @@ export default function Dashboard() {
             <div className="rec-adherence-container" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151' }}>Did you complete today's plan?</span>
-                {adherenceMsg && <span style={{ color: '#059669', fontSize: '0.82rem', fontWeight: 700 }}>✓ {adherenceMsg}</span>}
-                <Link to="/feedback" style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, textDecoration: 'underline' }}>
+                {adherenceMsg && <span style={{ color: '#ea580c', fontSize: '0.82rem', fontWeight: 700 }}>✓ {adherenceMsg}</span>}
+                <Link to="/feedback" style={{ fontSize: '0.8rem', color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>
                   Rate & share feedback
                 </Link>
               </div>
@@ -346,9 +346,9 @@ export default function Dashboard() {
                   style={{
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
-                    border: `1px solid ${latest.adherence === 'completed' ? '#10b981' : '#d1d5db'}`,
-                    background: latest.adherence === 'completed' ? '#ecfdf5' : '#ffffff',
-                    color: latest.adherence === 'completed' ? '#065f46' : '#374151',
+                    border: `1px solid ${latest.adherence === 'completed' ? '#f97316' : '#d1d5db'}`,
+                    background: latest.adherence === 'completed' ? '#fff7ed' : '#ffffff',
+                    color: latest.adherence === 'completed' ? '#9a3412' : '#374151',
                     fontWeight: 600,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
@@ -363,9 +363,9 @@ export default function Dashboard() {
                   style={{
                     padding: '0.45rem 0.85rem',
                     borderRadius: '8px',
-                    border: `1px solid ${latest.adherence === 'modified' ? '#10b981' : '#d1d5db'}`,
-                    background: latest.adherence === 'modified' ? '#ecfdf5' : '#ffffff',
-                    color: latest.adherence === 'modified' ? '#065f46' : '#374151',
+                    border: `1px solid ${latest.adherence === 'modified' ? '#f97316' : '#d1d5db'}`,
+                    background: latest.adherence === 'modified' ? '#fff7ed' : '#ffffff',
+                    color: latest.adherence === 'modified' ? '#9a3412' : '#374151',
                     fontWeight: 600,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
@@ -412,8 +412,8 @@ export default function Dashboard() {
                       padding: '0.75rem 1.25rem',
                       border: 'none',
                       background: 'transparent',
-                      borderBottom: isActive ? '3px solid #10b981' : '3px solid transparent',
-                      color: isActive ? '#065f46' : '#6b7280',
+                      borderBottom: isActive ? '3px solid #f97316' : '3px solid transparent',
+                      color: isActive ? '#9a3412' : '#6b7280',
                       fontWeight: isActive ? 700 : 500,
                       cursor: 'pointer',
                       fontSize: '0.95rem',
@@ -436,11 +436,11 @@ export default function Dashboard() {
             {activeTab === 'plan' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                 {latest.what_if && (
-                  <section className="card" style={{ background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#065f46', fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.4rem' }}>
+                  <section className="card" style={{ background: '#fff7ed', border: '1px solid #fed7aa' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#9a3412', fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.4rem' }}>
                       <Icon name="compass" size={18} /> What-If Recourse Lever for Tomorrow
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.95rem', color: '#047857', lineHeight: 1.5 }}>
+                    <p style={{ margin: 0, fontSize: '0.95rem', color: '#c2410c', lineHeight: 1.5 }}>
                       {latest.what_if}
                     </p>
                     <div style={{ marginTop: '0.75rem' }}>
@@ -467,16 +467,16 @@ export default function Dashboard() {
                     </div>
                   </div>
 
-                  <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: user.role === 'premium' ? '1.5px solid #10b981' : '1px solid #e5e7eb' }}>
+                  <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: user.role === 'premium' ? '1.5px solid #f97316' : '1px solid #e5e7eb' }}>
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                         <h3 style={{ fontSize: '1.15rem', margin: 0 }}>Tailored Workout Generator</h3>
                         {user.role === 'premium' ? (
-                          <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                          <span style={{ background: '#fff7ed', color: '#ea580c', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                             PLUS UNLOCKED
                           </span>
                         ) : (
-                          <span style={{ background: freeQuota && freeQuota.remaining === 0 ? '#fef2f2' : '#eff6ff', color: freeQuota && freeQuota.remaining === 0 ? '#b91c1c' : '#1d4ed8', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                          <span style={{ background: freeQuota && freeQuota.remaining === 0 ? '#fef2f2' : '#f0f4fa', color: freeQuota && freeQuota.remaining === 0 ? '#b91c1c' : '#0b1b34', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                             {freeQuota ? `${freeQuota.remaining}/${freeQuota.limit} FREE LEFT` : '2 FREE / MO'}
                           </span>
                         )}
@@ -485,7 +485,7 @@ export default function Dashboard() {
                         Generate a 30-min walking, cycling, or yoga routine specifically calibrated for {latest.recommendation}.
                       </p>
                       {user.role === 'registered' && freeQuota && (
-                        <p style={{ fontSize: '0.8rem', fontWeight: 600, margin: '0.5rem 0 0 0', color: freeQuota.remaining > 0 ? '#1e40af' : '#b91c1c' }}>
+                        <p style={{ fontSize: '0.8rem', fontWeight: 600, margin: '0.5rem 0 0 0', color: freeQuota.remaining > 0 ? '#0f2342' : '#b91c1c' }}>
                           {freeQuota.remaining > 0
                             ? `Free Tier Quota: ${freeQuota.remaining} of ${freeQuota.limit} generations remaining this month.`
                             : `Monthly free quota reached (${freeQuota.used}/${freeQuota.limit}). Upgrade for unlimited plans.`}

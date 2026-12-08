@@ -237,7 +237,7 @@ export default function HomePage() {
                   }}
                   onClick={() => setBillingCycle('annual')}
                 >
-                  Annual ({planCurrency} ${priceAnnual.toFixed(2)}/yr){annualSavings ? <> · <span style={{ color: '#059669', fontWeight: 700 }}>{annualSavings.toUpperCase()}</span></> : null}
+                  Annual ({planCurrency} ${priceAnnual.toFixed(2)}/yr){annualSavings ? <> · <span style={{ color: '#ea580c', fontWeight: 700 }}>{annualSavings.toUpperCase()}</span></> : null}
                 </button>
                 <button
                   type="button"
@@ -270,9 +270,9 @@ export default function HomePage() {
                         padding: '0.45rem',
                         borderRadius: '6px',
                         border: '1px solid',
-                        borderColor: authMode === 'register' ? '#10b981' : '#d1d5db',
-                        background: authMode === 'register' ? '#ecfdf5' : '#ffffff',
-                        color: authMode === 'register' ? '#065f46' : '#374151',
+                        borderColor: authMode === 'register' ? '#f97316' : '#d1d5db',
+                        background: authMode === 'register' ? '#fff7ed' : '#ffffff',
+                        color: authMode === 'register' ? '#9a3412' : '#374151',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: 'pointer',
@@ -288,9 +288,9 @@ export default function HomePage() {
                         padding: '0.45rem',
                         borderRadius: '6px',
                         border: '1px solid',
-                        borderColor: authMode === 'login' ? '#10b981' : '#d1d5db',
-                        background: authMode === 'login' ? '#ecfdf5' : '#ffffff',
-                        color: authMode === 'login' ? '#065f46' : '#374151',
+                        borderColor: authMode === 'login' ? '#f97316' : '#d1d5db',
+                        background: authMode === 'login' ? '#fff7ed' : '#ffffff',
+                        color: authMode === 'login' ? '#9a3412' : '#374151',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: 'pointer',
@@ -399,9 +399,9 @@ export default function HomePage() {
                       padding: '0.6rem',
                       borderRadius: '8px',
                       border: '1px solid',
-                      borderColor: paymentMethod === 'card' ? '#10b981' : '#d1d5db',
-                      background: paymentMethod === 'card' ? '#ecfdf5' : '#ffffff',
-                      color: paymentMethod === 'card' ? '#065f46' : '#374151',
+                      borderColor: paymentMethod === 'card' ? '#f97316' : '#d1d5db',
+                      background: paymentMethod === 'card' ? '#fff7ed' : '#ffffff',
+                      color: paymentMethod === 'card' ? '#9a3412' : '#374151',
                       fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
@@ -421,9 +421,9 @@ export default function HomePage() {
                       padding: '0.6rem',
                       borderRadius: '8px',
                       border: '1px solid',
-                      borderColor: paymentMethod === 'paynow' ? '#10b981' : '#d1d5db',
-                      background: paymentMethod === 'paynow' ? '#ecfdf5' : '#ffffff',
-                      color: paymentMethod === 'paynow' ? '#065f46' : '#374151',
+                      borderColor: paymentMethod === 'paynow' ? '#f97316' : '#d1d5db',
+                      background: paymentMethod === 'paynow' ? '#fff7ed' : '#ffffff',
+                      color: paymentMethod === 'paynow' ? '#9a3412' : '#374151',
                       fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
@@ -490,7 +490,7 @@ export default function HomePage() {
                   <span>Healthy360 Plus ({billingCycle === 'annual' ? 'Annual' : 'Monthly'})</span>
                   <strong>SGD ${activePrice.toFixed(2)}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.85rem', fontSize: '0.85rem', color: '#059669' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.85rem', fontSize: '0.85rem', color: '#ea580c' }}>
                   <span>Tax & Platform Fee</span>
                   <span>SGD $0.00</span>
                 </div>
@@ -579,7 +579,7 @@ export default function HomePage() {
         <p className="hero-sub">Healthy360 explains every recommendation, so you know why — not just what.</p>
         <div className="hero-actions">
           <Link to={destination} className="submit-btn hero-btn primary">{ctaLabel}</Link>
-          {!user && <Link to="/login" className="btn-outline hero-btn">Log in</Link>}
+          {!user && <Link to="/login" className="btn-outline hero-btn">Log In</Link>}
           {!user && !nativeApp && <Link to="/about" className="btn-outline hero-btn">Learn more</Link>}
         </div>
         <div className="hero-trust">
@@ -726,7 +726,7 @@ export default function HomePage() {
       {/* PRICING & SUBSCRIPTION SECTION */}
       <section className="pricing-section" id="pricing">
         <div className="section-header">
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
             <Icon name="sparkles" size={14} /> Transparent & Flexible Plans
           </div>
           <h2>Subscription Plans & Pricing</h2>
@@ -772,7 +772,7 @@ export default function HomePage() {
               >
                 <span>Annual (${priceAnnual.toFixed(2)}/yr)</span>
                 {annualSavings && (
-                  <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', padding: '0.1rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
+                  <span style={{ background: '#fff7ed', color: '#ea580c', fontSize: '0.75rem', padding: '0.1rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
                     {annualSavings.toUpperCase()}
                   </span>
                 )}
@@ -796,16 +796,16 @@ export default function HomePage() {
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: '1.25rem 0', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> Daily XGBoost Pacing Recommendations
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> Daily XGBoost Pacing Recommendations
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> SHAP Attributions & Plain-English Rationales
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> SHAP Attributions & Plain-English Rationales
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> Biometric Logging & Wearable Device Sync
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> Biometric Logging & Wearable Device Sync
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> 7-Day & 30-Day Trend Visualizations
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> 7-Day & 30-Day Trend Visualizations
                 </li>
               </ul>
             </div>
@@ -817,8 +817,8 @@ export default function HomePage() {
           </div>
 
           {/* Plus Plan */}
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '2px solid #10b981', position: 'relative', background: '#fafdfb' }}>
-            <div style={{ position: 'absolute', top: '-11px', right: '20px', background: '#10b981', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.65rem', borderRadius: '999px', letterSpacing: '0.05em' }}>
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '2px solid #f97316', position: 'relative', background: '#ffffff' }}>
+            <div style={{ position: 'absolute', top: '-11px', right: '20px', background: '#f97316', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.65rem', borderRadius: '999px', letterSpacing: '0.05em' }}>
               RECOMMENDED
             </div>
             <div>
@@ -835,22 +835,22 @@ export default function HomePage() {
               </div>
               <ul style={{ listStyle: 'none', padding: 0, margin: '1.25rem 0', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> Structured Workout Generators (Walking, Yoga, Cycling)
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> Structured Workout Generators (Walking, Yoga, Cycling)
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> Personalized Meal Generators (Vegetarian & Vegan)
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> Personalized Meal Generators (Vegetarian & Vegan)
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> Multi-Scenario What-If Recourse Explorer
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> Multi-Scenario What-If Recourse Explorer
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem' }}>
-                  <span style={{ color: '#10b981' }}><Icon name="check" size={16} /></span> Expert-Reviewed Wellness & Recovery Library
+                  <span style={{ color: '#f97316' }}><Icon name="check" size={16} /></span> Expert-Reviewed Wellness & Recovery Library
                 </li>
               </ul>
             </div>
             <div style={{ marginTop: '1.25rem' }}>
               {user?.role === 'premium' ? (
-                <Link to="/subscription" className="submit-btn" style={{ display: 'block', textAlign: 'center', width: '100%', background: '#059669' }}>
+                <Link to="/subscription" className="submit-btn" style={{ display: 'block', textAlign: 'center', width: '100%', background: '#ea580c' }}>
                   Your Active Plan · Manage
                 </Link>
               ) : (
@@ -886,7 +886,7 @@ export default function HomePage() {
         <div className="hero-actions">
           {!nativeApp && <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="submit-btn hero-btn primary">Download Android App (.apk)</a>}
           <Link to={destination} className="btn-outline hero-btn">{ctaLabel}</Link>
-          {!user && <Link to="/login" className="btn-outline hero-btn">Portal Log in</Link>}
+          {!user && <Link to="/login" className="btn-outline hero-btn">Portal Log In</Link>}
         </div>
       </section>
 

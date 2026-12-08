@@ -205,6 +205,7 @@ def test_import_logs_supports_csv_idempotency_and_validation():
 
 
 def test_simulated_business_reset_is_disabled_by_default_and_token_is_single_use(monkeypatch):
+    monkeypatch.delenv('DEV_SIMULATED_RESET', raising=False)
     client = app.test_client()
     email, _ = register(client, 'business')
     assert client.post('/api/dev/password-reset', json={'email': email}).status_code == 404
@@ -220,6 +221,7 @@ def test_simulated_business_reset_is_disabled_by_default_and_token_is_single_use
 
 @pytest.mark.parametrize('role', ['registered', 'premium'])
 def test_simulated_member_reset_is_local_only_and_revokes_sessions(monkeypatch, role):
+    monkeypatch.delenv('DEV_SIMULATED_RESET', raising=False)
     client = app.test_client()
     email, registered = register(client)
     if role == 'premium':
@@ -1011,6 +1013,15 @@ def test_admin_search_three_state_status_and_plan_management():
         assert sub_buy.status_code == 200
         assert sub_buy.get_json()['receipts'][0]['amount_cents'] == 12000
     finally:
+        client.put('/api/admin/plans', headers=admin_headers, json={
+            'tier_code': 'premium',
+            'plan_name': 'Healthy360 Plus',
+            'price_monthly': 9.90,
+            'price_annual': 95.00,
+            'currency': 'SGD',
+            'benefits': ['Personalized Workout & Meal Plans', 'What-If Explorer'],
+            'is_active': True,
+        })
         db.close()
 
 
@@ -1489,6 +1500,88 @@ def test_web_only_admin_and_business_login_restrictions():
     )
     assert preflight.status_code == 200
     assert 'x-app-platform' in (preflight.headers.get('Access-Control-Allow-Headers') or '').lower()
+
+
+def test_audit_logs_fairlearn_and_business_product_edit():
+    client = app.test_client()
+
+    # 1. Create admin + two member cohorts across different age brackets
+    admin_email, admin_reg = register(client)
+    db = SessionLocal()
+    try:
+        u = db.query(User).filter_by(user_id=admin_reg['user']['user_id']).one()
+        u.role = 'admin'
+        db.commit()
+    finally:
+        db.close()
+
+    # Trigger auth_event logs (admin login + failed login)
+    assert client.post('/api/admin/login', json={'email': admin_email, 'password': 'wrong'}).status_code == 401
+    admin_login = client.post('/api/admin/login', headers={'X-App-Platform': 'web'}, json={'email': admin_email, 'password': 'test-password'})
+    assert admin_login.status_code == 200
+    admin_headers = {'Authorization': f"Bearer {admin_login.get_json()['token']}"}
+
+    for idx, bracket in enumerate(('18-29', '45-59')):
+        _, m_reg = register(client)
+        m_headers = {'Authorization': f"Bearer {m_reg['token']}"}
+        assert client.post('/api/onboarding', headers=m_headers, json={
+            'ageBracket': bracket,
+            'activityLevel': 'moderate',
+            'baseline': {'sleep': 7.0, 'heartRate': 68, 'steps': 7500, 'fatigue': 4},
+            'bodyMetrics': {'weightKg': 70.0, 'heightCm': 172.0, 'sex': 'male', 'ageYears': 26 + idx * 22, 'calorieGoalMode': 'maintain'},
+        }).status_code == 200
+        for d in range(5):
+            payload = {'date': f'2026-12-0{d + 1}', 'sleep': 7.5 if d % 2 == 0 else 5.0, 'heartRate': 64 if d % 2 == 0 else 82, 'fatigue': 3 if d % 2 == 0 else 8}
+            if d > 0:
+                payload['steps'] = 8500 if d % 2 == 0 else 2500
+            # d == 0 omits steps to trigger median imputation + WARN audit row
+            res = client.post('/api/log-metrics', headers=m_headers, json=payload)
+            assert res.status_code == 200
+
+    # 2. Verify real Fairlearn audit executes cleanly (not 503) and stores integer FK + history
+    audit_res = client.get('/api/admin/fairness-audit?dimension=age_bracket', headers=admin_headers)
+    assert audit_res.status_code == 200
+    audit_body = audit_res.get_json()
+    assert audit_body['sampleSize'] >= 10
+    assert audit_body['parityStatus'] in ('PASS', 'REVIEW_NEEDED')
+    assert '18-29' in audit_body['subgroupMetrics'] and '45-59' in audit_body['subgroupMetrics']
+    assert 'active_recovery' in audit_body['subgroupMetrics']['18-29']
+
+    hist_res = client.get('/api/admin/fairness-audit/history', headers=admin_headers)
+    assert hist_res.status_code == 200
+    assert any(item['auditId'] == audit_body['auditId'] for item in hist_res.get_json()['audits'])
+
+    # 3. Verify SystemAuditLog contains auth_event, inference, imputation, and admin_action with resolved labels
+    for ev in ('auth_event', 'inference', 'imputation', 'admin_action'):
+        logs_res = client.get(f'/api/admin/logs?event={ev}', headers=admin_headers)
+        assert logs_res.status_code == 200
+        rows = logs_res.get_json()['logs']
+        assert len(rows) >= 1, f'Expected audit rows for event={ev}'
+        assert all(isinstance(r.get('actorLabel'), str) for r in rows)
+
+    # 4. Verify Business PUT /api/business/products/<id> and GET /api/business/overview
+    _, biz_reg = register(client, role='business')
+    biz_headers = {'Authorization': f"Bearer {biz_reg['token']}"}
+    created_prod = client.post('/api/business/products', headers=biz_headers, json={
+        'type': 'partner_perk', 'title': 'Trial Pass', 'description': '1-day studio pass',
+        'price': 0, 'redeemCode': 'TRIAL1', 'locations': 'Orchard',
+    })
+    assert created_prod.status_code == 201
+    prod_id = created_prod.get_json()['item']['id']
+
+    updated_prod = client.put(f'/api/business/products/{prod_id}', headers=biz_headers, json={
+        'type': 'partner_program', 'title': 'Updated 7-Day Pass', 'description': '7-day studio access',
+        'price': 19.5, 'redeemCode': 'PASS7', 'validUntil': '2027-03-01', 'locations': 'Marina Bay',
+    })
+    assert updated_prod.status_code == 200
+    assert updated_prod.get_json()['item']['title'] == 'Updated 7-Day Pass'
+    assert updated_prod.get_json()['item']['price'] == 19.5
+    assert updated_prod.get_json()['item']['content']['redeemCode'] == 'PASS7'
+
+    overview = client.get('/api/business/overview', headers=biz_headers)
+    assert overview.status_code == 200
+    assert overview.get_json()['counts']['products'] == 1
+
 
 
 

@@ -94,7 +94,7 @@ export default function WorkoutFullScreen() {
                   {status === 'idle' && 'READY TO START'}
                 </span>
                 {recMeta && (
-                  <span style={{ fontSize: '0.72rem', background: '#ecfdf5', color: '#065f46', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.72rem', background: '#fff7ed', color: '#9a3412', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
                     Target: {recMeta.targetDuration}m @ RPE ≤ {recMeta.targetRpeCap}
                   </span>
                 )}
@@ -133,7 +133,7 @@ export default function WorkoutFullScreen() {
           <div
             style={{
               background: guardrailWarning.type === 'danger' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-              border: `1.5px solid ${guardrailWarning.type === 'danger' ? '#ef4444' : '#3b82f6'}`,
+              border: `1.5px solid ${guardrailWarning.type === 'danger' ? '#ef4444' : '#f97316'}`,
               borderRadius: '12px',
               padding: '0.75rem 1rem',
               color: '#ffffff',
@@ -186,7 +186,7 @@ export default function WorkoutFullScreen() {
                     style={{
                       width: `${Math.min(100, Math.round((currentCalories / targetCalories) * 100))}%`,
                       height: '100%',
-                      background: '#10b981',
+                      background: '#f97316',
                       transition: 'width 0.3s ease',
                     }}
                   />
@@ -295,7 +295,7 @@ export default function WorkoutFullScreen() {
                     key={mod.id}
                     type="button"
                     className={`modality-chip-btn ${modalityId === mod.id ? 'selected' : ''}`}
-                    style={{ background: modalityId === mod.id ? 'rgba(37,99,235,0.2)' : 'rgba(255,255,255,0.06)', color: '#ffffff', borderColor: modalityId === mod.id ? '#3b82f6' : 'rgba(255,255,255,0.12)' }}
+                    style={{ background: modalityId === mod.id ? 'rgba(249,115,22,0.22)' : 'rgba(255,255,255,0.06)', color: '#ffffff', borderColor: modalityId === mod.id ? '#f97316' : 'rgba(255,255,255,0.12)' }}
                     onClick={() => setModalityId(mod.id)}
                   >
                     <span style={{ fontSize: '1.4rem' }}>{mod.icon}</span>

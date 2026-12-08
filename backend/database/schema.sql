@@ -438,7 +438,7 @@ VALUES
     'Daily Biometric Check-In & Wearable Sync',
     'Fitness Goal Tracking'
   )),
-  ('premium', 'Healthy360 Plus', 9.90, 'SGD', JSON_ARRAY(
+  ('premium', 'Healthy360 Plus', 4.99, 'SGD', JSON_ARRAY(
     'Everything in Healthy360 Core',
     'Personalized Structured Workout & Meal Plan Generators',
     'Multi-Scenario What-If Recourse Comparisons',
@@ -459,5 +459,5 @@ VALUES
   ('article_sleep_science', 'article', 'The Science of Sleep Hygiene', 'Expert-reviewed article on circadian rhythms, sleep pressure, and practical habits for better sleep.', JSON_OBJECT('category', 'sleep_science', 'reading_time_minutes', 8, 'is_premium_only', true, 'summary', 'Keeping a regular bedtime trains your body clock and improves how refreshed you feel.'), 99, 'SGD', true, true),
   ('article_recovery_pacing', 'article', 'Active Recovery: Why Light Movement Matters', 'Expert-reviewed article on active recovery principles and gentle movement for rest days.', JSON_OBJECT('category', 'recovery_pacing', 'reading_time_minutes', 6, 'is_premium_only', true, 'summary', 'Gentle activity on rest days supports circulation and can ease muscle soreness.'), 99, 'SGD', true, true),
   ('article_nutrition_habits', 'article', 'Hydration & Steady Energy', 'Expert-reviewed article on hydration timing and consistent energy through the day.', JSON_OBJECT('category', 'nutrition_habits', 'reading_time_minutes', 5, 'is_premium_only', true, 'summary', 'Small, consistent sips through the day beat one large intake before bed.'), 99, 'SGD', true, true),
-  ('subscription_premium_monthly', 'subscription', 'Healthy360 Plus (Monthly)', 'Monthly premium subscription unlocking personalized plan generators, multi-scenario What-If comparisons, AI goal adjustments, and the expert-reviewed library.', JSON_OBJECT('billing_period', 'monthly', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 990, 'SGD', true, true),
-  ('subscription_premium_annual', 'subscription', 'Healthy360 Plus (Annual)', 'Annual Healthy360 Plus subscription saving 20% compared to monthly billing.', JSON_OBJECT('billing_period', 'annual', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 9500, 'SGD', true, true);
+  ('subscription_premium_monthly', 'subscription', 'Healthy360 Plus (Monthly)', 'Monthly premium subscription unlocking personalized plan generators, multi-scenario What-If comparisons, AI goal adjustments, and the expert-reviewed library.', JSON_OBJECT('billing_period', 'monthly', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 499, 'SGD', true, true),
+  ('subscription_premium_annual', 'subscription', 'Healthy360 Plus (Annual)', 'Annual Healthy360 Plus subscription saving 20% compared to monthly billing.', JSON_OBJECT('billing_period', 'annual', 'renews_automatically', false, 'notes', 'Non-clinical lifestyle content only. Not medical advice.'), 4999, 'SGD', true, true);

@@ -247,14 +247,14 @@ export default function WorkoutSummaryModal() {
           </div>
           <div className="summary-stat-box">
             <span className="summary-stat-lbl">TRAINING LOAD</span>
-            <span className="summary-stat-val" style={{ color: trainingLoad >= 250 ? '#dc2626' : '#2563eb' }}>
+            <span className="summary-stat-val" style={{ color: trainingLoad >= 250 ? '#dc2626' : '#0b1b34' }}>
               {trainingLoad} <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>units</span>
             </span>
           </div>
           {activeModObj.distance && form.distanceKm && (
             <div className="summary-stat-box">
               <span className="summary-stat-lbl">DISTANCE</span>
-              <span className="summary-stat-val" style={{ color: '#059669' }}>
+              <span className="summary-stat-val" style={{ color: '#ea580c' }}>
                 📍 {form.distanceKm} <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>km</span>
               </span>
             </div>
@@ -423,7 +423,7 @@ export default function WorkoutSummaryModal() {
           </div>
 
           {form.calorieFormula && (
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.7rem 0.9rem', fontSize: '0.8rem', color: '#166534' }}>
+            <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '0.7rem 0.9rem', fontSize: '0.8rem', color: '#166534' }}>
               <strong>Transparent Calculation ({form.calorieMethod}):</strong> {form.calorieFormula}
             </div>
           )}
@@ -437,7 +437,7 @@ export default function WorkoutSummaryModal() {
               <span style={{
                 fontWeight: 800,
                 fontSize: '1.05rem',
-                color: form.rpeScore >= 8 ? '#dc2626' : form.rpeScore >= 5 ? '#d97706' : '#10b981',
+                color: form.rpeScore >= 8 ? '#dc2626' : form.rpeScore >= 5 ? '#d97706' : '#f97316',
               }}>
                 RPE {form.rpeScore} / 10
               </span>
@@ -476,9 +476,9 @@ export default function WorkoutSummaryModal() {
                   style={{
                     padding: '0.5rem 0.6rem',
                     borderRadius: '8px',
-                    border: `1.5px solid ${form.adherenceStatus === item.id ? '#10b981' : '#cbd5e1'}`,
-                    background: form.adherenceStatus === item.id ? '#ecfdf5' : '#ffffff',
-                    color: form.adherenceStatus === item.id ? '#065f46' : '#334155',
+                    border: `1.5px solid ${form.adherenceStatus === item.id ? '#f97316' : '#cbd5e1'}`,
+                    background: form.adherenceStatus === item.id ? '#fff7ed' : '#ffffff',
+                    color: form.adherenceStatus === item.id ? '#9a3412' : '#334155',
                     fontWeight: 700,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
@@ -495,7 +495,7 @@ export default function WorkoutSummaryModal() {
           <div className="form-group">
             <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Workout Photo / Picture (Optional)</span>
-              {imageProcessing && <span style={{ fontSize: '0.8rem', color: '#2563eb' }}>Processing photo...</span>}
+              {imageProcessing && <span style={{ fontSize: '0.8rem', color: '#0b1b34' }}>Processing photo...</span>}
             </label>
 
             {form.imageData ? (
@@ -548,7 +548,7 @@ export default function WorkoutSummaryModal() {
                 }}
               >
                 <div style={{ fontSize: '1.6rem', marginBottom: '0.2rem' }}>📸</div>
-                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#2563eb' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0b1b34' }}>
                   Click to add a workout photo or scenery
                 </span>
                 <input

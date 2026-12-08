@@ -220,10 +220,23 @@ def test_tc_seed_002_seed_member_business_admin_and_content(monkeypatch):
 
     db = SessionLocal()
     try:
-        from models import BusinessService, EducationalArticle, User
+        from models import (
+            BusinessService, EducationalArticle, EventNotification, EventRegistration,
+            FairnessAudit, Feedback, GeneratedPlan, PointTransaction, Purchase,
+            ServiceReservation, SystemAuditLog, User,
+        )
         assert db.query(User).filter_by(email='marcus.lee@demo.com').first() is not None
         assert db.query(User).filter_by(email='admin@healthy360.demo').first() is not None
         assert db.query(BusinessService).count() >= 4
-        assert db.query(EducationalArticle).count() >= 3
+        assert db.query(EducationalArticle).count() >= 4
+        assert db.query(Feedback).count() >= 5
+        assert db.query(GeneratedPlan).count() >= 2
+        assert db.query(EventRegistration).count() >= 2
+        assert db.query(ServiceReservation).count() >= 2
+        assert db.query(EventNotification).count() >= 1
+        assert db.query(Purchase).count() >= 2
+        assert db.query(PointTransaction).count() >= 6
+        assert db.query(SystemAuditLog).count() >= 5
+        assert db.query(FairnessAudit).count() >= 1
     finally:
         db.close()

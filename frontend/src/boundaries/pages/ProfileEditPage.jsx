@@ -129,7 +129,7 @@ export default function ProfileEditPage() {
   return (
     <main className="dashboard-container narrow">
       <header className="page-header">
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="user" size={14} /> Profile Management
         </div>
         <h1>{isBusiness ? 'Edit Business Profile' : 'Edit Profile & Baselines'}</h1>
@@ -140,7 +140,7 @@ export default function ProfileEditPage() {
         </p>
       </header>
 
-      {message && <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem', fontWeight: 500 }}>{message}</div>}
+      {message && <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.25rem', fontWeight: 500 }}>{message}</div>}
       {error && <div className="alert-error" role="alert" style={{ marginBottom: '1.25rem' }}>{error}</div>}
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -328,7 +328,7 @@ export default function ProfileEditPage() {
                 <div className="form-group" style={{ margin: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                     <label style={{ fontWeight: 600 }}>Target Nightly Sleep</label>
-                    <span style={{ fontWeight: 700, color: '#059669' }}>{sleep} hours</span>
+                    <span style={{ fontWeight: 700, color: '#ea580c' }}>{sleep} hours</span>
                   </div>
                   <input
                     type="range"
@@ -346,7 +346,7 @@ export default function ProfileEditPage() {
                 <div className="form-group" style={{ margin: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                     <label style={{ fontWeight: 600 }}>Baseline Resting Heart Rate</label>
-                    <span style={{ fontWeight: 700, color: '#059669' }}>{heartRate} bpm</span>
+                    <span style={{ fontWeight: 700, color: '#ea580c' }}>{heartRate} bpm</span>
                   </div>
                   <input
                     type="range"
@@ -364,7 +364,7 @@ export default function ProfileEditPage() {
                 <div className="form-group" style={{ margin: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                     <label style={{ fontWeight: 600 }}>Baseline Daily Steps</label>
-                    <span style={{ fontWeight: 700, color: '#059669' }}>{Number(steps).toLocaleString()} steps</span>
+                    <span style={{ fontWeight: 700, color: '#ea580c' }}>{Number(steps).toLocaleString()} steps</span>
                   </div>
                   <input
                     type="range"
@@ -379,7 +379,7 @@ export default function ProfileEditPage() {
                 <div className="form-group" style={{ margin: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                     <label style={{ fontWeight: 600 }}>Typical Baseline Fatigue</label>
-                    <span style={{ fontWeight: 700, color: '#059669' }}>{fatigue} / 10</span>
+                    <span style={{ fontWeight: 700, color: '#ea580c' }}>{fatigue} / 10</span>
                   </div>
                   <input
                     type="range"

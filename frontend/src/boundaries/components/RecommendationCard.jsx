@@ -55,8 +55,6 @@ export default function RecommendationCard({ recommendation, explanation, recomm
             className="submit-btn"
             onClick={handleStartRecommendedSession}
             style={{
-              background: '#10b981',
-              color: '#ffffff',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
@@ -73,8 +71,6 @@ export default function RecommendationCard({ recommendation, explanation, recomm
             to="/log"
             className="submit-btn"
             style={{
-              background: '#10b981',
-              color: '#ffffff',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',

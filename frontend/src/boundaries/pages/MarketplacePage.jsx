@@ -204,7 +204,7 @@ export default function MarketplacePage() {
     <main className="dashboard-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
       {/* HEADER */}
       <header className="page-header" style={{ marginBottom: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="compass" size={14} /> Community & Partner Ecosystem
         </div>
         <h1 style={{ margin: 0, fontSize: '2.2rem' }}>Explore & Discover</h1>
@@ -231,7 +231,7 @@ export default function MarketplacePage() {
 
       {/* STATUS & FEEDBACK NOTICES */}
       {message && (
-        <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', fontWeight: 500 }}>
+        <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px', fontWeight: 500 }}>
           {message}
         </div>
       )}
@@ -286,9 +286,9 @@ export default function MarketplacePage() {
                 style={{
                   padding: '0.55rem 1.15rem',
                   borderRadius: '999px',
-                  border: `1.5px solid ${isActive ? '#10b981' : '#e5e7eb'}`,
-                  background: isActive ? '#ecfdf5' : '#ffffff',
-                  color: isActive ? '#065f46' : '#4b5563',
+                  border: `1.5px solid ${isActive ? '#f97316' : '#e5e7eb'}`,
+                  background: isActive ? '#fff7ed' : '#ffffff',
+                  color: isActive ? '#9a3412' : '#4b5563',
                   fontWeight: isActive ? 700 : 500,
                   fontSize: '0.88rem',
                   cursor: 'pointer',
@@ -302,7 +302,7 @@ export default function MarketplacePage() {
               >
                 <span>{tab.label}</span>
                 {tab.count !== null && (
-                  <span style={{ background: isActive ? '#10b981' : '#f3f4f6', color: isActive ? '#ffffff' : '#6b7280', fontSize: '0.72rem', padding: '0.1rem 0.45rem', borderRadius: '999px', fontWeight: 700 }}>
+                  <span style={{ background: isActive ? '#f97316' : '#f3f4f6', color: isActive ? '#ffffff' : '#6b7280', fontSize: '0.72rem', padding: '0.1rem 0.45rem', borderRadius: '999px', fontWeight: 700 }}>
                     {tab.count}
                   </span>
                 )}
@@ -339,10 +339,10 @@ export default function MarketplacePage() {
             <div className="responsive-card-grid">
               {/* Reserved Events */}
               {myReservedEvents.map((evt) => (
-                <div key={`booked-evt-${evt.id}`} className="card" style={{ border: '2px solid #10b981', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div key={`booked-evt-${evt.id}`} className="card" style={{ border: '2px solid #f97316', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                      <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                      <span style={{ background: '#fff7ed', color: '#9a3412', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                         CONFIRMED EVENT
                       </span>
                       <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>By {evt.business}</span>
@@ -355,7 +355,7 @@ export default function MarketplacePage() {
                     </div>
                   </div>
                   <div style={{ marginTop: '1.25rem', borderTop: '1px solid #e5e7eb', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#059669', fontSize: '0.85rem', fontWeight: 600 }}>✓ Spot Secured</span>
+                    <span style={{ color: '#ea580c', fontSize: '0.85rem', fontWeight: 600 }}>✓ Spot Secured</span>
                     <button
                       type="button"
                       className="btn-outline btn-sm"
@@ -371,10 +371,10 @@ export default function MarketplacePage() {
 
               {/* Reserved Services */}
               {myReservedServices.map((svc) => (
-                <div key={`booked-svc-${svc.id}`} className="card" style={{ border: '2px solid #10b981', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div key={`booked-svc-${svc.id}`} className="card" style={{ border: '2px solid #f97316', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                      <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                      <span style={{ background: '#fff7ed', color: '#9a3412', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                         CONFIRMED SERVICE
                       </span>
                       <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>By {svc.business}</span>
@@ -387,7 +387,7 @@ export default function MarketplacePage() {
                     </div>
                   </div>
                   <div style={{ marginTop: '1.25rem', borderTop: '1px solid #e5e7eb', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#059669', fontSize: '0.85rem', fontWeight: 600 }}>✓ Service Reserved</span>
+                    <span style={{ color: '#ea580c', fontSize: '0.85rem', fontWeight: 600 }}>✓ Service Reserved</span>
                     <button
                       type="button"
                       className="btn-outline btn-sm"
@@ -426,14 +426,14 @@ export default function MarketplacePage() {
           ) : (
             <div className="responsive-card-grid">
               {filteredEvents.map((item) => (
-                <div key={`evt-${item.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: item.is_reserved ? '2px solid #10b981' : '1px solid #e5e7eb', position: 'relative' }}>
+                <div key={`evt-${item.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: item.is_reserved ? '2px solid #f97316' : '1px solid #e5e7eb', position: 'relative' }}>
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                       <span style={{ background: '#f3f4f6', color: '#374151', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                         By {item.business}
                       </span>
                       {item.is_reserved ? (
-                        <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                        <span style={{ background: '#fff7ed', color: '#9a3412', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                           ✓ RESERVED
                         </span>
                       ) : item.is_full ? (
@@ -441,7 +441,7 @@ export default function MarketplacePage() {
                           FULL
                         </span>
                       ) : (
-                        <span style={{ background: '#eff6ff', color: '#1d4ed8', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                        <span style={{ background: '#f0f4fa', color: '#0b1b34', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                           {item.spots_left != null ? `${item.spots_left} spots left` : 'Open'}
                         </span>
                       )}
@@ -465,7 +465,7 @@ export default function MarketplacePage() {
                         <button
                           type="button"
                           className="btn-outline btn-sm"
-                          style={{ color: '#059669', borderColor: '#10b981' }}
+                          style={{ color: '#ea580c', borderColor: '#f97316' }}
                           onClick={() => openBookingModal('events', item, 'ticket')}
                         >
                           🎟️ View Pass
@@ -524,9 +524,9 @@ export default function MarketplacePage() {
                 className="btn-outline btn-sm"
                 style={{
                   borderRadius: '999px',
-                  background: serviceFilter === cat.id ? '#eff6ff' : '#ffffff',
-                  borderColor: serviceFilter === cat.id ? '#3b82f6' : '#e5e7eb',
-                  color: serviceFilter === cat.id ? '#1d4ed8' : '#4b5563',
+                  background: serviceFilter === cat.id ? '#f0f4fa' : '#ffffff',
+                  borderColor: serviceFilter === cat.id ? '#f97316' : '#e5e7eb',
+                  color: serviceFilter === cat.id ? '#0b1b34' : '#4b5563',
                 }}
                 onClick={() => setServiceFilter(cat.id)}
               >
@@ -540,14 +540,14 @@ export default function MarketplacePage() {
           ) : (
             <div className="responsive-card-grid">
               {filteredServices.map((item) => (
-                <div key={`svc-${item.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: item.is_reserved ? '2px solid #10b981' : '1px solid #e5e7eb' }}>
+                <div key={`svc-${item.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: item.is_reserved ? '2px solid #f97316' : '1px solid #e5e7eb' }}>
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                       <span style={{ background: '#f3f4f6', color: '#374151', fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                         By {item.business}
                       </span>
                       {item.is_reserved && (
-                        <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                        <span style={{ background: '#fff7ed', color: '#9a3412', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                           ✓ RESERVED
                         </span>
                       )}
@@ -570,7 +570,7 @@ export default function MarketplacePage() {
                         <button
                           type="button"
                           className="btn-outline btn-sm"
-                          style={{ color: '#059669', borderColor: '#10b981' }}
+                          style={{ color: '#ea580c', borderColor: '#f97316' }}
                           onClick={() => openBookingModal('services', item, 'ticket')}
                         >
                           🎟️ View Pass
@@ -660,7 +660,7 @@ export default function MarketplacePage() {
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.75rem' }}>
                   <div>
-                    <span style={{ background: '#eff6ff', color: '#1d4ed8', fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                    <span style={{ background: '#f0f4fa', color: '#0b1b34', fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                       {bookingModal.resource === 'events' ? 'WORKSHOP / EVENT BOOKING' : 'FITNESS SERVICE BOOKING'}
                     </span>
                     <h2 style={{ margin: '0.4rem 0 0 0', fontSize: '1.3rem' }}>{bookingModal.item.title}</h2>
@@ -684,7 +684,7 @@ export default function MarketplacePage() {
                           <div style={{
                             width: `${Math.min(100, Math.round(((bookingModal.item.registered_count || 0) / (bookingModal.item.capacity || 1)) * 100))}%`,
                             height: '100%',
-                            background: '#10b981',
+                            background: '#f97316',
                           }} />
                         </div>
                       </div>
@@ -758,10 +758,10 @@ export default function MarketplacePage() {
             {bookingModal.mode === 'ticket' && (
               <>
                 <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
-                  <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.6rem auto', fontSize: '1.5rem', fontWeight: 700 }}>
+                  <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: '#fff7ed', color: '#ea580c', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.6rem auto', fontSize: '1.5rem', fontWeight: 700 }}>
                     ✓
                   </div>
-                  <span style={{ background: '#ecfdf5', color: '#065f46', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.7rem', borderRadius: '999px' }}>
+                  <span style={{ background: '#fff7ed', color: '#9a3412', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.7rem', borderRadius: '999px' }}>
                     CONFIRMED BOOKING PASS
                   </span>
                   <h2 style={{ margin: '0.5rem 0 0.2rem 0', fontSize: '1.3rem' }}>{bookingModal.item.title}</h2>
@@ -770,7 +770,7 @@ export default function MarketplacePage() {
                   </p>
                 </div>
 
-                <div style={{ background: '#f8fafc', border: '1.5px dashed #10b981', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.88rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <div style={{ background: '#f8fafc', border: '1.5px dashed #f97316', borderRadius: '12px', padding: '1rem', marginBottom: '1.25rem', fontSize: '0.88rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                   <div>🏢 <strong>Host:</strong> {bookingModal.item.business}</div>
                   {bookingModal.resource === 'events' ? (
                     <>

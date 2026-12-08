@@ -37,7 +37,9 @@ export default function Navbar() {
   const nativeApp = isNativeApp();
 
   const linkClass = ({ isActive }) => (isActive ? 'active' : undefined);
-  const showMobileTabs = !['/login', '/business/login', '/admin/login', '/register', '/business/register', '/onboarding', '/dev-reset'].includes(pathname);
+  const isOnboardingRoute = pathname === '/onboarding';
+  const isAuthRoute = ['/login', '/business/login', '/admin/login', '/register', '/business/register', '/forgot-password', '/reset-password'].includes(pathname);
+  const showMobileTabs = !isAuthRoute && !['/onboarding', '/dev-reset'].includes(pathname);
   const member = user && MEMBER_ROLES.includes(user.role);
   const portalPath = user
     ? homeForRole(user.role)
@@ -80,6 +82,10 @@ export default function Navbar() {
     navigate('/');
   };
 
+  if (isAuthRoute) {
+    return null;
+  }
+
   return (
     <>
       {showTopApkBanner && (
@@ -111,37 +117,39 @@ export default function Navbar() {
         </Link>
 
         {/* DESKTOP STREAMLINED NAV LINKS (STRAVA / RUNKEEPER PATTERN) */}
-        <ul className="nav-links">
-          {user ? (
-            member ? (
-              <>
-                <li><NavLink to="/dashboard" className={linkClass}>Today</NavLink></li>
-                <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
-                <li><NavLink to="/rewards" className={linkClass}>Rewards</NavLink></li>
-                {user.role === 'admin' && <li><NavLink to="/admin" className={linkClass}>Admin</NavLink></li>}
-              </>
+        {!isOnboardingRoute && (
+          <ul className="nav-links">
+            {user ? (
+              member ? (
+                <>
+                  <li><NavLink to="/dashboard" className={linkClass}>Today</NavLink></li>
+                  <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
+                  <li><NavLink to="/rewards" className={linkClass}>Rewards</NavLink></li>
+                  {user.role === 'admin' && <li><NavLink to="/admin" className={linkClass}>Admin</NavLink></li>}
+                </>
+              ) : (
+                <>
+                  <li><NavLink to={portalPath} className={linkClass}>{user.role === 'business' ? 'Business Portal' : 'Admin Portal'}</NavLink></li>
+                  <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
+                </>
+              )
             ) : (
               <>
-                <li><NavLink to={portalPath} className={linkClass}>{user.role === 'business' ? 'Business Portal' : 'Admin Portal'}</NavLink></li>
+                <li><NavLink to="/" end className={linkClass}>Home</NavLink></li>
                 <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
+                <li><NavLink to="/rewards" className={linkClass}>Rewards</NavLink></li>
+                <li><NavLink to="/about" className={linkClass}>About</NavLink></li>
               </>
-            )
-          ) : (
-            <>
-              <li><NavLink to="/" end className={linkClass}>Home</NavLink></li>
-              <li><NavLink to="/marketplace" className={linkClass}>Explore</NavLink></li>
-              <li><NavLink to="/rewards" className={linkClass}>Rewards</NavLink></li>
-              <li><NavLink to="/about" className={linkClass}>About</NavLink></li>
-            </>
-          )}
-        </ul>
+            )}
+          </ul>
+        )}
 
         {/* DESKTOP ACTIONS & USER MENU */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginLeft: 'auto', flexShrink: 0 }}>
           {user ? (
             <>
               {/* Record / Check-in button on desktop */}
-              {member && (
+              {member && !isOnboardingRoute && (
                 <Link
                   to="/log"
                   className="submit-btn desktop-only"
@@ -169,10 +177,10 @@ export default function Navbar() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: '#142e54',
+                    border: '1px solid #26487a',
                     borderRadius: '999px',
-                    padding: '0.25rem 0.5rem 0.25rem 0.25rem',
+                    padding: '0.25rem 0.6rem 0.25rem 0.25rem',
                     cursor: 'pointer',
                   }}
                   onClick={() => setUserMenuOpen((prev) => !prev)}
@@ -184,7 +192,7 @@ export default function Navbar() {
                       width: '32px',
                       height: '32px',
                       borderRadius: '50%',
-                      background: '#10b981',
+                      background: '#f97316',
                       color: '#ffffff',
                       display: 'flex',
                       alignItems: 'center',
@@ -201,7 +209,7 @@ export default function Navbar() {
                     style={{
                       fontSize: '0.85rem',
                       fontWeight: 600,
-                      color: '#1e293b',
+                      color: '#f8fafc',
                       maxWidth: '120px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -266,12 +274,22 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="btn-outline" style={{ padding: '0.4rem 0.95rem', fontSize: '0.88rem', textDecoration: 'none' }}>
-                Log in
+              <Link
+                to="/login"
+                className="btn-outline"
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: '38px', padding: '0 1rem', fontSize: '0.88rem', lineHeight: 1, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                Log In
               </Link>
-              <Link to="/onboarding" className="submit-btn" style={{ padding: '0.45rem 1rem', fontSize: '0.88rem', textDecoration: 'none' }}>
-                Build Plan
-              </Link>
+              {!isOnboardingRoute && (
+                <Link
+                  to="/onboarding"
+                  className="submit-btn"
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: '38px', padding: '0 1rem', fontSize: '0.88rem', lineHeight: 1, textDecoration: 'none', whiteSpace: 'nowrap', width: 'auto', flexShrink: 0 }}
+                >
+                  Build Plan
+                </Link>
+              )}
             </>
           )}
         </div>

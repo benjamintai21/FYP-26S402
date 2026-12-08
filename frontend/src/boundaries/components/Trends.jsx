@@ -10,10 +10,10 @@ import {
 } from 'recharts';
 
 const METRICS = [
-  { key: 'sleep', label: 'Sleep duration', unit: 'hrs', color: '#2563eb' },
-  { key: 'heartRate', label: 'Resting heart rate', unit: 'bpm', color: '#db2777' },
-  { key: 'steps', label: 'Daily steps', unit: 'steps', color: '#16a34a' },
-  { key: 'fatigue', label: 'Perceived fatigue', unit: '/10', color: '#d97706' },
+  { key: 'sleep', label: 'Sleep duration', unit: 'hrs', color: '#0f2342' },
+  { key: 'heartRate', label: 'Resting heart rate', unit: 'bpm', color: '#ea580c' },
+  { key: 'steps', label: 'Daily steps', unit: 'steps', color: '#f97316' },
+  { key: 'fatigue', label: 'Perceived fatigue', unit: '/10', color: '#64748b' },
 ];
 
 export default function Trends({ history }) {

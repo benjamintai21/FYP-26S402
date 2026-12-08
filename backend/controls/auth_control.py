@@ -11,6 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from entities.database import SessionLocal
 from entities.models import Consent, RevokedToken, User, UserProfile
+from controls.audit_control import add_audit_log, record_audit_log
 from controls.bootstrap_control import MEMBER_ROLES, PROFILE_ROLES
 from controls.user_profile_control import profile_payload, user_payload
 from controls.subscription_store_control import refresh_subscription_role
@@ -97,15 +98,25 @@ def register_user_ctrl(data, logger=None, platform='web'):
             policy_version='v1.0',
             is_granted=True,
         ))
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='auth_event',
+            endpoint='/api/register',
+            message=f'Registered new {role} account ({user.email}) via {platform}',
+            metadata_json={'role': role, 'platform': platform},
+        )
         db.commit()
         db.refresh(user)
 
         token = create_access_token(user.user_id, user.session_version)
         return {'token': token, 'user': user_payload(user)}, 201
-    except Exception:
+    except Exception as err:
         db.rollback()
         if logger:
             logger.exception('Registration failed')
+        record_audit_log(
+            log_level='ERROR', event_type='api_error', endpoint='/api/register',
+            message=f'Registration exception: {type(err).__name__}: {err}',
+        )
         return {'error': 'Could not create account'}, 500
     finally:
         db.close()
@@ -125,6 +136,13 @@ def login_user_ctrl(data, logger=None, platform='web'):
         user = db.query(User).filter(User.email == data['email']).first()
         if (not user or not user.is_active
                 or not verify_password(data['password'], user.password_hash)):
+            add_audit_log(
+                db, actor_pk=user.id if user else None, log_level='WARN', event_type='auth_event',
+                endpoint='/api/login',
+                message=f'Failed login attempt for {data["email"]} ({platform})',
+                metadata_json={'platform': platform, 'reason': 'invalid_credentials_or_inactive'},
+            )
+            db.commit()
             return {'error': 'Invalid email, password, or account type'}, 401
         if platform == 'mobile' and user.role not in MEMBER_ROLES:
             return {'error': 'Business and System Admin portals are only available on the web version.'}, 403
@@ -132,15 +150,27 @@ def login_user_ctrl(data, logger=None, platform='web'):
             return {'error': 'Invalid email, password, or account type'}, 401
 
         refresh_subscription_role(db, user)
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='auth_event',
+            endpoint='/api/login',
+            message=f'User {user.email} ({user.role}) signed in via {platform}',
+            metadata_json={'role': user.role, 'platform': platform},
+        )
+        db.commit()
         token = create_access_token(user.user_id, user.session_version)
         result = user_payload(user)
         if user.role in MEMBER_ROLES:
             profile_row = db.query(UserProfile).filter_by(user_id=user.id).one()
             result.update(profile_payload(profile_row))
         return {'token': token, 'user': result}, 200
-    except Exception:
+    except Exception as err:
+        db.rollback()
         if logger:
             logger.exception('Login failed')
+        record_audit_log(
+            log_level='ERROR', event_type='api_error', endpoint='/api/login',
+            message=f'Login exception: {type(err).__name__}: {err}',
+        )
         return {'error': 'Could not sign in'}, 500
     finally:
         db.close()
@@ -156,12 +186,29 @@ def login_admin_ctrl(data, logger=None, platform='web'):
             return {'error': 'Missing email or password'}, 400
         user = db.query(User).filter(User.email == data['email']).first()
         if not user or not user.is_active or user.role != 'admin' or not verify_password(data['password'], user.password_hash):
+            add_audit_log(
+                db, actor_pk=user.id if user else None, log_level='WARN', event_type='auth_event',
+                endpoint='/api/admin/login',
+                message=f'Failed admin portal login for {data["email"]}',
+            )
+            db.commit()
             return {'error': 'Invalid admin credentials'}, 401
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='auth_event',
+            endpoint='/api/admin/login',
+            message=f'System Admin {user.email} signed in',
+        )
+        db.commit()
         token = create_access_token(user.user_id, user.session_version)
         return {'token': token, 'user': user_payload(user)}, 200
-    except Exception:
+    except Exception as err:
+        db.rollback()
         if logger:
             logger.exception('Admin login failed')
+        record_audit_log(
+            log_level='ERROR', event_type='api_error', endpoint='/api/admin/login',
+            message=f'Admin login exception: {type(err).__name__}: {err}',
+        )
         return {'error': 'Could not sign in'}, 500
     finally:
         db.close()
@@ -195,6 +242,10 @@ def logout_user_ctrl(user_id: str, token_data: dict):
             user_id=user.id,
             expires_at=datetime.fromtimestamp(token_data['exp'], timezone.utc).replace(tzinfo=None),
         ))
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='auth_event',
+            endpoint='/api/logout', message=f'User {user.email} signed out',
+        )
         db.commit()
         return {'message': 'Logged out'}, 200
     finally:
@@ -213,6 +264,10 @@ def change_password_ctrl(user_id: str, data):
             return {'error': 'Current password is incorrect'}, 400
         user.password_hash = hash_password(data['newPassword'])
         user.session_version += 1
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='auth_event',
+            endpoint='/api/change-password', message=f'User {user.email} changed password',
+        )
         db.commit()
         return {
             'message': 'Password changed. Other sessions were signed out.',
@@ -264,6 +319,10 @@ def confirm_password_reset_ctrl(data):
         user.session_version += 1
         user.reset_token_hash = None
         user.reset_token_expires_at = None
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='auth_event',
+            endpoint='/api/password-reset/confirm', message=f'Password reset completed for {user.email}',
+        )
         db.commit()
         return {'message': 'Password changed'}, 200
     finally:

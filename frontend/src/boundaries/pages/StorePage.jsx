@@ -125,7 +125,7 @@ export default function StorePage() {
     <main className="dashboard-container">
       {/* Header */}
       <header className="page-header" style={{ maxWidth: '840px', margin: '0 auto 2rem auto', textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: '#ecfdf5', color: '#065f46', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.75rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: '#fff7ed', color: '#9a3412', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.75rem' }}>
           <Icon name="trophy" size={16} /> Healthy360 Rewards
         </div>
         <h1 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Sponsor Perks & Partner Vouchers</h1>
@@ -135,13 +135,13 @@ export default function StorePage() {
       </header>
 
       {error && <div className="alert-error" role="alert" style={{ maxWidth: '1000px', margin: '0 auto 1.5rem auto' }}>{error}</div>}
-      {message && <div style={{ maxWidth: '1000px', margin: '0 auto 1.5rem auto', padding: '0.75rem 1rem', background: '#ecfdf5', color: '#065f46', borderRadius: '8px', border: '1px solid #a7f3d0' }}>{message}</div>}
+      {message && <div style={{ maxWidth: '1000px', margin: '0 auto 1.5rem auto', padding: '0.75rem 1rem', background: '#fff7ed', color: '#9a3412', borderRadius: '8px', border: '1px solid #fed7aa' }}>{message}</div>}
 
       {/* Healthy360 Points Balance & Rewards Bar */}
-      <section className="card" style={{ maxWidth: '1000px', margin: '0 auto 1.75rem auto', background: '#fafdfb', border: '1.5px solid #10b981', padding: '1.15rem 1.35rem' }}>
+      <section className="card" style={{ maxWidth: '1000px', margin: '0 auto 1.75rem auto', background: '#ffffff', border: '1.5px solid #f97316', padding: '1.15rem 1.35rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Healthy360 Rewards Wallet
             </div>
             <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0f172a', margin: '0.15rem 0' }}>
@@ -184,8 +184,8 @@ export default function StorePage() {
               }}
             >
               <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>{way.action}</div>
-              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#059669' }}>{way.pts}</div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#2563eb' }}>{way.cta}</div>
+              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#ea580c' }}>{way.pts}</div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#0b1b34' }}>{way.cta}</div>
             </Link>
           ))}
         </div>
@@ -199,7 +199,7 @@ export default function StorePage() {
                 {pointTxs.map((tx) => (
                   <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', background: '#ffffff', padding: '0.45rem 0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
                     <span style={{ color: '#334155' }}>{tx.description}</span>
-                    <strong style={{ color: tx.amount >= 0 ? '#059669' : '#dc2626' }}>
+                    <strong style={{ color: tx.amount >= 0 ? '#ea580c' : '#dc2626' }}>
                       {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} pts
                     </strong>
                   </div>
@@ -240,14 +240,14 @@ export default function StorePage() {
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    border: owned ? '1.5px solid #10b981' : '1px solid #e5e7eb',
-                    background: owned ? '#fafdfb' : '#ffffff',
+                    border: owned ? '1.5px solid #f97316' : '1px solid #e5e7eb',
+                    background: owned ? '#ffffff' : '#ffffff',
                     transition: 'transform 0.15s ease, box-shadow 0.15s ease',
                   }}
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: product.is_sponsored ? '#7c3aed' : '#059669', background: product.is_sponsored ? '#f5f3ff' : '#ecfdf5', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: product.is_sponsored ? '#7c3aed' : '#ea580c', background: product.is_sponsored ? '#f5f3ff' : '#fff7ed', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
                         <Icon name={getCategoryIcon(product.type)} size={14} /> {getCategoryLabel(product.type)}
                       </span>
                       {product.sponsor_name && (
@@ -278,11 +278,11 @@ export default function StorePage() {
 
                   <div style={{ borderTop: '1px solid #f3f4f6', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <span style={{ fontSize: '1.3rem', fontWeight: 'bold', color: isPointsOnly ? '#059669' : '#111827', display: 'block' }}>
+                      <span style={{ fontSize: '1.3rem', fontWeight: 'bold', color: isPointsOnly ? '#ea580c' : '#111827', display: 'block' }}>
                         {isPointsOnly ? `🏆 ${priceFormatted}` : priceFormatted}
                       </span>
                       {!isPointsOnly && (
-                        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#059669' }}>
+                        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#ea580c' }}>
                           or {product.points_cost || 50} pts
                         </span>
                       )}
@@ -292,7 +292,7 @@ export default function StorePage() {
                         <button
                           type="button"
                           className="btn-outline"
-                          style={{ borderColor: '#10b981', color: '#059669', fontWeight: 600 }}
+                          style={{ borderColor: '#f97316', color: '#ea580c', fontWeight: 600 }}
                           onClick={() => setActiveReadingProduct(product)}
                         >
                           View Content
@@ -346,7 +346,7 @@ export default function StorePage() {
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#059669', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#ea580c', textTransform: 'uppercase' }}>
                       {product.sponsor_name || 'Partner Voucher'}
                     </span>
                     <h4 style={{ margin: '0.25rem 0 0.5rem 0', fontSize: '1.05rem' }}>{product.title}</h4>
@@ -376,7 +376,7 @@ export default function StorePage() {
         <div className="modal-overlay" onClick={() => setPreviewProduct(null)}>
           <div className="modal" style={{ maxWidth: '500px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase' }}>
                 {getCategoryLabel(previewProduct.type)}
               </span>
               <button type="button" className="btn-outline" style={{ padding: '0.2rem 0.5rem' }} onClick={() => setPreviewProduct(null)}>✕</button>
@@ -430,16 +430,16 @@ export default function StorePage() {
                       <span style={{ fontSize: '0.85rem', color: '#6b7280', display: 'block' }}>
                         {isPointsOnlyModal ? 'Points Reward (No money required)' : 'Price / Points'}
                       </span>
-                      <span style={{ fontSize: '1.5rem', fontWeight: 'bold', color: isPointsOnlyModal ? '#059669' : '#111827' }}>
+                      <span style={{ fontSize: '1.5rem', fontWeight: 'bold', color: isPointsOnlyModal ? '#ea580c' : '#111827' }}>
                         {isPointsOnlyModal
                           ? `🏆 ${ptsNeeded} Points`
                           : `SGD $${(Math.max(0, previewProduct.price_cents - (usePointsDiscount ? Math.min(previewProduct.price_cents, pointsBalance) : 0)) / 100).toFixed(2)}`}
                       </span>
-                      <span style={{ fontSize: '0.82rem', color: '#059669', display: 'block', fontWeight: 600 }}>
+                      <span style={{ fontSize: '0.82rem', color: '#ea580c', display: 'block', fontWeight: 600 }}>
                         Your Balance: {pointsBalance} pts
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.8rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#ea580c', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                       <Icon name="shield" size={16} /> Instant unlock
                     </div>
                   </div>
@@ -465,7 +465,7 @@ export default function StorePage() {
                       className={isPointsOnlyModal ? 'submit-btn' : 'btn-outline'}
                       style={isPointsOnlyModal
                         ? { width: '100%', padding: '0.75rem', fontSize: '1.02rem' }
-                        : { width: '100%', padding: '0.7rem', fontSize: '0.98rem', borderColor: '#10b981', color: '#065f46', fontWeight: 700 }}
+                        : { width: '100%', padding: '0.7rem', fontSize: '0.98rem', borderColor: '#f97316', color: '#9a3412', fontWeight: 700 }}
                       disabled={busyIds.has(previewProduct.id) || pointsBalance < ptsNeeded}
                       onClick={() => handleRedeemPoints(previewProduct)}
                     >
@@ -531,7 +531,7 @@ export default function StorePage() {
           <div className="modal" style={{ maxWidth: '720px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e5e7eb', paddingBottom: '1rem', marginBottom: '1.25rem' }}>
               <div>
-                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase' }}>
                   {getCategoryLabel(activeReadingProduct.type)}
                 </span>
                 <h2 style={{ margin: '0.25rem 0 0 0' }}>{activeReadingProduct.title}</h2>
@@ -551,7 +551,7 @@ export default function StorePage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {(activeReadingProduct.content?.days || []).map((day) => (
                     <div key={day.day} style={{ background: '#f9fafb', borderRadius: '8px', padding: '1rem', border: '1px solid #e5e7eb' }}>
-                      <h4 style={{ margin: '0 0 0.5rem 0', color: '#065f46' }}>Day {day.day}</h4>
+                      <h4 style={{ margin: '0 0 0.5rem 0', color: '#9a3412' }}>Day {day.day}</h4>
                       <p style={{ margin: '0.35rem 0', fontSize: '0.95rem' }}><strong>🍳 Breakfast:</strong> {day.breakfast}</p>
                       <p style={{ margin: '0.35rem 0', fontSize: '0.95rem' }}><strong>🥗 Lunch:</strong> {day.lunch}</p>
                       <p style={{ margin: '0.35rem 0', fontSize: '0.95rem' }}><strong>🍲 Dinner:</strong> {day.dinner}</p>
@@ -574,7 +574,7 @@ export default function StorePage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {(activeReadingProduct.content?.weeks || []).map((week) => (
                     <div key={week.week} style={{ background: '#f9fafb', borderRadius: '8px', padding: '1rem', border: '1px solid #e5e7eb' }}>
-                      <h4 style={{ margin: '0 0 0.5rem 0', color: '#065f46' }}>Week {week.week}</h4>
+                      <h4 style={{ margin: '0 0 0.5rem 0', color: '#9a3412' }}>Week {week.week}</h4>
                       <ul style={{ margin: '0.5rem 0 0 1.25rem', padding: 0, lineHeight: '1.6' }}>
                         {week.sessions.map((s, idx) => (
                           <li key={idx} style={{ margin: '0.35rem 0' }}>{s}</li>
@@ -642,7 +642,7 @@ export default function StorePage() {
                       )}
                     </div>
                     {activeReadingProduct.content?.reading_time_minutes && (
-                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#059669', background: '#ecfdf5', padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#ea580c', background: '#fff7ed', padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                         {activeReadingProduct.content.reading_time_minutes} min read
                       </span>
                     )}

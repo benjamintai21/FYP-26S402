@@ -257,7 +257,7 @@ export default function ProfilePage() {
               width: '48px',
               height: '48px',
               borderRadius: '50%',
-              background: '#10b981',
+              background: '#f97316',
               color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
@@ -297,8 +297,8 @@ export default function ProfilePage() {
             padding: '0.65rem 1rem',
             border: 'none',
             background: 'transparent',
-            borderBottom: activeTab === 'profile' ? '3px solid #10b981' : '3px solid transparent',
-            color: activeTab === 'profile' ? '#065f46' : '#6b7280',
+            borderBottom: activeTab === 'profile' ? '3px solid #f97316' : '3px solid transparent',
+            color: activeTab === 'profile' ? '#9a3412' : '#6b7280',
             fontWeight: activeTab === 'profile' ? 700 : 500,
             cursor: 'pointer',
             fontSize: '0.9rem',
@@ -320,8 +320,8 @@ export default function ProfilePage() {
               padding: '0.65rem 1rem',
               border: 'none',
               background: 'transparent',
-              borderBottom: activeTab === 'goals' ? '3px solid #10b981' : '3px solid transparent',
-              color: activeTab === 'goals' ? '#065f46' : '#6b7280',
+              borderBottom: activeTab === 'goals' ? '3px solid #f97316' : '3px solid transparent',
+              color: activeTab === 'goals' ? '#9a3412' : '#6b7280',
               fontWeight: activeTab === 'goals' ? 700 : 500,
               cursor: 'pointer',
               fontSize: '0.9rem',
@@ -344,8 +344,8 @@ export default function ProfilePage() {
               padding: '0.65rem 1rem',
               border: 'none',
               background: 'transparent',
-              borderBottom: activeTab === 'membership' ? '3px solid #10b981' : '3px solid transparent',
-              color: activeTab === 'membership' ? '#065f46' : '#6b7280',
+              borderBottom: activeTab === 'membership' ? '3px solid #f97316' : '3px solid transparent',
+              color: activeTab === 'membership' ? '#9a3412' : '#6b7280',
               fontWeight: activeTab === 'membership' ? 700 : 500,
               cursor: 'pointer',
               fontSize: '0.9rem',
@@ -367,8 +367,8 @@ export default function ProfilePage() {
             padding: '0.65rem 1rem',
             border: 'none',
             background: 'transparent',
-            borderBottom: activeTab === 'security' ? '3px solid #10b981' : '3px solid transparent',
-            color: activeTab === 'security' ? '#065f46' : '#6b7280',
+            borderBottom: activeTab === 'security' ? '3px solid #f97316' : '3px solid transparent',
+            color: activeTab === 'security' ? '#9a3412' : '#6b7280',
             fontWeight: activeTab === 'security' ? 700 : 500,
             cursor: 'pointer',
             fontSize: '0.9rem',
@@ -482,7 +482,7 @@ export default function ProfilePage() {
                     fontWeight: 600,
                     fontSize: '1rem',
                     marginTop: '0.2rem',
-                    color: user?.is_active ? '#059669' : '#dc2626',
+                    color: user?.is_active ? '#ea580c' : '#dc2626',
                   }}
                 >
                   {user?.is_active ? 'Active · Verified' : 'Suspended'}
@@ -498,7 +498,7 @@ export default function ProfilePage() {
                 <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Active Machine Learning Baselines</h2>
                 <Link
                   to="/profile/edit"
-                  style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 600, textDecoration: 'underline' }}
+                  style={{ fontSize: '0.85rem', color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}
                 >
                   Update Baselines
                 </Link>
@@ -597,7 +597,7 @@ export default function ProfilePage() {
             <section className="card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
                 <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Explainable Metabolism & Daily Energy Target</h2>
-                <Link to="/profile/edit" style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 600, textDecoration: 'underline' }}>
+                <Link to="/profile/edit" style={{ fontSize: '0.82rem', color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>
                   Edit Body Physiology →
                 </Link>
               </div>
@@ -619,22 +619,22 @@ export default function ProfilePage() {
                       <span style={{ fontSize: '0.72rem', color: '#475569' }}>{metabolic.bmr.equation}</span>
                     </div>
 
-                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '0.85rem' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#1e40af', fontWeight: 700, textTransform: 'uppercase' }}>Daily Burn (TDEE)</span>
+                    <div style={{ background: '#f0f4fa', border: '1px solid #c5d4ea', borderRadius: '10px', padding: '0.85rem' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#0f2342', fontWeight: 700, textTransform: 'uppercase' }}>Daily Burn (TDEE)</span>
                       <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#1e3a8a', marginTop: '0.15rem' }}>
                         {metabolic.effective_tdee.toLocaleString()} <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>kcal/day</span>
                       </div>
-                      <span style={{ fontSize: '0.72rem', color: '#1d4ed8' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#0b1b34' }}>
                         {metabolic.adaptive_calibration?.status === 'calibrated' ? 'Adaptive calibrated' : 'Formula + logged activity'}
                       </span>
                     </div>
 
-                    <div style={{ background: '#ecfdf5', border: '1.5px solid #10b981', borderRadius: '10px', padding: '0.85rem' }}>
-                      <span style={{ fontSize: '0.72rem', color: '#065f46', fontWeight: 700, textTransform: 'uppercase' }}>Recommended Intake</span>
-                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#047857', marginTop: '0.15rem' }}>
+                    <div style={{ background: '#fff7ed', border: '1.5px solid #f97316', borderRadius: '10px', padding: '0.85rem' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#9a3412', fontWeight: 700, textTransform: 'uppercase' }}>Recommended Intake</span>
+                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#c2410c', marginTop: '0.15rem' }}>
                         {metabolic.recommended_intake_kcal.toLocaleString()} <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>kcal/day</span>
                       </div>
-                      <span style={{ fontSize: '0.72rem', color: '#065f46' }}>{metabolic.goal_label}</span>
+                      <span style={{ fontSize: '0.72rem', color: '#9a3412' }}>{metabolic.goal_label}</span>
                     </div>
                   </div>
 
@@ -650,7 +650,7 @@ export default function ProfilePage() {
                             <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#1e293b' }}>{d.label}</div>
                             <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{d.detail}</div>
                           </div>
-                          <span style={{ fontWeight: 700, fontSize: '0.88rem', whiteSpace: 'nowrap', color: d.kcal >= 0 ? '#059669' : '#d97706' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.88rem', whiteSpace: 'nowrap', color: d.kcal >= 0 ? '#ea580c' : '#d97706' }}>
                             {d.kcal >= 0 ? `+${d.kcal.toLocaleString()}` : d.kcal.toLocaleString()} kcal
                           </span>
                         </div>
@@ -659,18 +659,18 @@ export default function ProfilePage() {
                   </div>
 
                   {/* Adaptive 14-day Metabolism Status */}
-                  <div style={{ background: metabolic.adaptive_calibration?.status === 'calibrated' ? '#ecfdf5' : '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0.85rem' }}>
+                  <div style={{ background: metabolic.adaptive_calibration?.status === 'calibrated' ? '#fff7ed' : '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '0.85rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.3rem' }}>
                       <strong style={{ fontSize: '0.88rem', color: '#0f172a' }}>
                         Adaptive Individual Metabolism Learning
                       </strong>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: metabolic.adaptive_calibration?.status === 'calibrated' ? '#10b981' : '#e2e8f0', color: metabolic.adaptive_calibration?.status === 'calibrated' ? '#fff' : '#334155' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: metabolic.adaptive_calibration?.status === 'calibrated' ? '#f97316' : '#e2e8f0', color: metabolic.adaptive_calibration?.status === 'calibrated' ? '#fff' : '#334155' }}>
                         {metabolic.adaptive_calibration?.status === 'calibrated' ? 'CALIBRATED' : `${metabolic.adaptive_calibration?.paired_days || 0} / ${metabolic.adaptive_calibration?.required_days || 4} PAIRED LOGS`}
                       </span>
                     </div>
                     <p style={{ margin: 0, fontSize: '0.8rem', color: '#334155', lineHeight: 1.45 }}>
                       {metabolic.adaptive_calibration?.explanation}{' '}
-                      <Link to="/checkin" style={{ color: '#059669', fontWeight: 600, textDecoration: 'underline' }}>Log weight & calories in Check-In →</Link>
+                      <Link to="/checkin" style={{ color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>Log weight & calories in Check-In →</Link>
                     </p>
                   </div>
 
@@ -711,13 +711,13 @@ export default function ProfilePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {goalsError && <div className="alert-error" role="alert">{goalsError}</div>}
           {goalsMessage && (
-            <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem', borderRadius: '8px', fontSize: '0.9rem' }}>
+            <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem', borderRadius: '8px', fontSize: '0.9rem' }}>
               {goalsMessage}
             </div>
           )}
 
           {/* Auto-Sync & Points Info */}
-          <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', lineHeight: 1.45 }}>
+          <div style={{ background: '#f0f4fa', border: '1px solid #c5d4ea', color: '#0f2342', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', lineHeight: 1.45 }}>
             <strong>Auto-Synced with Daily Check-Ins & Workouts:</strong> Logging a daily check-in (+15 pts) automatically updates your <em>Steps</em> & <em>Sleep Hours</em> goals, while logging workouts (+25 pts) advances <em>Workout Days</em> & <em>Recovery Days</em> goals. Completing any goal awards <strong>+100 Healthy360 Points</strong>!
           </div>
 
@@ -790,7 +790,7 @@ export default function ProfilePage() {
                             style={{
                               width: `${progressPct}%`,
                               height: '100%',
-                              background: progressPct >= 100 ? '#10b981' : '#3b82f6',
+                              background: progressPct >= 100 ? '#f97316' : '#f97316',
                               borderRadius: '4px',
                             }}
                           />
@@ -994,13 +994,13 @@ export default function ProfilePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {subError && <div className="alert-error" role="alert">{subError}</div>}
           {subMessage && (
-            <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem', borderRadius: '8px', fontSize: '0.9rem' }}>
+            <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem', borderRadius: '8px', fontSize: '0.9rem' }}>
               {subMessage}
             </div>
           )}
 
           {/* Current Tier Summary */}
-          <section className="card" style={{ borderTop: `3px solid ${user?.role === 'premium' ? '#10b981' : '#64748b'}` }}>
+          <section className="card" style={{ borderTop: `3px solid ${user?.role === 'premium' ? '#f97316' : '#64748b'}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
               <div>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
@@ -1028,7 +1028,7 @@ export default function ProfilePage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginTop: '0.35rem' }}>
                   <span style={{ color: '#64748b' }}>Status:</span>
-                  <strong style={{ color: subData.subscription.status === 'active' ? '#059669' : '#d97706', textTransform: 'capitalize' }}>
+                  <strong style={{ color: subData.subscription.status === 'active' ? '#ea580c' : '#d97706', textTransform: 'capitalize' }}>
                     {subData.subscription.status}
                   </strong>
                 </div>
@@ -1084,8 +1084,8 @@ export default function ProfilePage() {
                       width: '20px',
                       height: '20px',
                       borderRadius: '50%',
-                      background: f.included ? '#ecfdf5' : '#f1f5f9',
-                      color: f.included ? '#059669' : '#94a3b8',
+                      background: f.included ? '#fff7ed' : '#f1f5f9',
+                      color: f.included ? '#ea580c' : '#94a3b8',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1106,9 +1106,9 @@ export default function ProfilePage() {
                   marginTop: '1rem',
                   padding: '0.75rem 1rem',
                   borderRadius: '8px',
-                  background: freeQuota.remaining > 0 ? '#eff6ff' : '#fef2f2',
-                  border: `1px solid ${freeQuota.remaining > 0 ? '#bfdbfe' : '#fecaca'}`,
-                  color: freeQuota.remaining > 0 ? '#1e40af' : '#b91c1c',
+                  background: freeQuota.remaining > 0 ? '#f0f4fa' : '#fef2f2',
+                  border: `1px solid ${freeQuota.remaining > 0 ? '#c5d4ea' : '#fecaca'}`,
+                  color: freeQuota.remaining > 0 ? '#0f2342' : '#b91c1c',
                   fontSize: '0.88rem',
                   fontWeight: 600,
                 }}
@@ -1142,7 +1142,7 @@ export default function ProfilePage() {
 
             {passwordError && <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>{passwordError}</div>}
             {passwordMessage && (
-              <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1rem', fontWeight: 500 }}>
+              <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1rem', fontWeight: 500 }}>
                 {passwordMessage}
               </div>
             )}

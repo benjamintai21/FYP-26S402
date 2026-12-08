@@ -20,7 +20,7 @@ function NavCard({ to, icon, title, description, badge }) {
         transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = '#10b981';
+        e.currentTarget.style.borderColor = '#f97316';
         e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.05)';
       }}
       onMouseLeave={(e) => {
@@ -33,8 +33,8 @@ function NavCard({ to, icon, title, description, badge }) {
           width: '38px',
           height: '38px',
           borderRadius: '8px',
-          background: '#ecfdf5',
-          color: '#065f46',
+          background: '#fff7ed',
+          color: '#9a3412',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -83,8 +83,8 @@ export default function MorePage() {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '0.4rem',
-            background: '#ecfdf5',
-            color: '#065f46',
+            background: '#fff7ed',
+            color: '#9a3412',
             padding: '0.25rem 0.75rem',
             borderRadius: '999px',
             fontSize: '0.8rem',
@@ -104,8 +104,8 @@ export default function MorePage() {
       {member && (
         <section
           style={{
-            background: '#f0fdf4',
-            border: '1px solid #bbf7d0',
+            background: '#fff7ed',
+            border: '1px solid #fed7aa',
             borderRadius: '12px',
             padding: '1rem 1.25rem',
             display: 'flex',

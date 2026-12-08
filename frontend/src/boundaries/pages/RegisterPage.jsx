@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import { updateSubscription } from '../api';
 import Icon from '../components/Icon';
+import PortalAuthHero from '../components/PortalAuthHero';
 import { homeForRole, MEMBER_ROLES } from '../../controls/roles';
 import { isNativeApp } from '../../controls/platform';
 
@@ -65,13 +66,23 @@ export default function RegisterPage({ portal = 'member' }) {
     }
   };
 
+  const showSplitPortalHero = !nativeApp;
+
   return (
-    <main className="auth-wrap">
+    <main className={showSplitPortalHero ? 'auth-split-wrap' : 'auth-wrap'}>
+      {showSplitPortalHero && <PortalAuthHero portal={isBusinessPortal ? 'business' : 'member'} />}
       <section className="auth-card">
-        <Link to={nativeApp ? '/login' : '/'} className="auth-brand" aria-label="Healthy360 home">
-          <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
-          <span>Healthy<span>360</span></span>
-        </Link>
+        <div className="auth-card-topbar">
+          <Link to={nativeApp ? '/login' : '/'} className="auth-brand" aria-label="Healthy360 home">
+            <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
+            <span>Healthy<span>360</span></span>
+          </Link>
+          {!nativeApp && (
+            <Link to="/" className="auth-home-pill">
+              &larr; Home
+            </Link>
+          )}
+        </div>
         <div className="auth-heading">
           {isBusinessPortal && (
             <span className="role-badge role-business" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
@@ -86,8 +97,8 @@ export default function RegisterPage({ portal = 'member' }) {
           </p>
         </div>
         {!isBusinessPortal && intendedPlan === 'premium' && (
-          <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', borderRadius: '8px', padding: '0.75rem 1rem', marginBottom: '1.25rem', fontSize: '0.9rem' }}>
-            🌟 <strong>Healthy360 Plus ({intendedCycle === 'annual' ? 'Annual Plan · Save 20%' : 'Monthly Plan'}) Selected</strong>: Create your account below to activate your premium access and continue directly to lifestyle onboarding.
+          <div className="auth-promo-banner">
+            <strong>Healthy360 Plus ({intendedCycle === 'annual' ? 'Annual Plan · Save 20%' : 'Monthly Plan'}) Selected</strong>: Create your account below to activate your premium access and continue directly to lifestyle onboarding.
           </div>
         )}
         {error && <div className="alert-error" role="alert">{error}</div>}
@@ -139,12 +150,12 @@ export default function RegisterPage({ portal = 'member' }) {
           Already have an account? <Link to={isBusinessPortal ? '/business/login' : '/login'}>Sign in</Link>
         </p>
         {!nativeApp && !isBusinessPortal && (
-          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+          <p className="auth-switch auth-switch-divider">
             Registering a gym or wellness studio? <Link to="/business/register">Partner Sign Up</Link>
           </p>
         )}
         {!nativeApp && isBusinessPortal && (
-          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+          <p className="auth-switch auth-switch-divider">
             Signing up as an individual user? <Link to="/register">Member Sign Up</Link>
           </p>
         )}

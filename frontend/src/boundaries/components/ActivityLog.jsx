@@ -470,7 +470,7 @@ export default function ActivityLog() {
       {/* Top Flash Messages */}
       {error && <div className="alert-error" role="alert">{error}</div>}
       {message && (
-        <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px' }} role="status">
+        <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px' }} role="status">
           ✓ {message}
         </div>
       )}
@@ -485,7 +485,7 @@ export default function ActivityLog() {
                 <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
                   {activeModality.label} Session Active
                 </strong>
-                <span className={`workout-floating-badge ${status}`} style={{ background: status === 'running' ? '#10b981' : '#f59e0b', color: '#fff' }}>
+                <span className={`workout-floating-badge ${status}`} style={{ background: status === 'running' ? '#f97316' : '#f59e0b', color: '#fff' }}>
                   {status === 'running' ? '● RECORDING' : '❚❚ PAUSED'}
                 </span>
               </div>
@@ -517,7 +517,7 @@ export default function ActivityLog() {
       )}
 
       {/* SECTION 1: WORKOUT LAUNCHER, MANUAL ENTRY & UPLOAD */}
-      <section className="card" style={{ padding: '1.5rem' }}>
+      <section className="card workout-studio-card">
         {!nativeApp && (
           <div className="apk-inline-banner" style={{ marginBottom: '1.15rem' }}>
             <div>
@@ -526,7 +526,7 @@ export default function ActivityLog() {
                 On the web version, you can enter completed workouts manually or upload workout logs (.csv / .json).
               </p>
             </div>
-            <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="btn-outline btn-sm" style={{ whiteSpace: 'nowrap', textDecoration: 'none', borderColor: '#10b981', color: '#065f46', background: '#ffffff', fontWeight: 700 }}>
+            <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="btn-outline btn-sm" style={{ whiteSpace: 'nowrap', textDecoration: 'none', borderColor: '#f97316', color: '#9a3412', background: '#ffffff', fontWeight: 700 }}>
               Download APK
             </a>
           </div>
@@ -543,7 +543,7 @@ export default function ActivityLog() {
           </div>
 
           {/* Tracker Mode Toggle */}
-          <div className="segmented-nav-bar" style={{ minWidth: '280px' }}>
+          <div className="segmented-nav-bar">
             {nativeApp && (
               <button
                 type="button"
@@ -574,12 +574,12 @@ export default function ActivityLog() {
         {nativeApp && trackerMode === 'live' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
             {/* Transparent Physiology Calibration Banner */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: '#166534' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: '#166534' }}>
               <span>
                 <strong>Calibrated to your profile:</strong> {physiology.weightKg} kg · {physiology.restingHr} bpm resting HR · {physiology.ageYears} yrs
                 {physiology.usingDefaults && ' (using default 70 kg — update in Profile for higher accuracy)'}
               </span>
-              <Link to="/profile/edit" style={{ color: '#047857', fontWeight: 700, textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+              <Link to="/profile/edit" style={{ color: '#c2410c', fontWeight: 700, textDecoration: 'underline', whiteSpace: 'nowrap' }}>
                 Update Weight & HR →
               </Link>
             </div>
@@ -684,22 +684,22 @@ export default function ActivityLog() {
                       className="btn-outline"
                       onClick={handleSolveTarget}
                       disabled={solvingTarget}
-                      style={{ height: '42px', fontWeight: 700, borderColor: '#10b981', color: '#065f46', background: '#ecfdf5' }}
+                      style={{ height: '42px', fontWeight: 700, borderColor: '#f97316', color: '#9a3412', background: '#fff7ed' }}
                     >
                       {solvingTarget ? 'Calculating...' : 'Calculate Target Effort'}
                     </button>
                   </div>
 
                   {targetPlan && (
-                    <div style={{ background: '#ffffff', border: '1.5px solid #10b981', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    <div style={{ background: '#ffffff', border: '1.5px solid #f97316', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <strong style={{ color: '#065f46', fontSize: '0.95rem' }}>
+                        <strong style={{ color: '#9a3412', fontSize: '0.95rem' }}>
                           Required Effort to Burn {targetPlan.target_calories} kcal in {targetPlan.duration_minutes} min
                         </strong>
                         <button
                           type="button"
                           className="btn-outline btn-sm"
-                          style={{ background: '#10b981', color: '#ffffff', borderColor: '#10b981', fontWeight: 700 }}
+                          style={{ background: '#f97316', color: '#ffffff', borderColor: '#f97316', fontWeight: 700 }}
                           onClick={() => handleLaunchLiveWorkout({
                             title: `Target ${targetPlan.target_calories} kcal ${MODALITIES.find((m) => m.id === selectedLiveModality)?.label || 'Session'}`,
                             speedKmh: targetPlan.required_speed_kmh,
@@ -715,7 +715,7 @@ export default function ActivityLog() {
 
                       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', fontSize: '0.84rem' }}>
                         {targetPlan.required_speed_kmh && (
-                          <span style={{ background: '#eff6ff', color: '#1e40af', padding: '0.25rem 0.6rem', borderRadius: '6px', fontWeight: 700 }}>
+                          <span style={{ background: '#f0f4fa', color: '#0f2342', padding: '0.25rem 0.6rem', borderRadius: '6px', fontWeight: 700 }}>
                             🏃 Speed: {targetPlan.required_speed_kmh} km/h ({targetPlan.required_pace})
                           </span>
                         )}
@@ -777,7 +777,7 @@ export default function ActivityLog() {
                 className="submit-btn"
                 onClick={() => handleLaunchLiveWorkout(null)}
                 style={{
-                  background: '#10b981',
+                  background: '#f97316',
                   color: '#ffffff',
                   fontSize: '1.05rem',
                   fontWeight: 700,
@@ -892,7 +892,7 @@ export default function ActivityLog() {
               <div className="form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label htmlFor="quick-calories">Calories (kcal)</label>
-                  <span style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600 }}>{quickSmartPreview.methodUsed}</span>
+                  <span style={{ fontSize: '0.72rem', color: '#f97316', fontWeight: 600 }}>{quickSmartPreview.methodUsed}</span>
                 </div>
                 <input
                   id="quick-calories"
@@ -1039,7 +1039,7 @@ export default function ActivityLog() {
                 )}
               </div>
               {quickSmartPreview.formulaSummary && (
-                <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: '#065f46', background: '#ecfdf5', padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
+                <div style={{ marginTop: '0.6rem', fontSize: '0.78rem', color: '#9a3412', background: '#fff7ed', padding: '0.45rem 0.65rem', borderRadius: '6px', border: '1px solid #fed7aa' }}>
                   <strong>Formula:</strong> {quickSmartPreview.formulaSummary}
                   {quickSmartPreview.karvonenZone && (
                     <span> · Zone {quickSmartPreview.karvonenZone.zone} ({quickSmartPreview.karvonenZone.hrrPct}% HRR)</span>
@@ -1052,7 +1052,7 @@ export default function ActivityLog() {
             <div className="form-group">
               <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Attach Photo (Optional)</span>
-                {quickImageProcessing && <span style={{ fontSize: '0.8rem', color: '#2563eb' }}>Processing...</span>}
+                {quickImageProcessing && <span style={{ fontSize: '0.8rem', color: '#0b1b34' }}>Processing...</span>}
               </label>
               {quickForm.imageData ? (
                 <div style={{ position: 'relative', display: 'inline-block', marginTop: '0.25rem' }}>
@@ -1078,7 +1078,7 @@ export default function ActivityLog() {
                   onClick={() => quickFileInputRef.current?.click()}
                   style={{
                     border: '1px dashed #cbd5e1', borderRadius: '10px', padding: '0.85rem', textAlign: 'center',
-                    background: '#f8fafc', cursor: 'pointer', fontSize: '0.85rem', color: '#2563eb', fontWeight: 600,
+                    background: '#f8fafc', cursor: 'pointer', fontSize: '0.85rem', color: '#0b1b34', fontWeight: 600,
                   }}
                 >
                   📸 Click to attach a workout photo
@@ -1237,7 +1237,7 @@ export default function ActivityLog() {
       </section>
 
       {/* SECTION 2: WORKOUT HISTORY & CALENDAR */}
-      <section className="card" style={{ padding: '1.5rem' }}>
+      <section className="card workout-studio-card">
         {/* Header & View Mode Switcher */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
           <div>
@@ -1247,7 +1247,7 @@ export default function ActivityLog() {
             </p>
           </div>
 
-          <div className="segmented-nav-bar" style={{ minWidth: '260px' }}>
+          <div className="segmented-nav-bar">
             <button
               type="button"
               className={`segmented-nav-btn ${historyView === 'calendar' ? 'active' : ''}`}
@@ -1287,7 +1287,7 @@ export default function ActivityLog() {
           {summaryStats.distance && (
             <div className="workout-stat-tile">
               <span className="workout-stat-tile-label"><Icon name="compass" size={14} /> Distance</span>
-              <span className="workout-stat-tile-val" style={{ color: '#059669' }}>
+              <span className="workout-stat-tile-val" style={{ color: '#ea580c' }}>
                 {summaryStats.distance} <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>km</span>
               </span>
             </div>
@@ -1364,12 +1364,12 @@ export default function ActivityLog() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
+              background: '#f0f4fa',
+              border: '1px solid #c5d4ea',
               padding: '0.5rem 0.85rem',
               borderRadius: '8px',
               fontSize: '0.88rem',
-              color: '#1e40af',
+              color: '#0f2342',
             }}>
               <span>
                 Showing workouts for <strong>{selectedCalendarDate}</strong> ({processedActivities.length} found)
@@ -1386,7 +1386,7 @@ export default function ActivityLog() {
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div className="filter-pills-scroll" style={{ flex: 1, minWidth: '220px' }}>
+            <div className="filter-pills-scroll" style={{ flex: '1 1 100%', minWidth: 0, maxWidth: '100%' }}>
               <button
                 type="button"
                 className={`filter-pill-btn ${historyFilterModality === 'all' ? 'active' : ''}`}
@@ -1492,7 +1492,7 @@ export default function ActivityLog() {
                         </span>
                       )}
                       {entry.avg_speed_kmh && (
-                        <span style={{ fontSize: '0.75rem', color: '#1d4ed8', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.75rem', color: '#0b1b34', fontWeight: 600 }}>
                           • {entry.avg_speed_kmh} km/h
                         </span>
                       )}
@@ -1504,7 +1504,7 @@ export default function ActivityLog() {
                     </div>
 
                     {entry.calorie_formula && (
-                      <div style={{ marginTop: '0.28rem', fontSize: '0.74rem', color: '#065f46', background: '#f0fdf4', padding: '0.2rem 0.5rem', borderRadius: '6px', display: 'inline-block' }}>
+                      <div style={{ marginTop: '0.28rem', fontSize: '0.74rem', color: '#9a3412', background: '#fff7ed', padding: '0.2rem 0.5rem', borderRadius: '6px', display: 'inline-block' }}>
                         {entry.calorie_formula}
                       </div>
                     )}

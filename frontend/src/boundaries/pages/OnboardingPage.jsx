@@ -118,6 +118,7 @@ export default function OnboardingPage() {
 
   // Unlock / Checkout modal & inputs
   const [unlockMode, setUnlockMode] = useState('free'); // 'free' or 'plus'
+  const [showLoggedInCheckout, setShowLoggedInCheckout] = useState(false);
   const [billingCycle, setBillingCycle] = useState('annual');
   const [plusPlanPricing, setPlusPlanPricing] = useState({
     monthly: 9.90,
@@ -351,8 +352,14 @@ export default function OnboardingPage() {
 
   // If already logged in, save baseline with Core or save and upgrade to Plus
   const handleLoggedInSave = async (upgradeToPlus = false) => {
-    setSubmitting(true);
     setUnlockError('');
+    if (upgradeToPlus && paymentMethod === 'card') {
+      if (!cardNumber.trim() || !cardExpiry.trim() || !cardCvc.trim()) {
+        setUnlockError('Please fill in your card number, expiry, and CVC.');
+        return;
+      }
+    }
+    setSubmitting(true);
     try {
       const baselinePayload = buildBaselinePayload();
       await completeOnboarding(baselinePayload);
@@ -361,6 +368,7 @@ export default function OnboardingPage() {
       }
       if (refreshUser) await refreshUser();
       localStorage.removeItem('h360_pending_baseline');
+      setShowLoggedInCheckout(false);
       navigate(upgradeToPlus ? '/premium' : '/dashboard', { replace: true });
     } catch (err) {
       setUnlockError(err.message || 'Could not save your profile.');
@@ -375,7 +383,7 @@ export default function OnboardingPage() {
       {phase === 'generating' && (
         <div style={{ textAlign: 'center', padding: '4rem 1rem', maxWidth: '580px', margin: '0 auto' }}>
           <div style={{ position: 'relative', width: '120px', height: '120px', margin: '0 auto 2rem auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ width: '100%', height: '100%', borderRadius: '50%', border: '6px solid #e5e7eb', borderTopColor: '#10b981', animation: 'spin 1.2s linear infinite' }} />
+            <div style={{ width: '100%', height: '100%', borderRadius: '50%', border: '6px solid #e5e7eb', borderTopColor: '#f97316', animation: 'spin 1.2s linear infinite' }} />
             <span style={{ position: 'absolute', fontSize: '1.4rem', fontWeight: 700, color: '#111827' }}>
               {generationProgress}%
             </span>
@@ -389,7 +397,7 @@ export default function OnboardingPage() {
           <div style={{ background: '#f3f4f6', borderRadius: '999px', height: '10px', width: '100%', overflow: 'hidden', margin: '1.5rem 0' }}>
             <div
               style={{
-                background: '#10b981',
+                background: '#f97316',
                 height: '100%',
                 width: `${generationProgress}%`,
                 transition: 'width 0.4s ease',
@@ -397,7 +405,7 @@ export default function OnboardingPage() {
             />
           </div>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 600 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 600 }}>
             <Icon name="shield" size={15} /> Non-clinical XGBoost Classifier + TreeSHAP Explainability
           </div>
         </div>
@@ -408,11 +416,11 @@ export default function OnboardingPage() {
         <div>
           {/* Header & Stepper */}
           <header style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
               <Icon name="sparkles" size={14} /> Personalized AI Health Calibration
             </div>
             {user && !user.onboarded && (
-              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', padding: '0.6rem 1rem', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 600, maxWidth: '580px', margin: '0.35rem auto 0.75rem auto' }}>
+              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#166534', padding: '0.6rem 1rem', borderRadius: '10px', fontSize: '0.85rem', fontWeight: 600, maxWidth: '580px', margin: '0.35rem auto 0.75rem auto' }}>
                 Welcome{user.name ? `, ${user.name}` : ''}! Complete this quick 5-step lifestyle &amp; physiology setup to unlock your personalized dashboard.
               </div>
             )}
@@ -440,7 +448,7 @@ export default function OnboardingPage() {
                     height: '6px',
                     width: '50px',
                     borderRadius: '999px',
-                    background: s <= step ? '#10b981' : '#e5e7eb',
+                    background: s <= step ? '#f97316' : '#e5e7eb',
                     transition: 'background 0.2s ease',
                   }}
                 />
@@ -476,8 +484,8 @@ export default function OnboardingPage() {
                     style={{
                       padding: '1.25rem',
                       borderRadius: '12px',
-                      border: `2px solid ${isSelected ? '#10b981' : '#e5e7eb'}`,
-                      background: isSelected ? '#f0fdf4' : '#ffffff',
+                      border: `2px solid ${isSelected ? '#f97316' : '#e5e7eb'}`,
+                      background: isSelected ? '#fff7ed' : '#ffffff',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -485,14 +493,14 @@ export default function OnboardingPage() {
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: isSelected ? '#10b981' : '#f3f4f6', color: isSelected ? '#ffffff' : '#374151', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: isSelected ? '#f97316' : '#f3f4f6', color: isSelected ? '#ffffff' : '#374151', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Icon name={item.icon} size={22} />
                     </div>
                     <div style={{ flex: 1 }}>
                       <h3 style={{ margin: '0 0 0.2rem 0', fontSize: '1.05rem', color: '#111827' }}>{item.title}</h3>
                       <p className="sub-text" style={{ margin: 0, fontSize: '0.9rem' }}>{item.desc}</p>
                     </div>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', border: `2px solid ${isSelected ? '#10b981' : '#d1d5db'}`, background: isSelected ? '#10b981' : '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
+                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', border: `2px solid ${isSelected ? '#f97316' : '#d1d5db'}`, background: isSelected ? '#f97316' : '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff' }}>
                       {isSelected && <Icon name="check" size={14} />}
                     </div>
                   </div>
@@ -506,7 +514,7 @@ export default function OnboardingPage() {
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div>
                 <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.5rem' }}>
-                  Daily Step Target: <span style={{ color: '#059669' }}>{Number(dailyStepsGoal).toLocaleString()} steps</span>
+                  Daily Step Target: <span style={{ color: '#ea580c' }}>{Number(dailyStepsGoal).toLocaleString()} steps</span>
                 </label>
                 <div className="stats-2col-grid">
                   {[6000, 8000, 10000, 12000].map((s) => (
@@ -516,9 +524,9 @@ export default function OnboardingPage() {
                       style={{
                         padding: '0.65rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${dailyStepsGoal === s ? '#10b981' : '#d1d5db'}`,
-                        background: dailyStepsGoal === s ? '#ecfdf5' : '#ffffff',
-                        color: dailyStepsGoal === s ? '#065f46' : '#374151',
+                        border: `1.5px solid ${dailyStepsGoal === s ? '#f97316' : '#d1d5db'}`,
+                        background: dailyStepsGoal === s ? '#fff7ed' : '#ffffff',
+                        color: dailyStepsGoal === s ? '#9a3412' : '#374151',
                         fontWeight: 600,
                         cursor: 'pointer',
                       }}
@@ -532,7 +540,7 @@ export default function OnboardingPage() {
 
               <div>
                 <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.5rem' }}>
-                  Nightly Sleep Target: <span style={{ color: '#059669' }}>{sleepHoursGoal} hours</span>
+                  Nightly Sleep Target: <span style={{ color: '#ea580c' }}>{sleepHoursGoal} hours</span>
                 </label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                   {[6.5, 7.0, 7.5, 8.0, 8.5].map((h) => (
@@ -544,9 +552,9 @@ export default function OnboardingPage() {
                         minWidth: '70px',
                         padding: '0.65rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${sleepHoursGoal === h ? '#10b981' : '#d1d5db'}`,
-                        background: sleepHoursGoal === h ? '#ecfdf5' : '#ffffff',
-                        color: sleepHoursGoal === h ? '#065f46' : '#374151',
+                        border: `1.5px solid ${sleepHoursGoal === h ? '#f97316' : '#d1d5db'}`,
+                        background: sleepHoursGoal === h ? '#fff7ed' : '#ffffff',
+                        color: sleepHoursGoal === h ? '#9a3412' : '#374151',
                         fontWeight: 600,
                         cursor: 'pointer',
                         textAlign: 'center',
@@ -571,9 +579,9 @@ export default function OnboardingPage() {
                       style={{
                         padding: '0.65rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${workoutType === t ? '#10b981' : '#d1d5db'}`,
-                        background: workoutType === t ? '#ecfdf5' : '#ffffff',
-                        color: workoutType === t ? '#065f46' : '#374151',
+                        border: `1.5px solid ${workoutType === t ? '#f97316' : '#d1d5db'}`,
+                        background: workoutType === t ? '#fff7ed' : '#ffffff',
+                        color: workoutType === t ? '#9a3412' : '#374151',
                         fontWeight: 600,
                         cursor: 'pointer',
                         fontSize: '0.9rem',
@@ -588,7 +596,7 @@ export default function OnboardingPage() {
 
               <div>
                 <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.5rem' }}>
-                  Available Active Minutes Per Day: <span style={{ color: '#059669' }}>{availableMinutes} mins</span>
+                  Available Active Minutes Per Day: <span style={{ color: '#ea580c' }}>{availableMinutes} mins</span>
                 </label>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   {[20, 30, 45, 60].map((m) => (
@@ -599,9 +607,9 @@ export default function OnboardingPage() {
                         flex: 1,
                         padding: '0.65rem',
                         borderRadius: '8px',
-                        border: `1.5px solid ${availableMinutes === m ? '#10b981' : '#d1d5db'}`,
-                        background: availableMinutes === m ? '#ecfdf5' : '#ffffff',
-                        color: availableMinutes === m ? '#065f46' : '#374151',
+                        border: `1.5px solid ${availableMinutes === m ? '#f97316' : '#d1d5db'}`,
+                        background: availableMinutes === m ? '#fff7ed' : '#ffffff',
+                        color: availableMinutes === m ? '#9a3412' : '#374151',
                         fontWeight: 600,
                         cursor: 'pointer',
                       }}
@@ -627,8 +635,8 @@ export default function OnboardingPage() {
                     style={{
                       padding: '1.25rem',
                       borderRadius: '12px',
-                      border: `2px solid ${isSelected ? '#10b981' : '#e5e7eb'}`,
-                      background: isSelected ? '#f0fdf4' : '#ffffff',
+                      border: `2px solid ${isSelected ? '#f97316' : '#e5e7eb'}`,
+                      background: isSelected ? '#fff7ed' : '#ffffff',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -636,7 +644,7 @@ export default function OnboardingPage() {
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', border: `2px solid ${isSelected ? '#10b981' : '#d1d5db'}`, background: isSelected ? '#10b981' : '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', flexShrink: 0 }}>
+                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', border: `2px solid ${isSelected ? '#f97316' : '#d1d5db'}`, background: isSelected ? '#f97316' : '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', flexShrink: 0 }}>
                       {isSelected && <Icon name="check" size={14} />}
                     </div>
                     <p style={{ margin: 0, fontSize: '0.95rem', fontWeight: 500, color: '#1f2937' }}>{m}</p>
@@ -761,7 +769,7 @@ export default function OnboardingPage() {
               <div className="form-group" style={{ margin: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                   <label style={{ fontWeight: 600 }}>Typical Nightly Sleep</label>
-                  <span style={{ fontWeight: 700, color: '#059669' }}>{baselineSleep} hours</span>
+                  <span style={{ fontWeight: 700, color: '#ea580c' }}>{baselineSleep} hours</span>
                 </div>
                 <input
                   type="range"
@@ -777,7 +785,7 @@ export default function OnboardingPage() {
               <div className="form-group" style={{ margin: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                   <label style={{ fontWeight: 600 }}>Resting Heart Rate</label>
-                  <span style={{ fontWeight: 700, color: '#059669' }}>{baselineHeartRate} bpm</span>
+                  <span style={{ fontWeight: 700, color: '#ea580c' }}>{baselineHeartRate} bpm</span>
                 </div>
                 <input
                   type="range"
@@ -793,7 +801,7 @@ export default function OnboardingPage() {
               <div className="form-group" style={{ margin: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                   <label style={{ fontWeight: 600 }}>Typical Daily Steps</label>
-                  <span style={{ fontWeight: 700, color: '#059669' }}>{Number(baselineSteps).toLocaleString()} steps</span>
+                  <span style={{ fontWeight: 700, color: '#ea580c' }}>{Number(baselineSteps).toLocaleString()} steps</span>
                 </div>
                 <input
                   type="range"
@@ -816,7 +824,7 @@ export default function OnboardingPage() {
                   <label style={{ fontWeight: 600, fontSize: '0.95rem' }}>
                     1. Daily Energy Level (1 = Exhausted, 5 = Peak Energy)
                   </label>
-                  <span style={{ background: '#ecfdf5', color: '#065f46', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
+                  <span style={{ background: '#fff7ed', color: '#9a3412', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
                     {energyRating}/5
                   </span>
                 </div>
@@ -828,8 +836,8 @@ export default function OnboardingPage() {
                       style={{
                         padding: '0.65rem 0',
                         borderRadius: '8px',
-                        border: `1.5px solid ${energyRating === val ? '#10b981' : '#d1d5db'}`,
-                        background: energyRating === val ? '#10b981' : '#ffffff',
+                        border: `1.5px solid ${energyRating === val ? '#f97316' : '#d1d5db'}`,
+                        background: energyRating === val ? '#f97316' : '#ffffff',
                         color: energyRating === val ? '#ffffff' : '#374151',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -849,7 +857,7 @@ export default function OnboardingPage() {
                   <label style={{ fontWeight: 600, fontSize: '0.95rem' }}>
                     2. Work & Life Stress (1 = Relaxed, 5 = High Chronic Stress)
                   </label>
-                  <span style={{ background: '#ecfdf5', color: '#065f46', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
+                  <span style={{ background: '#fff7ed', color: '#9a3412', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
                     {stressRating}/5
                   </span>
                 </div>
@@ -861,8 +869,8 @@ export default function OnboardingPage() {
                       style={{
                         padding: '0.65rem 0',
                         borderRadius: '8px',
-                        border: `1.5px solid ${stressRating === val ? '#10b981' : '#d1d5db'}`,
-                        background: stressRating === val ? '#10b981' : '#ffffff',
+                        border: `1.5px solid ${stressRating === val ? '#f97316' : '#d1d5db'}`,
+                        background: stressRating === val ? '#f97316' : '#ffffff',
                         color: stressRating === val ? '#ffffff' : '#374151',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -882,7 +890,7 @@ export default function OnboardingPage() {
                   <label style={{ fontWeight: 600, fontSize: '0.95rem' }}>
                     3. Habit Consistency (1 = Hard to Maintain, 5 = Highly Consistent)
                   </label>
-                  <span style={{ background: '#ecfdf5', color: '#065f46', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
+                  <span style={{ background: '#fff7ed', color: '#9a3412', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
                     {consistencyRating}/5
                   </span>
                 </div>
@@ -894,8 +902,8 @@ export default function OnboardingPage() {
                       style={{
                         padding: '0.65rem 0',
                         borderRadius: '8px',
-                        border: `1.5px solid ${consistencyRating === val ? '#10b981' : '#d1d5db'}`,
-                        background: consistencyRating === val ? '#10b981' : '#ffffff',
+                        border: `1.5px solid ${consistencyRating === val ? '#f97316' : '#d1d5db'}`,
+                        background: consistencyRating === val ? '#f97316' : '#ffffff',
                         color: consistencyRating === val ? '#ffffff' : '#374151',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -915,7 +923,7 @@ export default function OnboardingPage() {
                   <label style={{ fontWeight: 600, fontSize: '0.95rem' }}>
                     4. Morning Physical Recovery (1 = Stiff / Tired, 5 = Fully Restored)
                   </label>
-                  <span style={{ background: '#ecfdf5', color: '#065f46', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
+                  <span style={{ background: '#fff7ed', color: '#9a3412', padding: '0.15rem 0.5rem', borderRadius: '6px', fontWeight: 700, fontSize: '0.85rem' }}>
                     {recoveryRating}/5
                   </span>
                 </div>
@@ -927,8 +935,8 @@ export default function OnboardingPage() {
                       style={{
                         padding: '0.65rem 0',
                         borderRadius: '8px',
-                        border: `1.5px solid ${recoveryRating === val ? '#10b981' : '#d1d5db'}`,
-                        background: recoveryRating === val ? '#10b981' : '#ffffff',
+                        border: `1.5px solid ${recoveryRating === val ? '#f97316' : '#d1d5db'}`,
+                        background: recoveryRating === val ? '#f97316' : '#ffffff',
                         color: recoveryRating === val ? '#ffffff' : '#374151',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -945,22 +953,22 @@ export default function OnboardingPage() {
           )}
 
           {/* Navigation Controls */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginTop: '2rem' }}>
             {step > 1 ? (
               <button
                 type="button"
                 className="btn-outline"
-                style={{ padding: '0.65rem 1.5rem', fontSize: '0.95rem' }}
+                style={{ padding: '0.7rem 1.5rem', fontSize: '0.95rem', minHeight: '46px' }}
                 onClick={prevStep}
               >
-                Back
+                &larr; Back
               </button>
             ) : <div />}
 
             <button
               type="button"
               className="submit-btn"
-              style={{ padding: '0.75rem 2rem', fontSize: '1rem', fontWeight: 600 }}
+              style={{ width: 'auto', minWidth: '150px', padding: '0.75rem 2rem', fontSize: '1rem', fontWeight: 600, minHeight: '46px' }}
               onClick={nextStep}
             >
               {step === 5 ? 'Generate My Personalized Plan' : 'Continue'}
@@ -974,7 +982,7 @@ export default function OnboardingPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Top Banner */}
           <header style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.5rem' }}>
               <Icon name="check" size={16} /> Plan Generated with XGBoost & TreeSHAP
             </div>
             <h1 style={{ fontSize: '2.1rem', marginBottom: '0.5rem' }}>
@@ -986,7 +994,7 @@ export default function OnboardingPage() {
           </header>
 
           {/* ML RECOMMENDATION BLUEPRINT CARD */}
-          <div className="card" style={{ border: '2px solid #10b981', background: '#ffffff', padding: '1.75rem' }}>
+          <div className="card" style={{ border: '2px solid #f97316', background: '#ffffff', padding: '1.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
               <div>
                 <span className="role-badge role-premium" style={{ display: 'inline-block', marginBottom: '0.4rem' }}>
@@ -1037,12 +1045,12 @@ export default function OnboardingPage() {
                           style={{
                             width: `${Math.min(Math.abs(pct) * 1.5, 100)}%`,
                             height: '100%',
-                            background: pct >= 0 ? '#10b981' : '#f59e0b',
+                            background: pct >= 0 ? '#0b1b34' : '#f97316',
                             borderRadius: '999px',
                           }}
                         />
                       </div>
-                      <span style={{ width: '58px', flexShrink: 0, textAlign: 'right', fontWeight: 600, color: pct >= 0 ? '#059669' : '#d97706' }}>
+                      <span style={{ width: '58px', flexShrink: 0, textAlign: 'right', fontWeight: 600, color: pct >= 0 ? '#0b1b34' : '#ea580c' }}>
                         {pct >= 0 ? `+${pct}%` : `${pct}%`}
                       </span>
                     </div>
@@ -1053,11 +1061,11 @@ export default function OnboardingPage() {
 
             {/* Counterfactual Habit Lever */}
             {planResult.what_if && (
-              <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '10px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, color: '#065f46', marginBottom: '0.25rem' }}>
+              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, color: '#9a3412', marginBottom: '0.25rem' }}>
                   <Icon name="compass" size={18} /> Key What-If Recourse Lever
                 </div>
-                <p style={{ margin: 0, fontSize: '0.92rem', color: '#047857', lineHeight: 1.5 }}>
+                <p style={{ margin: 0, fontSize: '0.92rem', color: '#c2410c', lineHeight: 1.5 }}>
                   {planResult.what_if}
                 </p>
               </div>
@@ -1081,9 +1089,9 @@ export default function OnboardingPage() {
                     <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Estimated TDEE</span>
                     <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{planResult.metabolic_preview.effective_tdee.toLocaleString()} kcal</div>
                   </div>
-                  <div style={{ background: '#ecfdf5', border: '1px solid #10b981', borderRadius: '8px', padding: '0.65rem' }}>
-                    <span style={{ fontSize: '0.7rem', color: '#065f46', fontWeight: 700, textTransform: 'uppercase' }}>Daily Intake Target</span>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#047857' }}>{planResult.metabolic_preview.recommended_intake_kcal.toLocaleString()} kcal</div>
+                  <div style={{ background: '#fff7ed', border: '1px solid #f97316', borderRadius: '8px', padding: '0.65rem' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#9a3412', fontWeight: 700, textTransform: 'uppercase' }}>Daily Intake Target</span>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#c2410c' }}>{planResult.metabolic_preview.recommended_intake_kcal.toLocaleString()} kcal</div>
                   </div>
                 </div>
               </div>
@@ -1096,7 +1104,7 @@ export default function OnboardingPage() {
                 <div className="responsive-card-grid" style={{ gap: '0.75rem' }}>
                   {planResult.personalized_profile.roadmap.map((r, i) => (
                     <div key={i} style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.85rem' }}>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase', marginBottom: '0.2rem' }}>
                         {r.day} · {r.focus}
                       </div>
                       <p style={{ margin: 0, fontSize: '0.85rem', color: '#374151', lineHeight: 1.4 }}>
@@ -1114,7 +1122,7 @@ export default function OnboardingPage() {
             user.role === 'premium' ? (
               /* Logged-in user already has Healthy360 Plus */
               <div className="card" style={{ textAlign: 'center', padding: '2rem' }}>
-                <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
+                <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#fff7ed', color: '#ea580c', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
                   <Icon name="check" size={28} />
                 </div>
                 <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Your Personalized Plan Is Ready</h2>
@@ -1197,7 +1205,7 @@ export default function OnboardingPage() {
                       <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1.25rem 0', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', color: '#374151' }}>
                         {CORE_PLAN_FEATURES.map((feat) => (
                           <li key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
-                            <span style={{ color: '#10b981', marginTop: '2px' }}><Icon name="check" size={15} /></span>
+                            <span style={{ color: '#f97316', marginTop: '2px' }}><Icon name="check" size={15} /></span>
                             <span>{feat}</span>
                           </li>
                         ))}
@@ -1215,8 +1223,8 @@ export default function OnboardingPage() {
                   </div>
 
                   {/* Plus Plan Option */}
-                  <div style={{ border: '2px solid #10b981', borderRadius: '14px', padding: '1.4rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#fafdfb', position: 'relative' }}>
-                    <div style={{ position: 'absolute', top: '-11px', right: '16px', background: '#10b981', color: '#ffffff', fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.6rem', borderRadius: '999px' }}>
+                  <div style={{ border: '2px solid #f97316', borderRadius: '14px', padding: '1.4rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: '#ffffff', position: 'relative' }}>
+                    <div style={{ position: 'absolute', top: '-11px', right: '16px', background: '#f97316', color: '#ffffff', fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.6rem', borderRadius: '999px' }}>
                       RECOMMENDED
                     </div>
                     <div>
@@ -1233,12 +1241,12 @@ export default function OnboardingPage() {
                       <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem 0', display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem', color: '#374151' }}>
                         {PLUS_PLAN_FEATURES.map((feat) => (
                           <li key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
-                            <span style={{ color: '#10b981', marginTop: '2px' }}><Icon name="check" size={15} /></span>
+                            <span style={{ color: '#f97316', marginTop: '2px' }}><Icon name="check" size={15} /></span>
                             <span>{feat}</span>
                           </li>
                         ))}
                       </ul>
-                      <div style={{ fontSize: '0.76rem', color: '#065f46', background: '#ecfdf5', padding: '0.45rem 0.65rem', borderRadius: '8px', marginBottom: '1rem' }}>
+                      <div style={{ fontSize: '0.76rem', color: '#9a3412', background: '#fff7ed', padding: '0.45rem 0.65rem', borderRadius: '8px', marginBottom: '1rem' }}>
                         Simulated checkout · Cancel renewal anytime
                       </div>
                     </div>
@@ -1246,18 +1254,138 @@ export default function OnboardingPage() {
                       type="button"
                       className="submit-btn"
                       style={{ width: '100%', padding: '0.75rem', fontWeight: 700 }}
-                      onClick={() => handleLoggedInSave(true)}
+                      onClick={() => { setUnlockError(''); setShowLoggedInCheckout(true); }}
                       disabled={submitting}
                     >
-                      {submitting ? 'Saving & Upgrading...' : 'Save Baseline & Upgrade to Plus'}
+                      Save Baseline &amp; Upgrade to Plus
                     </button>
                   </div>
                 </div>
+
+                {showLoggedInCheckout && (
+                  <div className="modal-overlay" onClick={() => !submitting && setShowLoggedInCheckout(false)}>
+                    <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
+                      <h2 style={{ margin: '0 0 0.35rem 0' }}>Healthy360 Plus Checkout</h2>
+                      <p className="sub-text" style={{ margin: '0 0 1rem 0' }}>
+                        Complete simulated payment to save your calibrated baseline and unlock Healthy360 Plus.
+                      </p>
+
+                      {unlockError && <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>{unlockError}</div>}
+
+                      <div style={{ background: '#f0f4fa', border: '1px solid #c5d4ea', borderRadius: '10px', padding: '0.85rem 1rem', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <strong style={{ color: '#0b1b34' }}>Healthy360 Plus ({billingCycle === 'annual' ? 'Annual' : 'Monthly'})</strong>
+                          <div className="sub-text" style={{ fontSize: '0.78rem' }}>Simulated billing · Cancel anytime</div>
+                        </div>
+                        <strong style={{ fontSize: '1.15rem', color: '#ea580c' }}>
+                          {plusPlanPricing.currency} ${(billingCycle === 'annual' ? plusPlanPricing.annual : plusPlanPricing.monthly).toFixed(2)}
+                        </strong>
+                      </div>
+
+                      <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ fontSize: '0.85rem', fontWeight: 600, display: 'block', marginBottom: '0.45rem' }}>
+                          Payment Method (Simulated Sandbox)
+                        </label>
+                        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                          <button
+                            type="button"
+                            style={{
+                              flex: 1,
+                              padding: '0.55rem',
+                              borderRadius: '8px',
+                              border: `1.5px solid ${paymentMethod === 'card' ? '#f97316' : '#cbd5e1'}`,
+                              background: paymentMethod === 'card' ? '#fff7ed' : '#ffffff',
+                              color: paymentMethod === 'card' ? '#9a3412' : '#334155',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                            onClick={() => setPaymentMethod('card')}
+                          >
+                            Credit Card
+                          </button>
+                          <button
+                            type="button"
+                            style={{
+                              flex: 1,
+                              padding: '0.55rem',
+                              borderRadius: '8px',
+                              border: `1.5px solid ${paymentMethod === 'paynow' ? '#f97316' : '#cbd5e1'}`,
+                              background: paymentMethod === 'paynow' ? '#fff7ed' : '#ffffff',
+                              color: paymentMethod === 'paynow' ? '#9a3412' : '#334155',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                            onClick={() => setPaymentMethod('paynow')}
+                          >
+                            PayNow QR
+                          </button>
+                        </div>
+
+                        {paymentMethod === 'card' ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                            <input
+                              type="text"
+                              value={cardNumber}
+                              onChange={(e) => setCardNumber(e.target.value)}
+                              placeholder="Card Number (e.g. 4242 4242 4242 4242)"
+                              style={{ padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
+                            />
+                            <div style={{ display: 'flex', gap: '0.6rem' }}>
+                              <input
+                                type="text"
+                                value={cardExpiry}
+                                onChange={(e) => setCardExpiry(e.target.value)}
+                                placeholder="MM/YY"
+                                style={{ flex: 1, padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
+                              />
+                              <input
+                                type="text"
+                                value={cardCvc}
+                                onChange={(e) => setCardCvc(e.target.value)}
+                                placeholder="CVC"
+                                style={{ flex: 1, padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div style={{ textAlign: 'center', padding: '0.65rem' }}>
+                            <div style={{ display: 'inline-block', padding: '0.6rem', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
+                              <div style={{ width: '90px', height: '90px', background: '#0b1b34', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 'bold', borderRadius: '4px' }}>
+                                PAYNOW QR
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          style={{ flex: 1 }}
+                          onClick={() => setShowLoggedInCheckout(false)}
+                          disabled={submitting}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="submit-btn"
+                          style={{ flex: 2 }}
+                          onClick={() => handleLoggedInSave(true)}
+                          disabled={submitting}
+                        >
+                          {submitting ? 'Processing Upgrade...' : 'Pay & Save Baseline'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )
           ) : (
             /* Unregistered User Gate */
-            <div className="card" style={{ border: '2px solid #2563eb', padding: '2rem' }}>
+            <div className="card" style={{ border: '2px solid #0b1b34', padding: '2rem' }}>
               <div style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto 1.5rem auto' }}>
                 <span className="role-badge role-registered" style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
                   CHOOSE YOUR PLAN
@@ -1272,7 +1400,7 @@ export default function OnboardingPage() {
 
               {/* Compact Core vs Plus feature comparison */}
               <div className="responsive-card-grid" style={{ gap: '1rem', marginBottom: '1.5rem' }}>
-                <div style={{ background: '#f9fafb', border: `1.5px solid ${unlockMode === 'free' ? '#2563eb' : '#e5e7eb'}`, borderRadius: '10px', padding: '1rem', cursor: 'pointer' }} onClick={() => setUnlockMode('free')}>
+                <div style={{ background: '#f9fafb', border: `1.5px solid ${unlockMode === 'free' ? '#0b1b34' : '#e5e7eb'}`, borderRadius: '10px', padding: '1rem', cursor: 'pointer' }} onClick={() => setUnlockMode('free')}>
                   <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.35rem' }}>Core Plan · {plusPlanPricing.currency} $0</div>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem', color: '#4b5563' }}>
                     {CORE_PLAN_FEATURES.map((feat) => (
@@ -1280,11 +1408,11 @@ export default function OnboardingPage() {
                     ))}
                   </ul>
                 </div>
-                <div style={{ background: '#f0fdf4', border: `1.5px solid ${unlockMode === 'plus' ? '#10b981' : '#bbf7d0'}`, borderRadius: '10px', padding: '1rem', cursor: 'pointer' }} onClick={() => setUnlockMode('plus')}>
-                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#065f46', marginBottom: '0.35rem' }}>
+                <div style={{ background: '#fff7ed', border: `1.5px solid ${unlockMode === 'plus' ? '#f97316' : '#fed7aa'}`, borderRadius: '10px', padding: '1rem', cursor: 'pointer' }} onClick={() => setUnlockMode('plus')}>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#9a3412', marginBottom: '0.35rem' }}>
                     Plus Plan · {plusPlanPricing.currency} ${plusPlanPricing.monthly.toFixed(2)}/mo
                   </div>
-                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem', color: '#065f46' }}>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem', color: '#9a3412' }}>
                     {PLUS_PLAN_FEATURES.map((feat) => (
                       <li key={feat}>✓ {feat}</li>
                     ))}
@@ -1331,7 +1459,7 @@ export default function OnboardingPage() {
                   onClick={() => setUnlockMode('plus')}
                 >
                   <span>Plus Plan</span>
-                  <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.72rem', padding: '0.1rem 0.4rem', borderRadius: '6px' }}>
+                  <span style={{ background: '#fff7ed', color: '#ea580c', fontSize: '0.72rem', padding: '0.1rem 0.4rem', borderRadius: '6px' }}>
                     ALL TOOLS
                   </span>
                 </button>
@@ -1342,10 +1470,10 @@ export default function OnboardingPage() {
               <form onSubmit={handleUnlockPlan} style={{ maxWidth: '520px', margin: '0 auto' }}>
                 {/* Billing cycle picker if Plus */}
                 {unlockMode === 'plus' && (
-                  <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '10px', padding: '1rem', marginBottom: '1.25rem' }}>
+                  <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '1rem', marginBottom: '1.25rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                      <span style={{ fontWeight: 600, color: '#065f46', fontSize: '0.95rem' }}>Select Plus Billing Cycle</span>
-                      <span style={{ background: '#10b981', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
+                      <span style={{ fontWeight: 600, color: '#9a3412', fontSize: '0.95rem' }}>Select Plus Billing Cycle</span>
+                      <span style={{ background: '#f97316', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
                         14-DAY GUARANTEE
                       </span>
                     </div>
@@ -1356,9 +1484,9 @@ export default function OnboardingPage() {
                           flex: 1,
                           padding: '0.55rem',
                           borderRadius: '8px',
-                          border: `1.5px solid ${billingCycle === 'annual' ? '#10b981' : '#d1d5db'}`,
+                          border: `1.5px solid ${billingCycle === 'annual' ? '#f97316' : '#d1d5db'}`,
                           background: billingCycle === 'annual' ? '#ffffff' : 'transparent',
-                          color: billingCycle === 'annual' ? '#065f46' : '#4b5563',
+                          color: billingCycle === 'annual' ? '#9a3412' : '#4b5563',
                           fontWeight: 700,
                           cursor: 'pointer',
                           fontSize: '0.85rem',
@@ -1373,9 +1501,9 @@ export default function OnboardingPage() {
                           flex: 1,
                           padding: '0.55rem',
                           borderRadius: '8px',
-                          border: `1.5px solid ${billingCycle === 'monthly' ? '#10b981' : '#d1d5db'}`,
+                          border: `1.5px solid ${billingCycle === 'monthly' ? '#f97316' : '#d1d5db'}`,
                           background: billingCycle === 'monthly' ? '#ffffff' : 'transparent',
-                          color: billingCycle === 'monthly' ? '#065f46' : '#4b5563',
+                          color: billingCycle === 'monthly' ? '#9a3412' : '#4b5563',
                           fontWeight: 700,
                           cursor: 'pointer',
                           fontSize: '0.85rem',
@@ -1447,9 +1575,9 @@ export default function OnboardingPage() {
                           flex: 1,
                           padding: '0.5rem',
                           borderRadius: '6px',
-                          border: `1px solid ${paymentMethod === 'card' ? '#10b981' : '#d1d5db'}`,
-                          background: paymentMethod === 'card' ? '#ecfdf5' : '#ffffff',
-                          color: paymentMethod === 'card' ? '#065f46' : '#374151',
+                          border: `1px solid ${paymentMethod === 'card' ? '#f97316' : '#d1d5db'}`,
+                          background: paymentMethod === 'card' ? '#fff7ed' : '#ffffff',
+                          color: paymentMethod === 'card' ? '#9a3412' : '#374151',
                           fontWeight: 600,
                           fontSize: '0.82rem',
                           cursor: 'pointer',
@@ -1464,9 +1592,9 @@ export default function OnboardingPage() {
                           flex: 1,
                           padding: '0.5rem',
                           borderRadius: '6px',
-                          border: `1px solid ${paymentMethod === 'paynow' ? '#10b981' : '#d1d5db'}`,
-                          background: paymentMethod === 'paynow' ? '#ecfdf5' : '#ffffff',
-                          color: paymentMethod === 'paynow' ? '#065f46' : '#374151',
+                          border: `1px solid ${paymentMethod === 'paynow' ? '#f97316' : '#d1d5db'}`,
+                          background: paymentMethod === 'paynow' ? '#fff7ed' : '#ffffff',
+                          color: paymentMethod === 'paynow' ? '#9a3412' : '#374151',
                           fontWeight: 600,
                           fontSize: '0.82rem',
                           cursor: 'pointer',

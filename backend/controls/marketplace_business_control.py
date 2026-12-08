@@ -235,7 +235,30 @@ def business_cohort_ctrl(user_id: str, method: str):
             cohort = Cohort(business_user_id=user.id, cohort_name='Opt-in activity cohort')
             db.add(cohort)
             db.commit()
-        return {'cohort': {'id': cohort.cohort_id, 'name': cohort.cohort_name} if cohort else None}, 200
+        if not cohort:
+            return {'cohort': None}, 200
+        member_count = db.query(CohortMember).filter_by(cohort_id=cohort.cohort_id).count()
+        return {'cohort': {'id': cohort.cohort_id, 'name': cohort.cohort_name, 'memberCount': member_count}}, 200
+    finally:
+        db.close()
+
+
+def business_overview_ctrl(user_id: str):
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=user_id).one()
+        cohort = db.query(Cohort).filter_by(business_user_id=user.id).order_by(Cohort.cohort_id).first()
+        cohort_members = db.query(CohortMember).filter_by(cohort_id=cohort.cohort_id).count() if cohort else 0
+        return {
+            'counts': {
+                'services': db.query(BusinessService).filter_by(business_user_id=user.id, is_active=True).count(),
+                'events': db.query(BusinessEvent).filter_by(business_user_id=user.id).count(),
+                'posts': db.query(BusinessPost).filter_by(business_user_id=user.id).count(),
+                'products': db.query(Product).filter_by(business_user_id=user.id, is_active=True).count(),
+                'challenges': db.query(Challenge).filter_by(business_user_id=user.id).count(),
+                'cohortMembers': cohort_members,
+            }
+        }, 200
     finally:
         db.close()
 
@@ -432,6 +455,50 @@ def business_products_ctrl(user_id: str, method: str, data=None):
             'description': p.description, 'price': float(p.price_cents) / 100.0,
             'sponsorName': p.sponsor_name, 'isSponsored': p.is_sponsored, 'content': p.content_json,
         } for p in items]}, 200
+    finally:
+        db.close()
+
+
+def business_update_product_ctrl(user_id: str, product_id: int, data):
+    if not isinstance(data, dict):
+        return {'error': 'Product payload must be an object'}, 400
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter_by(user_id=user_id).one()
+        prod = db.query(Product).filter_by(product_id=product_id, business_user_id=user.id, is_active=True).first()
+        if not prod:
+            return {'error': 'Store item not found'}, 404
+        ptype = data.get('type', prod.product_type)
+        if ptype not in ('partner_perk', 'partner_program'):
+            return {'error': 'type must be partner_perk or partner_program'}, 400
+        title = (data.get('title') or '').strip()
+        description = (data.get('description') or '').strip()
+        if not title or not description:
+            return {'error': 'title and description are required'}, 400
+        try:
+            price_cents = max(0, int(round(float(data.get('price', 0)) * 100)))
+        except (TypeError, ValueError):
+            return {'error': 'Invalid price'}, 400
+        existing_content = dict(prod.content_json or {})
+        existing_content.update({
+            'sponsorName': user.name,
+            'partnerBadge': 'OFFICIAL PARTNER SPONSOR' if ptype == 'partner_perk' else 'VERIFIED PARTNER PROGRAM',
+            'redeemCode': (data.get('redeemCode') or existing_content.get('redeemCode') or f'H360-{uuid.uuid4().hex[:6].upper()}').strip(),
+            'validUntil': (data.get('validUntil') or existing_content.get('validUntil') or '2026-12-31').strip(),
+            'locations': (data.get('locations') or existing_content.get('locations') or 'All Partner Outlets').strip(),
+        })
+        prod.product_type = ptype
+        prod.is_sponsored = (ptype == 'partner_perk')
+        prod.title = title[:200]
+        prod.description = description[:2000]
+        prod.price_cents = price_cents
+        prod.content_json = existing_content
+        db.commit()
+        return {'item': {
+            'id': prod.product_id, 'type': prod.product_type, 'title': prod.title,
+            'description': prod.description, 'price': float(prod.price_cents) / 100.0,
+            'sponsorName': prod.sponsor_name, 'isSponsored': prod.is_sponsored, 'content': prod.content_json,
+        }}, 200
     finally:
         db.close()
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../controls/context/AppContext';
-import { getAdminUsers, getAdminUserDetail, patchAdminUserStatus, getAdminFeedback, patchAdminFeedbackVisibility, getAdminArticles, submitArticle, patchAdminArticleStatus, getPublicPlans, putAdminPlans, getAdminFairnessAudit, getAdminLogs } from '../api';
+import { getAdminUsers, getAdminUserDetail, patchAdminUserStatus, getAdminFeedback, patchAdminFeedbackVisibility, getAdminArticles, submitArticle, patchAdminArticleStatus, getPublicPlans, putAdminPlans, getAdminFairnessAudit, getAdminFairnessHistory, getAdminLogs } from '../api';
+import Icon from '../components/Icon';
 
 const STATUS_STYLE = {
   active: { color: '#16a34a', label: 'Active' },
@@ -21,7 +22,9 @@ export default function AdminPage() {
   const [feedbackPage, setFeedbackPage] = useState(1);
   const [totalFeedback, setTotalFeedback] = useState(0);
   const [fairnessAudit, setFairnessAudit] = useState(null);
+  const [fairnessHistory, setFairnessHistory] = useState([]);
   const [fairnessDim, setFairnessDim] = useState('age_bracket');
+  const [fairnessLoading, setFairnessLoading] = useState(false);
   const [logs, setLogs] = useState([]);
   const [logPage, setLogPage] = useState(1);
   const [logLevelFilter, setLogLevelFilter] = useState('');
@@ -60,12 +63,24 @@ export default function AdminPage() {
     } catch (err) { setError(err.message); }
   };
 
+  const fetchFairnessHistory = async () => {
+    try {
+      const data = await getAdminFairnessHistory();
+      setFairnessHistory(data.audits || []);
+    } catch { /* non-blocking */ }
+  };
+
   const fetchFairnessAudit = async () => {
+    setError('');
+    setMessage('');
+    setFairnessLoading(true);
     try {
       const data = await getAdminFairnessAudit(fairnessDim);
       setFairnessAudit(data);
-      setMessage('Fairness audit completed.');
+      setMessage(`Fairlearn audit completed (${data.parityStatus === 'PASS' ? 'Parity threshold passed' : 'Review recommended'}).`);
+      fetchFairnessHistory();
     } catch (err) { setError(err.message); }
+    finally { setFairnessLoading(false); }
   };
 
   const fetchLogs = async () => {
@@ -108,7 +123,10 @@ export default function AdminPage() {
     if (tab === 'feedback') fetchFeedback();
     if (tab === 'articles') fetchArticles();
     if (tab === 'plans') fetchPlans();
-    if (tab === 'fairness') fetchFairnessAudit();
+    if (tab === 'fairness') {
+      fetchFairnessHistory();
+      fetchFairnessAudit();
+    }
     if (tab === 'logs') fetchLogs();
   }, [tab, userPage, userRoleFilter, userSearch, feedbackPage, fairnessDim, logPage, logLevelFilter, logEventFilter]);
 
@@ -205,20 +223,61 @@ export default function AdminPage() {
 
   return (
     <main className="dashboard-container">
-      <header className="page-header"><h1>Admin Governance</h1><p>Welcome, {user.name}. System administration and audit tools.</p></header>
-      <div className="form-group" style={{ marginBottom: '1rem' }}>
-        <label htmlFor="admin-tab">Section</label>
-        <select id="admin-tab" value={tab} onChange={(e) => { setTab(e.target.value); setError(''); setMessage(''); }}>
-          <option value="users">User & Content Governance</option>
-          <option value="feedback">Feedback Review</option>
-          <option value="articles">Expert Articles</option>
-          <option value="plans">Subscription Plans</option>
-          <option value="fairness">Fairness Audit</option>
-          <option value="logs">Audit Logs</option>
-        </select>
+      {/* System Admin Governance Hero Header */}
+      <section className="portal-workspace-hero portal-hero-admin">
+        <div className="portal-workspace-hero-main">
+          <div>
+            <span className="portal-hero-badge admin">SYSTEM GOVERNANCE</span>
+            <h1 style={{ margin: '0.35rem 0 0.35rem', fontSize: '1.85rem', color: '#0f172a' }}>
+              Platform Administration &amp; Fairness
+            </h1>
+            <p className="sub-text" style={{ margin: 0, maxWidth: '640px' }}>
+              Signed in as <strong>{user.name}</strong>. Manage RBAC accounts, moderate feedback &amp; expert articles, update Core/Plus pricing, and audit Fairlearn parity.
+            </p>
+          </div>
+          <div className="portal-workspace-actions">
+            <button type="button" className="btn-outline" onClick={() => { setTab('plans'); setError(''); setMessage(''); }}>
+              Pricing &amp; Plans
+            </button>
+            <button type="button" className="submit-btn" style={{ width: 'auto' }} onClick={() => { setTab('fairness'); setError(''); setMessage(''); }}>
+              Fairness Audit →
+            </button>
+          </div>
+        </div>
+        <div className="portal-workspace-meta">
+          <span><Icon name="shield" size={14} /> Fairlearn Audited</span>
+          <span>•</span>
+          <span><Icon name="clock" size={14} /> Latency Ceiling ≤ 2.0s</span>
+          <span>•</span>
+          <span>PDPA &amp; Non-Clinical Guardrails Active</span>
+        </div>
+      </section>
+
+      {/* Section Pill Tabs */}
+      <div className="portal-pill-tabs" role="tablist" aria-label="Admin sections">
+        {[
+          { id: 'users', label: 'Users & RBAC', icon: 'user' },
+          { id: 'feedback', label: 'Feedback Review', icon: 'check' },
+          { id: 'articles', label: 'Expert Articles', icon: 'book' },
+          { id: 'plans', label: 'Subscription Plans', icon: 'credit-card' },
+          { id: 'fairness', label: 'Fairness Audit', icon: 'sliders' },
+          { id: 'logs', label: 'Audit Logs', icon: 'activity' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`portal-pill-tab ${tab === t.id ? 'active' : ''}`}
+            onClick={() => { setTab(t.id); setError(''); setMessage(''); }}
+          >
+            <Icon name={t.icon} size={15} /> {t.label}
+          </button>
+        ))}
       </div>
+
       {error && <div className="alert-error" role="alert">{error}</div>}
-      {message && <p role="status" style={{ color: '#16a34a' }}>{message}</p>}
+      {message && <div className="alert-info" role="status">{message}</div>}
 
       {tab === 'users' && (
         <div>
@@ -535,32 +594,145 @@ export default function AdminPage() {
       )}
 
       {tab === 'fairness' && (
-        <div>
-          <div className="form-group">
-            <label htmlFor="fairness-dim">Subgroup dimension</label>
-            <select id="fairness-dim" value={fairnessDim} onChange={(e) => { setFairnessDim(e.target.value); setError(''); setMessage(''); }}>
-              <option value="age_bracket">Age Bracket</option>
-              <option value="activity_tier">Activity Tier</option>
-            </select>
-            <button className="submit-btn" onClick={fetchFairnessAudit}>Run Fairness Audit</button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: '240px' }}>
+                <h2 style={{ margin: '0 0 0.35rem' }}>Fairlearn Algorithmic Fairness Audit</h2>
+                <p className="sub-text" style={{ margin: 0 }}>
+                  Evaluates active plan progression parity (Moderate / HIIT vs. Active Recovery) across demographic and fitness subgroups against Fairlearn&apos;s Four-Fifths rule (Disparate Impact Ratio &ge; 0.80, Demographic Parity Diff &le; 0.15).
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <div className="form-group" style={{ marginBottom: 0, minWidth: '180px' }}>
+                  <label htmlFor="fairness-dim">Subgroup dimension</label>
+                  <select id="fairness-dim" value={fairnessDim} onChange={(e) => { setFairnessDim(e.target.value); setError(''); setMessage(''); }}>
+                    <option value="age_bracket">Age Bracket</option>
+                    <option value="activity_tier">Activity Tier</option>
+                  </select>
+                </div>
+                <button className="submit-btn" style={{ width: 'auto' }} onClick={fetchFairnessAudit} disabled={fairnessLoading}>
+                  {fairnessLoading ? 'Running Audit...' : 'Run Fairness Audit'}
+                </button>
+              </div>
+            </div>
           </div>
+
           {fairnessAudit && (
-            <div className="card" style={{ marginTop: '1rem' }}>
-              <h3>Fairness Audit Results</h3>
-              <p className="sub-text">Dimension: {fairnessAudit.dimension} · Sample size: {fairnessAudit.sampleSize}</p>
-              <div className="form-group">
-                <strong>Demographic Parity Difference:</strong> {fairnessAudit.demographicParityDifference.toFixed(4)}
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>Latest Audit Results ({fairnessAudit.dimension})</h3>
+                  <p className="sub-text" style={{ margin: '0.2rem 0 0' }}>
+                    Audit #{fairnessAudit.auditId} · Sample size: {fairnessAudit.sampleSize} recommendations
+                    {fairnessAudit.overallAccuracy !== undefined ? ` · Biometric Reference Agreement: ${(fairnessAudit.overallAccuracy * 100).toFixed(1)}%` : ''}
+                  </p>
+                </div>
+                <span style={{
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: '999px',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  background: (fairnessAudit.parityStatus || (fairnessAudit.disparateImpactRatio >= 0.8 ? 'PASS' : 'REVIEW_NEEDED')) === 'PASS' ? '#dcfce7' : '#fef3c7',
+                  color: (fairnessAudit.parityStatus || (fairnessAudit.disparateImpactRatio >= 0.8 ? 'PASS' : 'REVIEW_NEEDED')) === 'PASS' ? '#166534' : '#92400e',
+                }}>
+                  {(fairnessAudit.parityStatus || (fairnessAudit.disparateImpactRatio >= 0.8 ? 'PASS' : 'REVIEW_NEEDED')) === 'PASS' ? 'PARITY PASS (DIR >= 0.80)' : 'REVIEW NEEDED'}
+                </span>
               </div>
-              <div className="form-group">
-                <strong>Disparate Impact Ratio:</strong> {fairnessAudit.disparateImpactRatio.toFixed(4)}
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.85rem', marginBottom: '1.25rem' }}>
+                <div className="portal-kpi-card">
+                  <span className="portal-kpi-label">Disparate Impact Ratio</span>
+                  <strong className="portal-kpi-value">{fairnessAudit.disparateImpactRatio.toFixed(4)}</strong>
+                  <span className="sub-text" style={{ fontSize: '0.78rem' }}>Target &ge; 0.8000</span>
+                </div>
+                <div className="portal-kpi-card">
+                  <span className="portal-kpi-label">Demographic Parity Diff</span>
+                  <strong className="portal-kpi-value">{fairnessAudit.demographicParityDifference.toFixed(4)}</strong>
+                  <span className="sub-text" style={{ fontSize: '0.78rem' }}>Target &le; 0.1500</span>
+                </div>
+                <div className="portal-kpi-card">
+                  <span className="portal-kpi-label">Subgroups Evaluated</span>
+                  <strong className="portal-kpi-value">{Object.keys(fairnessAudit.subgroupMetrics || {}).length}</strong>
+                  <span className="sub-text" style={{ fontSize: '0.78rem' }}>{fairnessAudit.sampleSize} total inferences</span>
+                </div>
               </div>
-              <h4>Subgroup Metrics</h4>
+
+              <h4 style={{ margin: '0 0 0.6rem' }}>Subgroup Breakdown</h4>
               <table className="admin-table">
-                <thead><tr><th>Subgroup</th><th>Count</th><th>Accuracy</th><th>Positive Rate</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Subgroup</th>
+                    <th>Count</th>
+                    <th>Agreement</th>
+                    <th>Active Plan Rate</th>
+                    <th>Plan Distribution (Recovery / Moderate / HIIT)</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {Object.entries(fairnessAudit.subgroupMetrics).map(([key, val]) => <tr key={key}>
-                    <td>{key}</td><td>{val.count}</td><td>{val.accuracy.toFixed(4)}</td><td>{val.positive_rate.toFixed(4)}</td>
-                  </tr>)}
+                  {Object.entries(fairnessAudit.subgroupMetrics || {}).map(([key, val]) => (
+                    <tr key={key}>
+                      <td><strong>{key}</strong></td>
+                      <td>{val.count}</td>
+                      <td>{(Number(val.accuracy || 0) * 100).toFixed(1)}%</td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <div style={{ flex: 1, minWidth: '80px', height: '8px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.round(Number(val.positive_rate || 0) * 100)}%`, height: '100%', background: '#0f766e', borderRadius: '999px' }} />
+                          </div>
+                          <span>{(Number(val.positive_rate || 0) * 100).toFixed(1)}%</span>
+                        </div>
+                      </td>
+                      <td>
+                        {val.active_recovery !== undefined
+                          ? `${val.active_recovery} / ${val.moderate_cardio} / ${val.high_intensity}`
+                          : `${val.count} samples`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {fairnessHistory.length > 0 && (
+            <div className="card">
+              <h3 style={{ margin: '0 0 0.75rem' }}>Audit Run History</h3>
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Dimension</th>
+                    <th>Samples</th>
+                    <th>DPD</th>
+                    <th>DIR</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fairnessHistory.map((item) => (
+                    <tr key={item.auditId}>
+                      <td>#{item.auditId}</td>
+                      <td>{item.dimension}</td>
+                      <td>{item.sampleSize}</td>
+                      <td>{Number(item.demographicParityDifference).toFixed(4)}</td>
+                      <td>{Number(item.disparateImpactRatio).toFixed(4)}</td>
+                      <td>
+                        <span style={{
+                          padding: '0.15rem 0.5rem',
+                          borderRadius: '999px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          background: item.parityStatus === 'PASS' ? '#dcfce7' : '#fef3c7',
+                          color: item.parityStatus === 'PASS' ? '#166534' : '#92400e',
+                        }}>
+                          {item.parityStatus}
+                        </span>
+                      </td>
+                      <td>{item.createdAt ? new Date(item.createdAt).toLocaleString() : '-'}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -569,7 +741,16 @@ export default function AdminPage() {
       )}
 
       {tab === 'logs' && (
-        <div>
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+            <div>
+              <h2 style={{ margin: 0 }}>System Audit &amp; Error Logs</h2>
+              <p className="sub-text" style={{ margin: '0.2rem 0 0' }}>
+                Live audit trail covering XGBoost inference, median imputation, authentication events, admin actions, and API errors ({totalLogs} matching rows).
+              </p>
+            </div>
+            <button type="button" className="btn-outline btn-sm" onClick={fetchLogs}>Refresh Logs</button>
+          </div>
           <div className="form-group" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: '150px' }}>
               <label htmlFor="log-level">Level</label>
@@ -595,13 +776,16 @@ export default function AdminPage() {
           <table className="admin-table">
             <thead><tr><th>ID</th><th>Actor</th><th>Level</th><th>Event</th><th>Endpoint</th><th>Latency (ms)</th><th>Message</th><th>Created</th></tr></thead>
             <tbody>
+              {logs.length === 0 && (
+                <tr><td colSpan={8} style={{ textAlign: 'center', color: '#64748b', padding: '1.25rem' }}>No audit log entries match the selected filters.</td></tr>
+              )}
               {logs.map((log) => <tr key={log.id}>
-                <td>{log.id}</td><td>{log.actor || 'system'}</td>
+                <td>{log.id}</td><td>{log.actorLabel || log.actor || 'system'}</td>
                 <td><span className={`log-level log-${log.level.toLowerCase()}`}>{log.level}</span></td>
                 <td>{log.event}</td><td>{log.endpoint || '-'}</td>
-                <td>{log.latencyMs || '-'}</td>
-                <td style={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{log.message || ''}</td>
-                <td>{new Date(log.createdAt).toLocaleString()}</td>
+                <td>{log.latencyMs ?? '-'}</td>
+                <td style={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={log.message || ''}>{log.message || ''}</td>
+                <td>{log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}</td>
               </tr>)}
             </tbody>
           </table>

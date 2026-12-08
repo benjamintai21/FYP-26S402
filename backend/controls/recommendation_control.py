@@ -7,6 +7,7 @@ import json
 
 from entities.database import SessionLocal
 from entities.models import ActivityLog, DailyLog, Feedback, FitnessGoal, Recommendation, User, UserProfile
+from controls.audit_control import add_audit_log, record_audit_log
 from controls.bootstrap_control import DEFAULT_METRICS
 from controls.ml.config import SHORT_PLANS
 from controls.ml.service import InvalidMetricError, RecommendationService
@@ -93,6 +94,12 @@ def simulated_wearable_sync_ctrl(user_id: str):
             response_json=result, adherence_status='pending',
             inference_latency_ms=round(result['latency_ms']),
         ))
+        add_audit_log(
+            db, actor_pk=user.id, log_level='INFO', event_type='inference',
+            endpoint='/api/wearable/sync', latency_ms=round(result['latency_ms']),
+            message=f'Simulated wearable sync generated {SHORT_PLANS[result["plan_level"]]}',
+            metadata_json={'plan_level': result['plan_level'], 'is_simulated': True},
+        )
         db.commit()
         return {'message': 'Simulated wearable data imported; no device was connected.'}, 201
     finally:
@@ -149,8 +156,9 @@ def import_logs_ctrl(user_id: str, req, logger=None):
         if len(rows) > 500:
             return {'error': 'Import is limited to 500 rows per request'}, 400
 
-        imported = updated = skipped = 0
+        imported = updated = skipped = imputed_rows = 0
         errors = []
+        total_latency = 0.0
         today = datetime.now().strftime('%Y-%m-%d')
 
         for index, row in enumerate(rows):
@@ -170,6 +178,9 @@ def import_logs_ctrl(user_id: str, req, logger=None):
                 continue
             try:
                 result = recommendation_service.recommend(metrics)
+                total_latency += float(result.get('latency_ms') or 0.0)
+                if result.get('imputed_features'):
+                    imputed_rows += 1
             except InvalidMetricError as err:
                 skipped += 1
                 errors.append({'row': index + 1, 'error': str(err)})
@@ -224,12 +235,33 @@ def import_logs_ctrl(user_id: str, req, logger=None):
                 ))
                 imported += 1
 
+        user_pk = profile.user_id
+        if imported or updated:
+            avg_lat = total_latency / max(1, imported + updated)
+            add_audit_log(
+                db, actor_pk=user_pk, log_level='INFO', event_type='inference',
+                endpoint='/api/import-logs', latency_ms=round(avg_lat),
+                message=f'Batch import inferred {imported} new / {updated} updated logs ({skipped} skipped)',
+                metadata_json={'imported': imported, 'updated': updated, 'skipped': skipped, 'imputed_rows': imputed_rows},
+            )
+            if imputed_rows > 0:
+                add_audit_log(
+                    db, actor_pk=user_pk, log_level='WARN', event_type='imputation',
+                    endpoint='/api/import-logs', latency_ms=round(avg_lat),
+                    message=f'Batch import applied median imputation on {imputed_rows} log row(s)',
+                    metadata_json={'imputed_rows': imputed_rows},
+                )
+
         db.commit()
         return {'project_id': 'CSIT-26-S4-03', 'imported': imported, 'updated': updated, 'skipped': skipped, 'errors': errors}, 200
-    except Exception:
+    except Exception as err:
         db.rollback()
         if logger:
             logger.exception('Could not import logs')
+        record_audit_log(
+            actor_user_id=user_id, log_level='ERROR', event_type='api_error',
+            endpoint='/api/import-logs', message=f'Import exception: {type(err).__name__}: {err}',
+        )
         return {'error': 'Could not import logs'}, 500
     finally:
         db.close()
@@ -317,6 +349,19 @@ def log_metrics_ctrl(user_id: str, payload, logger=None):
         recommendation_id = recommendation.rec_id
 
         user_obj = db.query(User).filter_by(id=profile.user_id).one()
+        add_audit_log(
+            db, actor_pk=user_obj.id, log_level='INFO', event_type='inference',
+            endpoint='/api/log-metrics', latency_ms=round(result['latency_ms']),
+            message=f'XGBoost inference -> {SHORT_PLANS[result["plan_level"]]} ({round(result["latency_ms"], 1)} ms)',
+            metadata_json={'plan_level': result['plan_level'], 'was_imputed': bool(result['imputed_features'])},
+        )
+        if result['imputed_features']:
+            add_audit_log(
+                db, actor_pk=user_obj.id, log_level='WARN', event_type='imputation',
+                endpoint='/api/log-metrics', latency_ms=round(result['latency_ms']),
+                message=f'Median imputation applied for {", ".join(result["imputed_features"])}',
+                metadata_json={'imputed_features': result['imputed_features']},
+            )
         pts_earned = _award_points(db, user_obj, 15, 'daily_checkin', f'Daily check-in ({log_entry.date})', f'checkin:{log_entry.date}')
         completed_goals = []
         goals_updated = 0
@@ -342,10 +387,14 @@ def log_metrics_ctrl(user_id: str, payload, logger=None):
             'pointsBalance': int(getattr(user_obj, 'points_balance', 0) or 0),
             'goalsUpdated': goals_updated, 'completedGoals': completed_goals,
         }, 200
-    except Exception:
+    except Exception as err:
         db.rollback()
         if logger:
             logger.exception('Could not save daily metrics')
+        record_audit_log(
+            actor_user_id=user_id, log_level='ERROR', event_type='api_error',
+            endpoint='/api/log-metrics', message=f'Log metrics exception: {type(err).__name__}: {err}',
+        )
         return {'error': 'Could not save daily metrics'}, 500
     finally:
         db.close()

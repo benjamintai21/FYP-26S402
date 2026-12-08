@@ -97,7 +97,7 @@ export default function CheckInPage() {
   return (
     <main className="dashboard-container narrow" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <header className="page-header" style={{ marginBottom: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="sliders" size={14} /> Daily Biometrics & Wearable
         </div>
         <h1 style={{ margin: 0, fontSize: '2rem' }}>Daily Check-In</h1>
@@ -116,10 +116,10 @@ export default function CheckInPage() {
 
       {/* 1. WEARABLE SYNC CARD (Mobile App Only) OR WEB CSV/APK NOTICE */}
       {nativeApp ? (
-        <section className="card" style={{ border: '1.5px solid #10b981', background: '#fcfdfd' }}>
+        <section className="card" style={{ border: '1.5px solid #f97316', background: '#ffffff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#065f46', fontWeight: 700, fontSize: '0.85rem', textTransform: 'uppercase' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#9a3412', fontWeight: 700, fontSize: '0.85rem', textTransform: 'uppercase' }}>
                 <Icon name="refresh" size={15} /> Wearable Device Integration
               </div>
               <h2 style={{ fontSize: '1.25rem', margin: '0.25rem 0' }}>Sync Connected Smartwatch / Band</h2>
@@ -140,7 +140,7 @@ export default function CheckInPage() {
           </div>
 
           {wearableMessage && (
-            <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem 1rem', borderRadius: '8px', marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem 1rem', borderRadius: '8px', marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span>✓ {wearableMessage}</span>
               <Link to="/dashboard" className="btn-outline btn-sm" style={{ background: '#ffffff' }}>
                 View Today’s Recommendation →
@@ -162,7 +162,7 @@ export default function CheckInPage() {
               On the web version, enter today’s biometrics below or import exported CSV/JSON logs at the bottom of this page.
             </p>
           </div>
-          <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="btn-outline btn-sm" style={{ whiteSpace: 'nowrap', textDecoration: 'none', borderColor: '#10b981', color: '#065f46', background: '#ffffff', fontWeight: 700 }}>
+          <a href={APK_DOWNLOAD_URL} download="Healthy360.apk" className="btn-outline btn-sm" style={{ whiteSpace: 'nowrap', textDecoration: 'none', borderColor: '#f97316', color: '#9a3412', background: '#ffffff', fontWeight: 700 }}>
             Download APK
           </a>
         </section>
@@ -186,7 +186,7 @@ export default function CheckInPage() {
             <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>
               Estimated Daily Energy Target: {metabolic.recommended_intake_kcal.toLocaleString()} kcal/day
             </strong>
-            <Link to="/profile" style={{ fontSize: '0.82rem', color: '#059669', fontWeight: 600 }}>
+            <Link to="/profile" style={{ fontSize: '0.82rem', color: '#ea580c', fontWeight: 600 }}>
               View Full Metabolic Breakdown →
             </Link>
           </div>

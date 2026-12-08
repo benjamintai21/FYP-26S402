@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import Icon from '../components/Icon';
+import PortalAuthHero from '../components/PortalAuthHero';
 import { homeForRole, MEMBER_ROLES } from '../../controls/roles';
 import { isNativeApp, hasMobileAccountHistory } from '../../controls/platform';
 
@@ -80,13 +81,23 @@ export default function LogInPage({ portal = 'member' }) {
     }
   };
 
+  const showSplitPortalHero = !nativeApp;
+
   return (
-    <main className="auth-wrap">
+    <main className={showSplitPortalHero ? 'auth-split-wrap' : 'auth-wrap'}>
+      {showSplitPortalHero && <PortalAuthHero portal={activePortal} />}
       <section className="auth-card">
-        <Link to={brandHome} className="auth-brand" aria-label="Healthy360 home">
-          <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
-          <span>Healthy<span>360</span></span>
-        </Link>
+        <div className="auth-card-topbar">
+          <Link to={brandHome} className="auth-brand" aria-label="Healthy360 home">
+            <span className="auth-brand-mark"><Icon name="activity" size={23} /></span>
+            <span>Healthy<span>360</span></span>
+          </Link>
+          {!nativeApp && (
+            <Link to="/" className="auth-home-pill">
+              &larr; Home
+            </Link>
+          )}
+        </div>
         <div className="auth-heading">
           {meta.badge && (
             <span className={meta.badgeClass} style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
@@ -145,17 +156,17 @@ export default function LogInPage({ portal = 'member' }) {
           </p>
         )}
         {!nativeApp && activePortal === 'member' && (
-          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+          <p className="auth-switch auth-switch-divider">
             Fitness partner or sponsor? <Link to="/business/login">Business Partner Portal</Link>
           </p>
         )}
         {!nativeApp && activePortal === 'business' && (
-          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+          <p className="auth-switch auth-switch-divider">
             Looking for member sign in? <Link to="/login">Consumer Login</Link>
           </p>
         )}
         {!nativeApp && activePortal === 'admin' && (
-          <p className="auth-switch" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '0.75rem', marginTop: '0.75rem' }}>
+          <p className="auth-switch auth-switch-divider">
             <Link to="/">Return to Healthy360 Home</Link>
           </p>
         )}

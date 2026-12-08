@@ -17,8 +17,8 @@ function Likert({ label, value, onChange }) {
               flex: 1,
               padding: '0.5rem',
               borderRadius: '8px',
-              border: `1.5px solid ${n === value ? '#10b981' : '#d1d5db'}`,
-              background: n === value ? '#10b981' : '#ffffff',
+              border: `1.5px solid ${n === value ? '#f97316' : '#d1d5db'}`,
+              background: n === value ? '#f97316' : '#ffffff',
               color: n === value ? '#ffffff' : '#374151',
               fontWeight: 700,
               cursor: 'pointer',
@@ -80,7 +80,7 @@ export default function FeedbackPage() {
   return (
     <main className="dashboard-container narrow" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <header className="page-header" style={{ marginBottom: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#065f46', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#fff7ed', color: '#9a3412', padding: '0.25rem 0.75rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
           <Icon name="shield" size={14} /> Explainability & Trust
         </div>
         <h1 style={{ margin: 0, fontSize: '2rem' }}>Share Feedback</h1>
@@ -90,7 +90,7 @@ export default function FeedbackPage() {
       </header>
 
       {latest ? (
-        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.85rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '0.85rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div>
             <span style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 700, textTransform: 'uppercase' }}>Latest Plan</span>
             <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.98rem' }}>{latest.recommendation}</div>
@@ -135,9 +135,9 @@ export default function FeedbackPage() {
                     minWidth: '100px',
                     padding: '0.55rem',
                     borderRadius: '8px',
-                    border: `1.5px solid ${adhered === opt.id ? '#10b981' : '#d1d5db'}`,
-                    background: adhered === opt.id ? '#ecfdf5' : '#ffffff',
-                    color: adhered === opt.id ? '#065f46' : '#374151',
+                    border: `1.5px solid ${adhered === opt.id ? '#f97316' : '#d1d5db'}`,
+                    background: adhered === opt.id ? '#fff7ed' : '#ffffff',
+                    color: adhered === opt.id ? '#9a3412' : '#374151',
                     fontWeight: 600,
                     cursor: 'pointer',
                     fontSize: '0.9rem',
@@ -171,7 +171,7 @@ export default function FeedbackPage() {
           <span>Share this review publicly on the Healthy360 landing page anonymously (no personal health metrics will be shared).</span>
         </label>
 
-        {message && <div style={{ background: '#ecfdf5', border: '1px solid #10b981', color: '#065f46', padding: '0.75rem', borderRadius: '8px', marginBottom: '1rem', fontSize: '0.9rem' }}>{message}</div>}
+        {message && <div style={{ background: '#fff7ed', border: '1px solid #f97316', color: '#9a3412', padding: '0.75rem', borderRadius: '8px', marginBottom: '1rem', fontSize: '0.9rem' }}>{message}</div>}
         {error && <div className="alert-error" role="alert" style={{ marginBottom: '1rem' }}>{error}</div>}
 
         <button type="button" className="submit-btn" onClick={submit} disabled={submitting} style={{ padding: '0.65rem 1.75rem', fontSize: '0.95rem' }}>

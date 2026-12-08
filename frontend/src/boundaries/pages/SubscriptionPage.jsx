@@ -102,7 +102,7 @@ export default function SubscriptionPage() {
     <main className="dashboard-container">
       {/* Top Banner & Header */}
       <header className="page-header" style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto 2rem auto' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: '#ecfdf5', color: '#065f46', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.75rem' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: '#fff7ed', color: '#9a3412', padding: '0.35rem 0.85rem', borderRadius: '999px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.75rem' }}>
           <Icon name="sparkles" size={16} /> Healthy360 Plus Membership
         </div>
         <h1 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>
@@ -142,7 +142,7 @@ export default function SubscriptionPage() {
 
       {/* ACTIVE SUBSCRIPTION OVERVIEW (If Already Subscribed) */}
       {isSubscribed && (
-        <section className="card" style={{ maxWidth: '800px', margin: '0 auto 2rem auto', border: '1.5px solid #10b981', background: '#fcfdfd' }}>
+        <section className="card" style={{ maxWidth: '800px', margin: '0 auto 2rem auto', border: '1.5px solid #f97316', background: '#ffffff' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid #e5e7eb', paddingBottom: '1.25rem', marginBottom: '1.25rem' }}>
             <div>
               <span className={`role-badge role-${data.role}`} style={{ display: 'inline-block', marginBottom: '0.5rem' }}>
@@ -228,7 +228,7 @@ export default function SubscriptionPage() {
               >
                 <span>Annual (${priceAnnual.toFixed(2)}/yr)</span>
                 {annualSavings && (
-                  <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', padding: '0.15rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
+                  <span style={{ background: '#fff7ed', color: '#ea580c', fontSize: '0.75rem', padding: '0.15rem 0.45rem', borderRadius: '6px', fontWeight: 700 }}>
                     {annualSavings.toUpperCase()}
                   </span>
                 )}
@@ -251,16 +251,16 @@ export default function SubscriptionPage() {
                 </div>
                 <ul style={{ listStyle: 'none', padding: 0, margin: '1.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span> Daily XGBoost Pacing Recommendations
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span> Daily XGBoost Pacing Recommendations
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span> SHAP Attributions & Plain-English Rationales
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span> SHAP Attributions & Plain-English Rationales
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span> Biometric Logging & Wearable Device Sync
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span> Biometric Logging & Wearable Device Sync
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span> Personal Fitness Goal Tracking
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span> Personal Fitness Goal Tracking
                   </li>
                 </ul>
               </div>
@@ -272,8 +272,8 @@ export default function SubscriptionPage() {
             </div>
 
             {/* Premium Tier */}
-            <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '2px solid #10b981', position: 'relative', background: '#fafdfb' }}>
-              <div style={{ position: 'absolute', top: '-12px', right: '20px', background: '#10b981', color: '#ffffff', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.65rem', borderRadius: '999px', letterSpacing: '0.05em' }}>
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', border: '2px solid #f97316', position: 'relative', background: '#ffffff' }}>
+              <div style={{ position: 'absolute', top: '-12px', right: '20px', background: '#f97316', color: '#ffffff', fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.65rem', borderRadius: '999px', letterSpacing: '0.05em' }}>
                 RECOMMENDED
               </div>
               <div>
@@ -290,23 +290,23 @@ export default function SubscriptionPage() {
                 </div>
                 <ul style={{ listStyle: 'none', padding: 0, margin: '1.5rem 0', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                     <strong>Structured Workout Generators</strong> (Walking, Yoga, Cycling)
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                     <strong>Personalized Meal Generators</strong> (Vegetarian & Vegan)
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                     <strong>Multi-Scenario What-If Recourse Explorer</strong>
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                     <strong>Adaptive AI Goal Adjustment Suggestions</strong>
                   </li>
                   <li style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem' }}>
-                    <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                    <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                     <strong>Expert-Reviewed Wellness & Recovery Library</strong>
                   </li>
                 </ul>
@@ -335,7 +335,7 @@ export default function SubscriptionPage() {
                 <tr>
                   <th>Platform Capability</th>
                   <th style={{ textAlign: 'center', width: '120px' }}>Healthy360 Core</th>
-                  <th style={{ textAlign: 'center', width: '140px', background: '#f0fdf4', color: '#166534' }}>Healthy360 Plus</th>
+                  <th style={{ textAlign: 'center', width: '140px', background: '#fff7ed', color: '#166534' }}>Healthy360 Plus</th>
                 </tr>
               </thead>
               <tbody>
@@ -344,13 +344,13 @@ export default function SubscriptionPage() {
                     <td>{row.feature}</td>
                     <td style={{ textAlign: 'center' }}>
                       {row.free ? (
-                        <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                        <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                       ) : (
                         <span style={{ color: '#9ca3af' }}>—</span>
                       )}
                     </td>
-                    <td style={{ textAlign: 'center', background: '#f0fdf4' }}>
-                      <span style={{ color: '#10b981' }}><Icon name="check" size={18} /></span>
+                    <td style={{ textAlign: 'center', background: '#fff7ed' }}>
+                      <span style={{ color: '#f97316' }}><Icon name="check" size={18} /></span>
                     </td>
                   </tr>
                 ))}
@@ -381,7 +381,7 @@ export default function SubscriptionPage() {
               </div>
               <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '0.5rem', marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem', fontWeight: 'bold' }}>
                 <span>Total Due Now</span>
-                <span style={{ color: '#059669' }}>SGD ${currentPrice.toFixed(2)}</span>
+                <span style={{ color: '#ea580c' }}>SGD ${currentPrice.toFixed(2)}</span>
               </div>
             </div>
 
@@ -394,8 +394,8 @@ export default function SubscriptionPage() {
                   style={{
                     padding: '0.75rem',
                     borderRadius: '8px',
-                    border: paymentMethod === 'card' ? '2px solid #10b981' : '1px solid #d1d5db',
-                    background: paymentMethod === 'card' ? '#f0fdf4' : '#ffffff',
+                    border: paymentMethod === 'card' ? '2px solid #f97316' : '1px solid #d1d5db',
+                    background: paymentMethod === 'card' ? '#fff7ed' : '#ffffff',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -412,8 +412,8 @@ export default function SubscriptionPage() {
                   style={{
                     padding: '0.75rem',
                     borderRadius: '8px',
-                    border: paymentMethod === 'paynow' ? '2px solid #10b981' : '1px solid #d1d5db',
-                    background: paymentMethod === 'paynow' ? '#f0fdf4' : '#ffffff',
+                    border: paymentMethod === 'paynow' ? '2px solid #f97316' : '1px solid #d1d5db',
+                    background: paymentMethod === 'paynow' ? '#fff7ed' : '#ffffff',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',

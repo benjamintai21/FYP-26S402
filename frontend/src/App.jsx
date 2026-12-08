@@ -6,6 +6,7 @@ import WorkoutFullScreen from './boundaries/components/workout/WorkoutFullScreen
 import WorkoutFloatingBar from './boundaries/components/workout/WorkoutFloatingBar';
 import WorkoutSummaryModal from './boundaries/components/workout/WorkoutSummaryModal';
 import Navbar from './boundaries/components/Navbar';
+import Footer from './boundaries/components/Footer';
 import ProtectedRoute from './boundaries/components/ProtectedRoute';
 import HomePage from './boundaries/pages/HomePage';
 import AboutPage from './boundaries/pages/AboutPage';
@@ -98,14 +99,7 @@ export default function App() {
               <Route path="/more" element={<ProtectedRoute roles={['registered', 'premium', 'business', 'admin']} requireOnboarded={false}><MorePage /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to={nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/'} replace />} />
             </Routes>
-            <footer className="site-footer">
-              Healthy360 • Non-clinical lifestyle guidance only • Not medical advice • <a href="/about" style={{ color: 'inherit', textDecoration: 'underline' }}>About & Ethics</a> • <a href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy Policy & PDPA</a>
-              {!nativeApp && (
-                <>
-                  {' '}• <a href="/business/login" style={{ color: 'inherit', textDecoration: 'underline' }}>Partner Portal</a> • <a href="/admin/login" style={{ color: 'inherit', textDecoration: 'underline' }}>Admin Console</a>
-                </>
-              )}
-            </footer>
+            <Footer nativeApp={nativeApp} />
           </div>
         </BrowserRouter>
       </WorkoutProvider>

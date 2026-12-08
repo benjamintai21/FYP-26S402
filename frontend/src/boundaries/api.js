@@ -206,8 +206,10 @@ export const deleteActivity = (id) => apiCall(`/activities/${id}`, { method: 'DE
 export const getMetabolicSummary = () => apiCall('/metabolic/summary', { method: 'GET' });
 export const solveWorkoutTarget = (payload) => apiCall('/metabolic/solve-target', { method: 'POST', body: JSON.stringify(payload) });
 export const getBusinessEventRegistrations = (eventId) => apiCall(`/business/events/${eventId}/registrations`, { method: 'GET' });
+export const getBusinessOverview = () => apiCall('/business/overview', { method: 'GET' });
 export const getBusinessProducts = () => apiCall('/business/products', { method: 'GET' });
 export const createBusinessProduct = (data) => apiCall('/business/products', { method: 'POST', body: JSON.stringify(data) });
+export const updateBusinessProduct = (id, data) => apiCall(`/business/products/${id}`, { method: 'PUT', body: JSON.stringify(data) });
 export const deleteBusinessProduct = (id) => apiCall(`/business/products/${id}`, { method: 'DELETE' });
 
 export const getAdminUsers = (page = 1, perPage = 20, role, q = '') => {
@@ -230,6 +232,7 @@ export const submitArticle = (data) => apiCall('/articles/submit', { method: 'PO
 export const patchAdminArticleStatus = (articleId, status) => apiCall(`/admin/articles/${articleId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
 export const putAdminPlans = (data) => apiCall('/admin/plans', { method: 'PUT', body: JSON.stringify(data) });
 export const getAdminFairnessAudit = (dimension = 'age_bracket') => apiCall(`/admin/fairness-audit?dimension=${dimension}`, { method: 'GET' });
+export const getAdminFairnessHistory = () => apiCall('/admin/fairness-audit/history', { method: 'GET' });
 export const getAdminLogs = (page = 1, perPage = 50, level, event) => {
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
   if (level) params.set('level', level);
