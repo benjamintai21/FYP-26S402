@@ -8,7 +8,10 @@ import uuid
 from dotenv import load_dotenv
 from sqlalchemy import text
 
-load_dotenv(dotenv_path=Path(__file__).resolve().parents[1] / ".env")
+_backend_dir = Path(__file__).resolve().parents[1]
+for _env_candidate in (_backend_dir.parent / ".env", _backend_dir / ".env"):
+    if _env_candidate.exists():
+        load_dotenv(dotenv_path=_env_candidate)
 
 from controls.auth_control import hash_password
 from controls.bootstrap_control import ensure_default_seed_data

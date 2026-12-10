@@ -1,13 +1,16 @@
 # ===============================
 # Python & Flask (Backend)
 # ===============================
+.venv/
+venv/
+backend/.venv/
 backend/venv/
 backend/env/
-backend/__pycache__/
-backend/*/__pycache__/
+__pycache__/
+.pytest_cache/
 *.py[cod]
 *$py.class
-backend/.env
+backend/ml/artifacts/
 backend/instance/
 *.db
 *.sqlite3
@@ -28,6 +31,8 @@ yarn-error.log*
 # Environment Variables & Secrets
 # ===============================
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
 

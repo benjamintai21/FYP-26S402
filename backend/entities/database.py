@@ -6,9 +6,14 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-# Always load backend/.env regardless of which directory Python is launched from
-env_path = Path(__file__).resolve().parents[1] / ".env"
-load_dotenv(dotenv_path=env_path)
+# Load unified root .env (with fallback to legacy backend/.env) regardless of working directory
+_backend_dir = Path(__file__).resolve().parents[1]
+_root_env = _backend_dir.parent / ".env"
+_legacy_env = _backend_dir / ".env"
+if _root_env.exists():
+    load_dotenv(dotenv_path=_root_env)
+if _legacy_env.exists():
+    load_dotenv(dotenv_path=_legacy_env)
 
 DATABASE_URL = os.getenv('DATABASE_URL')
 if not DATABASE_URL:

@@ -93,6 +93,7 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1.75rem;
   width: min(1160px, calc(100% - 2rem));
   margin: 12px auto 0;
   padding: 0.72rem 1.35rem;
@@ -112,6 +113,7 @@ textarea {
   align-items: center;
   gap: 12px;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .brand-mark {
