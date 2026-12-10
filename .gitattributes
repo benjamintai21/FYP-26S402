@@ -1,0 +1,25 @@
+# Normalize line endings across Windows, macOS, and Linux
+* text=auto
+
+# Keep Capacitor / Gradle / shell scripts as LF so `npx cap sync android` does not create CRLF diffs
+*.gradle text eol=lf
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Keep Windows scripts as CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.apk binary
+*.aab binary
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.xlsx binary
+*.pkl binary
+*.joblib binary
