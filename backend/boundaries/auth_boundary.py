@@ -96,7 +96,6 @@ def download_android_apk():
     repo_root = Path(__file__).resolve().parents[2]
     candidates = [
         repo_root / 'frontend' / 'android' / 'app' / 'build' / 'outputs' / 'apk' / 'debug' / 'app-debug.apk',
-        repo_root / 'frontend' / 'android' / 'app' / 'build' / 'intermediates' / 'apk' / 'debug' / 'app-debug.apk',
         Path('/app/apk/app-debug.apk'),
         Path('/app/apk/Healthy360.apk'),
     ]
