@@ -8,7 +8,7 @@ from controls.subscription_store_control import refresh_subscription_role
 from controls.user_profile_control import profile_payload, user_payload
 from conftest import onboard_member, register_account
 from entities.database import SessionLocal
-from entities.models import Cohort, CohortMember, Consent, SubscriptionPlan, User, UserProfile, UserSubscription
+from entities.models import Consent, SubscriptionPlan, User, UserProfile, UserSubscription
 
 
 def test_tc_reg_001_get_current_user_me(client):

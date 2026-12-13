@@ -7,7 +7,9 @@ from werkzeug.exceptions import HTTPException
 
 from boundaries import register_boundaries
 from controls.audit_control import record_audit_log
-from controls.subscription_store_control import FREE_MONTHLY_GENERATOR_QUOTA
+from controls.subscription_store_control import (
+    FREE_MONTHLY_GENERATOR_QUOTA as FREE_MONTHLY_GENERATOR_QUOTA,
+)
 
 logging.basicConfig(level=logging.INFO)
 

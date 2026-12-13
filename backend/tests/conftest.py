@@ -1,8 +1,15 @@
 import os
+import sys
+from pathlib import Path
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
-os.environ.setdefault('DATABASE_URL', 'sqlite:///:memory:')
-os.environ.setdefault('JWT_SECRET_KEY', 'test-only-secret-key-at-least-32-bytes')
+# Always isolate pytest on in-memory SQLite even when VS Code/shell pre-loads .env DATABASE_URL
+os.environ['DATABASE_URL'] = os.environ.get('TEST_DATABASE_URL', 'sqlite:///:memory:')
+os.environ['JWT_SECRET_KEY'] = 'test-only-secret-key-at-least-32-bytes'
+os.environ['DEV_SIMULATED_RESET'] = '0'
 
 import pytest
 

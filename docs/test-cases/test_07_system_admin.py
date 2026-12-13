@@ -1,5 +1,4 @@
 """TDD Test Cases for System Admin Governance, Account Lifecycle, Content Moderation, Plans, Fairness, and Logs."""
-from datetime import date
 
 from conftest import create_admin_account, onboard_member, register_account
 from entities.database import SessionLocal
@@ -168,3 +167,72 @@ def test_tc_adm_009_view_system_audit_and_error_logs(client):
     assert resp.status_code == 200
     logs = resp.get_json()['logs']
     assert any(l['message'] == 'Simulated audit error entry' for l in logs)
+
+
+def test_tc_adm_010_fairness_audit_history_and_reference_tier(client):
+    """TC-ADM-010: Verify _biometric_reference_tier scoring and GET /api/admin/fairness-audit/history retrieval."""
+    from controls.admin_control import _biometric_reference_tier
+    from entities.models import DailyLog, FairnessAudit
+
+    assert _biometric_reference_tier(DailyLog(sleep=4.8, heart_rate=86, fatigue=9, steps=2000)) == 0
+    assert _biometric_reference_tier(DailyLog(sleep=7.0, heart_rate=70, fatigue=5, steps=7500)) == 1
+    assert _biometric_reference_tier(DailyLog(sleep=8.5, heart_rate=56, fatigue=2, steps=12000)) == 2
+
+    db = SessionLocal()
+    try:
+        if db.query(FairnessAudit).count() == 0:
+            db.add(FairnessAudit(
+                subgroup_dimension='age_bracket', demographic_parity_diff=0.04,
+                disparate_impact_ratio=0.96, subgroup_metrics_json={'18-29': {'count': 5}}, sample_size=10,
+            ))
+            db.commit()
+    finally:
+        db.close()
+
+    _, _, admin_headers = create_admin_account()
+    hist = client.get('/api/admin/fairness-audit/history', headers=admin_headers)
+    assert hist.status_code == 200
+    audits = hist.get_json()['audits']
+    assert isinstance(audits, list) and len(audits) >= 1
+    assert 'dimension' in audits[0] and 'parityStatus' in audits[0]
+
+
+def test_tc_adm_011_audit_control_and_unhandled_exception_handler(client):
+    """TC-ADM-011: Verify audit_control helpers (resolve_user_pk, add_audit_log, record_audit_log) and Flask error handler."""
+    from werkzeug.exceptions import NotFound
+    from app import app, handle_unhandled_exception
+    from controls.audit_control import add_audit_log, record_audit_log, resolve_user_pk
+
+    admin_uid, _, _ = create_admin_account()
+    db = SessionLocal()
+    try:
+        resolved_pk = resolve_user_pk(db, admin_uid)
+        assert isinstance(resolved_pk, int) and resolve_user_pk(db, resolved_pk) == resolved_pk
+        assert resolve_user_pk(db, None) is None
+        add_audit_log(
+            db, actor_user_id=admin_uid, log_level='INFO', event_type='admin_action',
+            endpoint='/api/admin/test-audit', message='Unit add_audit_log check',
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    record_audit_log(
+        actor_pk=resolved_pk, log_level='WARN', event_type='imputation',
+        endpoint='/api/log-metrics', latency_ms=25, message='Unit record_audit_log check',
+    )
+
+    with app.test_request_context('/api/boom'):
+        resp, status = handle_unhandled_exception(RuntimeError('Simulated boom'))
+        assert status == 500 and resp.get_json()['error'] == 'Internal server error'
+        http_err = handle_unhandled_exception(NotFound('Missing resource'))
+        assert http_err.code == 404
+
+    db = SessionLocal()
+    try:
+        msgs = {row.message for row in db.query(SystemAuditLog).all()}
+        assert 'Unit add_audit_log check' in msgs
+        assert 'Unit record_audit_log check' in msgs
+        assert any('Simulated boom' in m for m in msgs)
+    finally:
+        db.close()

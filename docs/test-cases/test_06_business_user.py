@@ -223,3 +223,37 @@ def test_tc_bus_011_submit_educational_article_for_review(client):
     })
     assert resp.status_code == 201
     assert resp.get_json()['article']['status'] == 'pending'
+
+
+def test_tc_bus_012_business_overview_and_product_update(client):
+    """TC-BUS-012: Business portal overview KPI counts and PUT /api/business/products/<id> item editing."""
+    _, _, biz_headers = register_account(client, role='business', name='Overview Partner')
+    created = client.post('/api/business/products', headers=biz_headers, json={
+        'type': 'partner_perk',
+        'title': 'Starter Foam Roller Perk',
+        'description': 'Original perk description',
+        'price': 10.0,
+        'redeemCode': 'FOAM10',
+    })
+    assert created.status_code == 201
+    prod_id = created.get_json()['item']['id']
+
+    updated = client.put(f'/api/business/products/{prod_id}', headers=biz_headers, json={
+        'type': 'partner_program',
+        'title': 'Pro Mobility & Recovery Pack',
+        'description': 'Updated 4-session guided mobility program.',
+        'price': 29.5,
+        'redeemCode': 'MOBILITY29',
+    })
+    assert updated.status_code == 200
+    item = updated.get_json()['item']
+    assert item['title'] == 'Pro Mobility & Recovery Pack'
+    assert item['type'] == 'partner_program'
+    assert item['price'] == 29.5
+
+    overview = client.get('/api/business/overview', headers=biz_headers)
+    assert overview.status_code == 200
+    counts = overview.get_json()['counts']
+    assert counts['products'] >= 1
+    for key in ('services', 'events', 'posts', 'products', 'challenges', 'cohortMembers'):
+        assert key in counts

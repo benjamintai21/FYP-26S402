@@ -6,7 +6,7 @@ import pytest
 
 from app import app
 from database import SessionLocal
-from models import DailyLog, Feedback, Recommendation, User, UserProfile, SubscriptionPlan, UserSubscription, Consent, BusinessEvent, EventRegistration
+from models import DailyLog, Feedback, Recommendation, User, UserProfile, SubscriptionPlan, UserSubscription, Consent
 from auth import create_access_token
 
 

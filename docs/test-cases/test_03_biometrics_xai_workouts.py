@@ -1,7 +1,6 @@
 """TDD Test Cases for Biometrics, XAI Recommendations, Trends, Workouts, Goals, and Preferences."""
 from datetime import date, timedelta
 
-from controls.recommendation_control import _parse_import_rows
 from controls.subscription_store_control import _award_points
 from controls.workout_goal_control import goal_payload, validate_goal
 from conftest import onboard_member, register_account

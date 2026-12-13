@@ -1,5 +1,5 @@
 """Control Layer — Full Demo Content Seeding Pipeline across All Active Tables."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
 import random
@@ -529,9 +529,7 @@ def seed_business_content(db, business_ids):
 
 
 def seed_articles(db, admin_id, business_ids=None):
-    count = db.execute(text("SELECT COUNT(*) FROM educational_articles")).scalar()
-    if count and count > 0:
-        return
+    existing_titles = {row[0] for row in db.query(EducationalArticle.title).all()}
     articles = [
         ("sleep_science", "Why a consistent sleep window matters", "Keeping a regular bedtime trains your body clock and improves how refreshed you feel.", "Your body runs on a circadian rhythm. When you go to bed and wake up at roughly the same time each day, your sleep pressure builds and releases predictably.", False, admin_id, "approved"),
         ("recovery_pacing", "Active recovery: light movement on rest days", "Gentle activity on rest days supports circulation and can ease muscle soreness.", "Active recovery does not mean a hard workout. A 20-30 minute walk, easy cycling, or gentle yoga keeps blood flowing.", False, admin_id, "approved"),
@@ -549,6 +547,8 @@ def seed_articles(db, admin_id, business_ids=None):
             "pending",
         ))
     for i, (cat, title, summary, body, premium, author_pk, status) in enumerate(articles):
+        if title in existing_titles:
+            continue
         db.add(EducationalArticle(
             author_id=author_pk,
             author_name="HarbourFit Coaching Team" if status == "pending" else "Dr. Tan Wei Ming",
@@ -605,8 +605,6 @@ def seed_subscription(db, member_user_ids):
 
 
 def seed_feedback(db):
-    if db.query(Feedback).count() > 0:
-        return
     samples = [
         ("alex.tan@demo.com", 5, 5, "The SHAP chart makes it super obvious why my sleep hours shifted today's plan to Active Recovery.", True),
         ("marcus.lee@demo.com", 5, 4, "What-If sliders helped me see that adding 45 minutes of sleep bumps me back to Moderate Cardio.", True),
@@ -617,6 +615,8 @@ def seed_feedback(db):
     for email, clarity, trust, comment, is_public in samples:
         u = db.query(User).filter_by(email=email).first()
         if not u:
+            continue
+        if db.query(Feedback).filter_by(user_id=u.id, comment_text=comment).first():
             continue
         prof = db.query(UserProfile).filter_by(user_id=u.id).first()
         rec_id = None

@@ -3,7 +3,7 @@ import uuid
 
 from controls.auth_control import create_access_token, hash_password, verify_password, verify_token
 from entities.database import get_db, init_db
-from entities.models import Feedback, User
+from entities.models import User
 
 
 def test_tc_auth_001_password_hashing_and_verification():
@@ -115,7 +115,6 @@ def test_tc_unreg_004_login_role_check_and_admin_block(client, seed_test_databas
 
 def test_tc_unreg_005_view_public_feedback(client):
     """TC-UNREG-005 (US-UNREG-04): Unregistered user can view opted-in public feedback only."""
-    from database import SessionLocal
     from conftest import register_account
 
     _, payload, headers = register_account(client)
@@ -154,3 +153,72 @@ def test_tc_unreg_007_public_recommendation_and_privacy_non_clinical_contract(cl
     assert body['project_id'] == 'CSIT-26-S4-03'
     combined = (body['explanation'] + ' ' + body['what_if']).lower()
     assert 'diagnos' not in combined and 'prescri' not in combined
+
+
+def test_tc_auth_003_admin_portal_login_and_apk_download(client, monkeypatch):
+    """TC-AUTH-003: Admin web portal login enforces platform guard and /api/download/apk serves Android APK safely."""
+    from pathlib import Path
+    from conftest import create_admin_account
+    from boundaries import auth_boundary
+
+    _, admin_email, _ = create_admin_account()
+    mobile_blocked = client.post(
+        '/api/admin/login',
+        headers={'X-App-Platform': 'mobile'},
+        json={'email': admin_email, 'password': 'admin-password'},
+    )
+    assert mobile_blocked.status_code == 403
+
+    bad_pw = client.post(
+        '/api/admin/login',
+        headers={'X-App-Platform': 'web'},
+        json={'email': admin_email, 'password': 'wrong-password'},
+    )
+    assert bad_pw.status_code == 401
+
+    web_ok = client.post(
+        '/api/admin/login',
+        headers={'X-App-Platform': 'web'},
+        json={'email': admin_email, 'password': 'admin-password'},
+    )
+    assert web_ok.status_code == 200
+    assert web_ok.get_json()['user']['role'] == 'admin' and web_ok.get_json()['token']
+
+    apk_resp = client.get('/api/download/apk')
+    assert apk_resp.status_code in (200, 404)
+    if apk_resp.status_code == 200:
+        assert 'Healthy360.apk' in apk_resp.headers.get('Content-Disposition', '')
+    apk_resp.close()
+
+    # Verify clean 404 when no APK file exists
+    monkeypatch.setattr(Path, 'is_file', lambda self: False)
+    missing_resp = client.get('/api/download/apk')
+    assert missing_resp.status_code == 404
+    assert auth_boundary.download_android_apk is not None
+
+
+def test_tc_sub_002_dynamic_annual_pricing_and_optional_user_helpers(client):
+    """TC-SUB-002: Verify dynamic annual pricing helpers and optional Bearer user resolver."""
+    from conftest import register_account
+    from controls.marketplace_business_control import _resolve_optional_user
+    from controls.subscription_store_control import _annual_savings_label, _resolve_plan_annual_price
+    from entities.database import SessionLocal
+    from entities.models import SubscriptionPlan
+
+    assert _annual_savings_label(9.90, 95.0) == 'Save 20%'
+    assert _annual_savings_label(0.0, 0.0) is None
+
+    _, reg_payload, headers = register_account(client)
+    db = SessionLocal()
+    try:
+        prem_plan = db.query(SubscriptionPlan).filter_by(tier_code='premium').first()
+        free_plan = db.query(SubscriptionPlan).filter_by(tier_code='free').first()
+        assert _resolve_plan_annual_price(db, prem_plan) == 95.0
+        assert _resolve_plan_annual_price(db, free_plan) == 0.0
+
+        assert _resolve_optional_user(db, '', verify_token) is None
+        assert _resolve_optional_user(db, 'Bearer bad.token', verify_token) is None
+        resolved = _resolve_optional_user(db, headers['Authorization'], verify_token)
+        assert resolved is not None and resolved.user_id == reg_payload['user']['user_id']
+    finally:
+        db.close()

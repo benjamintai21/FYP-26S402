@@ -1,0 +1,23 @@
+[tool.deptry]
+known_first_party = [
+    "app",
+    "auth",
+    "boundaries",
+    "conftest",
+    "controls",
+    "database",
+    "entities",
+    "metabolic",
+    "ml",
+    "models",
+    "seed_demo",
+]
+
+[tool.deptry.package_module_name_map]
+PyJWT = "jwt"
+python-dotenv = "dotenv"
+scikit-learn = "sklearn"
+
+[tool.deptry.per_rule_ignores]
+# Runtime-only SQLAlchemy MySQL 8 driver and caching_sha2_password auth backend
+DEP002 = ["PyMySQL", "cryptography"]

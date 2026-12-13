@@ -312,7 +312,6 @@ def admin_fairness_audit_ctrl(actor_user_id: str, subgroup_dim: str):
 
         import math
         import numpy as np
-        from sklearn.metrics import accuracy_score as sk_acc
 
         y_true_arr = np.array(y_true_tier, dtype=int)
         y_pred_arr = np.array(y_pred_tier, dtype=int)
@@ -334,7 +333,7 @@ def admin_fairness_audit_ctrl(actor_user_id: str, subgroup_dim: str):
                 sub_preds = y_pred_arr[mask]
                 subgroup_metrics[str(subgroup)] = {
                     'count': cnt,
-                    'accuracy': round(float(sk_acc(y_true_arr[mask], sub_preds)), 4),
+                    'accuracy': round(float(accuracy_score(y_true_arr[mask], sub_preds)), 4),
                     'positive_rate': round(float(np.mean(sub_preds > 0)), 4),
                     'active_recovery': int(np.sum(sub_preds == 0)),
                     'moderate_cardio': int(np.sum(sub_preds == 1)),
@@ -365,7 +364,7 @@ def admin_fairness_audit_ctrl(actor_user_id: str, subgroup_dim: str):
             'demographicParityDifference': dp_diff,
             'disparateImpactRatio': di_ratio,
             'parityStatus': parity_status,
-            'overallAccuracy': round(float(sk_acc(y_true_arr, y_pred_arr)), 4),
+            'overallAccuracy': round(float(accuracy_score(y_true_arr, y_pred_arr)), 4),
             'subgroupMetrics': subgroup_metrics,
             'sampleSize': len(y_pred_arr),
             'auditId': audit.fairness_id,
