@@ -154,6 +154,7 @@ export default function OnboardingPage() {
   const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
   const [cardExpiry, setCardExpiry] = useState('12/28');
   const [cardCvc, setCardCvc] = useState('888');
+  const [paymentSuccessInfo, setPaymentSuccessInfo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [unlockError, setUnlockError] = useState('');
 
@@ -342,7 +343,14 @@ export default function OnboardingPage() {
       }
 
       localStorage.removeItem('h360_pending_baseline');
-      navigate(unlockMode === 'plus' ? '/premium' : '/dashboard', { replace: true });
+      if (unlockMode === 'plus') {
+        setPaymentSuccessInfo({ billingCycle });
+      } else {
+        navigate('/dashboard', {
+          replace: true,
+          state: { toast: 'Welcome to Healthy360! Your Core Plan is ready.' },
+        });
+      }
     } catch (err) {
       setUnlockError(err.message || 'Failed to complete setup. Please check your inputs.');
     } finally {
@@ -369,7 +377,14 @@ export default function OnboardingPage() {
       if (refreshUser) await refreshUser();
       localStorage.removeItem('h360_pending_baseline');
       setShowLoggedInCheckout(false);
-      navigate(upgradeToPlus ? '/premium' : '/dashboard', { replace: true });
+      if (upgradeToPlus) {
+        setPaymentSuccessInfo({ billingCycle });
+      } else {
+        navigate('/dashboard', {
+          replace: true,
+          state: { toast: 'Your personalized Core Plan has been saved.' },
+        });
+      }
     } catch (err) {
       setUnlockError(err.message || 'Could not save your profile.');
     } finally {
@@ -379,6 +394,37 @@ export default function OnboardingPage() {
 
   return (
     <main className="dashboard-container" style={{ maxWidth: '820px', minHeight: '80vh', padding: '1.5rem 1rem' }}>
+      {/* PAYMENT SUCCESS MODAL */}
+      {paymentSuccessInfo && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="onboarding-payment-success-title">
+          <div className="modal" style={{ maxWidth: '460px', textAlign: 'center' }}>
+            <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem auto' }}>
+              <Icon name="check" size={34} />
+            </div>
+            <h2 id="onboarding-payment-success-title" style={{ marginBottom: '0.5rem' }}>
+              Payment Successful!
+            </h2>
+            <p className="sub-text" style={{ marginBottom: '1.25rem' }}>
+              Your Healthy360 Plus ({paymentSuccessInfo.billingCycle === 'annual' ? 'Annual' : 'Monthly'}) subscription is now active and your personalized plan is saved.
+            </p>
+            <button
+              type="button"
+              className="submit-btn"
+              style={{ width: '100%' }}
+              onClick={() => {
+                setPaymentSuccessInfo(null);
+                navigate('/dashboard', {
+                  replace: true,
+                  state: { toast: 'Payment successful! Healthy360 Plus is now active.' },
+                });
+              }}
+            >
+              Go to Home Screen
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* PHASE 2: GENERATING ANIMATION */}
       {phase === 'generating' && (
         <div style={{ textAlign: 'center', padding: '4rem 1rem', maxWidth: '580px', margin: '0 auto' }}>
@@ -1328,7 +1374,7 @@ export default function OnboardingPage() {
                               value={cardNumber}
                               onChange={(e) => setCardNumber(e.target.value)}
                               placeholder="Card Number (e.g. 4242 4242 4242 4242)"
-                              style={{ padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
+                              style={{ width: '100%', boxSizing: 'border-box', padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
                             />
                             <div style={{ display: 'flex', gap: '0.6rem' }}>
                               <input
@@ -1336,14 +1382,14 @@ export default function OnboardingPage() {
                                 value={cardExpiry}
                                 onChange={(e) => setCardExpiry(e.target.value)}
                                 placeholder="MM/YY"
-                                style={{ flex: 1, padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
+                                style={{ flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box', padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
                               />
                               <input
                                 type="text"
                                 value={cardCvc}
                                 onChange={(e) => setCardCvc(e.target.value)}
                                 placeholder="CVC"
-                                style={{ flex: 1, padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
+                                style={{ flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box', padding: '0.65rem 0.8rem', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '0.92rem' }}
                               />
                             </div>
                           </div>
@@ -1474,7 +1520,7 @@ export default function OnboardingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                       <span style={{ fontWeight: 600, color: '#9a3412', fontSize: '0.95rem' }}>Select Plus Billing Cycle</span>
                       <span style={{ background: '#f97316', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px' }}>
-                        14-DAY GUARANTEE
+                        14-DAY MONEY BACK GUARANTEE
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -1612,6 +1658,7 @@ export default function OnboardingPage() {
                           value={cardNumber}
                           onChange={(e) => setCardNumber(e.target.value)}
                           placeholder="Card Number"
+                          style={{ width: '100%', boxSizing: 'border-box' }}
                         />
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
                           <input
@@ -1619,14 +1666,14 @@ export default function OnboardingPage() {
                             value={cardExpiry}
                             onChange={(e) => setCardExpiry(e.target.value)}
                             placeholder="MM/YY"
-                            style={{ flex: 1 }}
+                            style={{ flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box' }}
                           />
                           <input
                             type="text"
                             value={cardCvc}
                             onChange={(e) => setCardCvc(e.target.value)}
                             placeholder="CVC"
-                            style={{ flex: 1 }}
+                            style={{ flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
                       </div>

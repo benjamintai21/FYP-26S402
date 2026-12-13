@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './controls/context/AppContext';
 import { WorkoutProvider } from './controls/context/WorkoutContext';
 import { isNativeApp, hasMobileAccountHistory } from './controls/platform';
@@ -50,6 +51,14 @@ function HomeRoute() {
   return <Navigate to={homeForRole(user.role)} replace />;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   const nativeApp = isNativeApp();
 
@@ -57,6 +66,7 @@ export default function App() {
     <AppProvider>
       <WorkoutProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <div className="app-root">
             <Navbar />
             {/* Global Workout Fullscreen HUD, Floating Background Widget, and Summary Modal (Mobile Native App Only) */}

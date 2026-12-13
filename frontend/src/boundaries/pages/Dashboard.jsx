@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../controls/context/AppContext';
 import { useWorkout } from '../../controls/context/WorkoutContext';
 import { isNativeApp } from '../../controls/platform';
@@ -14,6 +14,7 @@ export default function Dashboard() {
   const { user, latest, history, error, rewardToast, clearRewardToast, updateRecommendationAdherence, importSampleWearable } = useApp();
   const { openTrackerPreview } = useWorkout();
   const navigate = useNavigate();
+  const location = useLocation();
   const nativeApp = isNativeApp();
 
   // Tabbed view state: 'plan' | 'explain' | 'trends' | 'feedback'
@@ -21,6 +22,20 @@ export default function Dashboard() {
   const [adherenceMsg, setAdherenceMsg] = useState('');
   const [syncingWearable, setSyncingWearable] = useState(false);
   const [freeQuota, setFreeQuota] = useState(null);
+  const [navToast, setNavToast] = useState(() => location.state?.toast || '');
+
+  useEffect(() => {
+    if (location.state?.toast) {
+      setNavToast(location.state.toast);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!navToast) return undefined;
+    const timer = setTimeout(() => setNavToast(''), 5000);
+    return () => clearTimeout(timer);
+  }, [navToast]);
 
   useEffect(() => {
     if (user?.role === 'registered') {
@@ -117,6 +132,28 @@ export default function Dashboard() {
   return (
     <main className="dashboard-container" id="dashboard" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {error && <div className="alert-error" role="alert">{error}</div>}
+      {navToast && (
+        <div
+          role="status"
+          style={{
+            background: '#ecfdf5',
+            border: '1.5px solid #10b981',
+            color: '#065f46',
+            padding: '0.85rem 1rem',
+            borderRadius: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.75rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.92rem', fontWeight: 600 }}>
+            <Icon name="check" size={18} />
+            <span>{navToast}</span>
+          </div>
+          <button type="button" className="btn-outline btn-sm" onClick={() => setNavToast('')}>✕</button>
+        </div>
+      )}
       {rewardToast && (
         <div style={{ background: '#fff7ed', border: '1.5px solid #f97316', color: '#9a3412', padding: '0.85rem 1rem', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <div style={{ fontSize: '0.92rem', fontWeight: 600 }}>

@@ -277,6 +277,9 @@ def change_password_ctrl(user_id: str, data):
         db.close()
 
 
+_RESET_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+
 def request_password_reset_ctrl(data):
     if not isinstance(data, dict) or not isinstance(data.get('email'), str):
         return {'error': 'Email is required'}, 400
@@ -289,10 +292,11 @@ def request_password_reset_ctrl(data):
         ).first()
         if not user:
             return {'message': 'If the email is registered, a reset token has been generated.'}, 200
-        token = secrets.token_urlsafe(32)
+        token = ''.join(secrets.choice(_RESET_ALPHABET) for _ in range(6))
         user.reset_token_hash = hashlib.sha256(token.encode()).hexdigest()
         user.reset_token_expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=15)
         db.commit()
+        print(f'[Password Reset] Token for {user.email}: {token} (expires in 15 min)', flush=True)
         return {'token': token, 'message': 'Reset token generated. In production, this would be emailed.'}, 200
     finally:
         db.close()
@@ -310,7 +314,8 @@ def confirm_password_reset_ctrl(data):
             User.role.in_((*MEMBER_ROLES, 'business')),
             User.is_active.is_(True),
         ).first()
-        token_hash = hashlib.sha256(data['token'].encode()).hexdigest()
+        normalized_token = data['token'].strip().upper()
+        token_hash = hashlib.sha256(normalized_token.encode()).hexdigest()
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         if (not user or not user.reset_token_hash or not user.reset_token_expires_at
                 or user.reset_token_expires_at <= now or not hmac.compare_digest(user.reset_token_hash, token_hash)):

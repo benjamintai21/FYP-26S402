@@ -1,25 +1,48 @@
 import { isNativeApp } from '../controls/platform';
 
-const getApiBase = () => {
-  if (typeof window === 'undefined') return 'http://localhost:5000/api';
-  // Only route to Android emulator host loopback (10.0.2.2) if running in a native Capacitor Android app
-  // or explicitly loaded from 10.0.2.2. Do NOT route to 10.0.2.2 in desktop browser responsive/emulation mode.
+const getConfiguredMobileBase = () => (
+  (import.meta.env.VITE_API_BASE).replace(/\/+$/, '')
+);
+
+const getApiCandidates = () => {
+  if (typeof window === 'undefined') return ['http://localhost:5000/api'];
   const isCapacitor = isNativeApp();
   if (isCapacitor && /Android/i.test(navigator.userAgent)) {
-    // Physical device over Wi-Fi (PC IP: 192.168.10.128). If using Emulator, change to http://10.0.2.2:5000/api
-    return 'http://192.168.10.128:5000/api';
+    // Priority: USB adb reverse (localhost) -> configured Wi-Fi IP (.env.local VITE_API_BASE) -> Emulator (10.0.2.2)
+    return Array.from(new Set([
+      'http://localhost:5000/api',
+      getConfiguredMobileBase(),
+      'http://10.0.2.2:5000/api',
+    ]));
   }
   if (window.location.hostname === '10.0.2.2') {
-    return 'http://10.0.2.2:5000/api';
+    return ['http://10.0.2.2:5000/api'];
   }
   if (window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !isCapacitor) {
-    return `http://${window.location.hostname}:5000/api`;
+    return [`http://${window.location.hostname}:5000/api`];
   }
-  return 'http://localhost:5000/api';
+  return ['http://localhost:5000/api'];
 };
 
-export const API_BASE = getApiBase();
+const API_CANDIDATES = getApiCandidates();
+let activeApiBase = API_CANDIDATES[0];
+export const API_BASE = activeApiBase;
 export const APK_DOWNLOAD_URL = `${API_BASE}/download/apk`;
+
+const fetchWithFallback = async (path, options) => {
+  const ordered = [activeApiBase, ...API_CANDIDATES.filter((base) => base !== activeApiBase)];
+  let lastErr;
+  for (const base of ordered) {
+    try {
+      const res = await fetch(`${base}${path}`, options);
+      activeApiBase = base;
+      return res;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+};
 
 const getToken = () => localStorage.getItem('h360_token');
 
@@ -34,7 +57,7 @@ const apiCall = async (url, options = {}) => {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`${API_BASE}${url}`, { ...options, headers });
+  const res = await fetchWithFallback(url, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `HTTP ${res.status}`);
@@ -113,7 +136,7 @@ export async function importLogs(logs) {
 
 export async function importLogsCsv(csvText) {
   const token = getToken();
-  const res = await fetch(`${API_BASE}/import-logs`, {
+  const res = await fetchWithFallback('/import-logs', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${token}`,
