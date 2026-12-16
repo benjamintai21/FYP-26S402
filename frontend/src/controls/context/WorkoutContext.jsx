@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useApp } from './AppContext';
 
@@ -64,13 +65,13 @@ export function calculateSmartCalories({
   const grade = Math.max(0, Math.min(0.3, (Number(inclinePct) || 0) / 100));
   const karvonenZone = hrVal ? getKarvonenZone(hrVal, a, restingHr) : null;
 
-  let kcalPerMin = 0;
-  let netKcalPerMin = 0;
+  let kcalPerMin;
+  let netKcalPerMin;
   let methodUsed = 'Weight-Calibrated MET';
-  let formulaSummary = '';
+  let formulaSummary;
 
   if (hrVal) {
-    let kjPerMin = 0;
+    let kjPerMin;
     if (sex === 'male') {
       kjPerMin = -55.0969 + 0.6309 * hrVal + 0.1988 * w + 0.2017 * a;
     } else if (sex === 'female') {

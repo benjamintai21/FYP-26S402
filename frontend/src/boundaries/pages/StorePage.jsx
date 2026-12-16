@@ -17,7 +17,6 @@ export default function StorePage() {
   const [busyIds, setBusyIds] = useState(new Set());
 
   // Filter & UI states
-  const [activeCategory, setActiveCategory] = useState('all'); // 'all' | 'meal_plan' | 'workout_plan' | 'article' | 'partner_perk' | 'partner_program'
   const [previewProduct, setPreviewProduct] = useState(null);
   const [activeReadingProduct, setActiveReadingProduct] = useState(null);
   const [showPurchaseSuccess, setShowPurchaseSuccess] = useState(null);

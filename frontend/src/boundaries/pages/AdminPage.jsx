@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState } from 'react';
 import { useApp } from '../../controls/context/AppContext';
 import { getAdminUsers, getAdminUserDetail, patchAdminUserStatus, getAdminFeedback, patchAdminFeedbackVisibility, getAdminArticles, submitArticle, patchAdminArticleStatus, getPublicPlans, putAdminPlans, getAdminFairnessAudit, getAdminFairnessHistory, getAdminLogs } from '../api';

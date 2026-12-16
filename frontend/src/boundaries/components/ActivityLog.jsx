@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteActivity, getActivities, saveActivity, solveWorkoutTarget, APK_DOWNLOAD_URL } from '../api';
 import { useWorkout, MODALITIES, INTENSITIES, calculateCalories, calculateSmartCalories, formatStopwatch } from '../../controls/context/WorkoutContext';
@@ -182,7 +182,7 @@ export default function ActivityLog() {
     }
   };
 
-  const computeQuickSmartBurn = (modId, formObj) => {
+  const computeQuickSmartBurn = useCallback((modId, formObj) => {
     const mins = Number(formObj.duration) || 0;
     const sets = Number(formObj.strengthSets) || 0;
     const reps = Number(formObj.strengthReps) || 0;
@@ -206,11 +206,11 @@ export default function ActivityLog() {
       avgHr: formObj.avg_hr || null,
       strengthVolumeKg: strengthVol,
     });
-  };
+  }, [physiology]);
 
   const quickSmartPreview = useMemo(
     () => computeQuickSmartBurn(quickModality, quickForm),
-    [quickModality, quickForm, physiology]
+    [computeQuickSmartBurn, quickModality, quickForm]
   );
 
   // Quick Log Modality Change
@@ -368,7 +368,7 @@ export default function ActivityLog() {
       calories: totalCalories,
       distance: totalDistance > 0 ? totalDistance.toFixed(1) : null,
     };
-  }, [activities]);
+  }, [activities, physiology.weightKg]);
 
   // Calendar Calculations
   const calendarDays = useMemo(() => {

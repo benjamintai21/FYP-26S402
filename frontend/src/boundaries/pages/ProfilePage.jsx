@@ -51,12 +51,6 @@ export default function ProfilePage() {
     setSearchParams({ tab: tabId });
   };
 
-  useEffect(() => {
-    if (tabParam && ['profile', 'goals', 'membership', 'security'].includes(tabParam)) {
-      setActiveTab(tabParam);
-    }
-  }, [tabParam]);
-
   const isBusiness = user?.role === 'business';
   const isMember = user && ['registered', 'premium'].includes(user.role);
 
@@ -79,18 +73,16 @@ export default function ProfilePage() {
   // --- MEMBERSHIP STATE ---
   const [subData, setSubData] = useState(null);
   const [freeQuota, setFreeQuota] = useState(null);
-  const [subLoading, setSubLoading] = useState(false);
   const [subMessage, setSubMessage] = useState('');
   const [subError, setSubError] = useState('');
 
   // --- METABOLIC PROFILE STATE ---
   const [metabolic, setMetabolic] = useState(null);
-  const [metabolicLoading, setMetabolicLoading] = useState(false);
+  const [metabolicLoading, setMetabolicLoading] = useState(true);
 
   useEffect(() => {
     if (isMember && activeTab === 'profile') {
       let active = true;
-      setMetabolicLoading(true);
       getMetabolicSummary()
         .then((res) => { if (active) setMetabolic(res); })
         .catch(() => {})
@@ -103,7 +95,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (isMember && activeTab === 'goals') {
       let active = true;
-      setGoalsLoading(true);
       Promise.all([getGoals(), getPreferences()])
         .then(([goalRes, prefRes]) => {
           if (!active) return;
@@ -130,7 +121,6 @@ export default function ProfilePage() {
   useEffect(() => {
     if (isMember && activeTab === 'membership') {
       let active = true;
-      setSubLoading(true);
       Promise.all([getSubscription(), getPremiumPlans().catch(() => null)])
         .then(([res, planRes]) => {
           if (!active) return;
@@ -140,9 +130,6 @@ export default function ProfilePage() {
         .catch((err) => {
           if (active) setSubError(err.message);
         })
-        .finally(() => {
-          if (active) setSubLoading(false);
-        });
       return () => {
         active = false;
       };

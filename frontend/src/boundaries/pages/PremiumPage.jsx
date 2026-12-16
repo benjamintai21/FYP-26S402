@@ -70,7 +70,6 @@ export default function PremiumPage() {
   const [dietary, setDietary] = useState('high_protein');
   const [duration, setDuration] = useState(30);
 
-  const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -102,9 +101,6 @@ export default function PremiumPage() {
       .catch((err) => {
         if (active) setError(err.message);
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
     return () => {
       active = false;
     };

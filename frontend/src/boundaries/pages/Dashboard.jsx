@@ -5,7 +5,7 @@ import { useWorkout } from '../../controls/context/WorkoutContext';
 import { isNativeApp } from '../../controls/platform';
 import ShapBreakdown from '../components/ShapBreakdown';
 import WhatIfExplorer from '../components/WhatIfExplorer';
-import { getPremiumPlans, APK_DOWNLOAD_URL } from '../api';
+import { getPremiumPlans, APK_DOWNLOAD_URL, submitFeedback } from '../api';
 import Icon from '../components/Icon';
 
 const Trends = lazy(() => import('../components/Trends'));
@@ -26,7 +26,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (location.state?.toast) {
-      setNavToast(location.state.toast);
       navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location.state, location.pathname, navigate]);

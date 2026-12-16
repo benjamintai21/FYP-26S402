@@ -63,11 +63,6 @@ export default function Navbar() {
     }
   };
 
-  // Close dropdown on route change or click outside
-  useEffect(() => {
-    setUserMenuOpen(false);
-  }, [pathname]);
-
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {

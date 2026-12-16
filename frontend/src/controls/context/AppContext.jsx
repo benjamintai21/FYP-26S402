@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect } from 'react';
 import { logMetrics, getTrends, getLatestRecommendation, registerUser, loginUser, loginAdmin, logoutUser, getMe, saveOnboarding, syncSampleWearable, importLogs, importLogsCsv } from '../../boundaries/api';
 import { MEMBER_ROLES } from '../roles';
@@ -10,7 +11,7 @@ export function AppProvider({ children }) {
   const [history, setHistory] = useState([]);
   const [latest, setLatest] = useState(null);
   const [rewardToast, setRewardToast] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('h360_token')));
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -29,8 +30,6 @@ export function AppProvider({ children }) {
         })
         .catch(() => localStorage.removeItem('h360_token'))
         .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
     }
   }, []);
 

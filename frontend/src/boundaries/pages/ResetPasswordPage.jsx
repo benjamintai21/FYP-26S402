@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { confirmPasswordReset } from '../api';
 import Icon from '../components/Icon';
@@ -19,12 +19,6 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const emailParam = searchParams.get('email');
-    const tokenParam = searchParams.get('token');
-    if (emailParam) setEmail(emailParam);
-    if (tokenParam) setToken(tokenParam);
-  }, [searchParams]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();

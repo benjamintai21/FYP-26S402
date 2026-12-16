@@ -3,7 +3,7 @@ import { useWorkout } from '../../controls/context/WorkoutContext';
 import { isNativeApp } from '../../controls/platform';
 import Icon from './Icon';
 
-export default function RecommendationCard({ recommendation, explanation, recommendationId, planLevel = 0, shapFactors = [] }) {
+export default function RecommendationCard({ recommendation, explanation, recommendationId, planLevel = 0 }) {
   const { openTrackerPreview } = useWorkout();
   const nativeApp = isNativeApp();
 
