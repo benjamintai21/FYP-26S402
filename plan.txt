@@ -325,5 +325,6 @@ Complete the Registered User free-tier quota story (`backend/database/userstorie
 - [x] Removed stale unused frontend declarations across `RecommendationCard.jsx`, `StorePage.jsx`, `ProfileEditPage.jsx`, `PremiumPage.jsx`, and `ProfilePage.jsx`.
 - [x] Resolved React hook lint violations in navbar, admin, marketplace, reset-password, profile, dashboard, workout, and activity-log flows.
 - [x] Added Vite 8 vendor chunk groups for React and Recharts, reducing the entry bundle below the 500 KB warning threshold.
+- [x] Excluded generated Capacitor and Android build assets from full-project ESLint so `npm run lint` validates source only.
 - [x] Kept Podman/Docker implementation unchanged; deployment remains deferred to the next prototype phase.
-- [x] Verification: **60/60 backend pytest tests pass**, frontend source ESLint passes with **0 errors and 0 warnings**, and the production frontend build passes with no warnings.
+- [x] Verification: **60/60 backend pytest tests pass**, source and full-project frontend ESLint pass with **0 errors and 0 warnings**, and the production frontend build passes with no warnings.
