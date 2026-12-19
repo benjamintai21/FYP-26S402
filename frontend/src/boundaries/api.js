@@ -256,6 +256,8 @@ export const patchAdminArticleStatus = (articleId, status) => apiCall(`/admin/ar
 export const putAdminPlans = (data) => apiCall('/admin/plans', { method: 'PUT', body: JSON.stringify(data) });
 export const getAdminFairnessAudit = (dimension = 'age_bracket') => apiCall(`/admin/fairness-audit?dimension=${dimension}`, { method: 'GET' });
 export const getAdminFairnessHistory = () => apiCall('/admin/fairness-audit/history', { method: 'GET' });
+export const getAdminPdpaAudit = () => apiCall('/admin/pdpa-audit', { method: 'GET' });
+export const getPrivacyClassification = () => apiCall('/privacy/classification', { method: 'GET' });
 export const getAdminLogs = (page = 1, perPage = 50, level, event) => {
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
   if (level) params.set('level', level);

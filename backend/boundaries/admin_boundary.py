@@ -10,6 +10,7 @@ from controls.admin_control import (
     admin_feedback_ctrl,
     admin_feedback_visibility_ctrl,
     admin_logs_ctrl,
+    admin_pdpa_audit_ctrl,
     admin_plans_ctrl,
     admin_user_detail_ctrl,
     admin_user_status_ctrl,
@@ -104,4 +105,12 @@ def admin_fairness_history():
 @require_roles('admin')
 def admin_logs():
     body, status = admin_logs_ctrl(request.args)
+    return jsonify(body), status
+
+
+@admin_bp.route('/api/admin/pdpa-audit', methods=['GET'])
+@require_auth
+@require_roles('admin')
+def admin_pdpa_audit():
+    body, status = admin_pdpa_audit_ctrl()
     return jsonify(body), status

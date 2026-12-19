@@ -478,6 +478,53 @@ export default function ProfilePage() {
             </div>
           </section>
 
+          {/* Health Precautions & Tier-1 PDPA Vault Summary */}
+          {!isBusiness && (
+            <section className="card" style={{ border: '1px solid #fed7aa' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Health Precautions &amp; Safety Guardrails</h2>
+                  <span style={{ background: '#0b1b34', color: '#fdba74', padding: '0.15rem 0.55rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 700 }}>
+                    PDPA Tier-1 Encrypted
+                  </span>
+                </div>
+                <Link to="/profile/edit" style={{ fontSize: '0.85rem', color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>
+                  Manage Precautions
+                </Link>
+              </div>
+              {Array.isArray(user?.medicalConditions) && user.medicalConditions.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    {user.medicalConditions.map((code) => {
+                      const match = (user?.healthPrecautionsMeta?.catalog || []).find((c) => c.code === code);
+                      return (
+                        <span
+                          key={code}
+                          style={{ background: '#fff7ed', border: '1px solid #fdba74', color: '#9a3412', padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600 }}
+                        >
+                          {match ? match.label : code.replace('_', ' ')}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {user.precautionNotes && (
+                    <div style={{ fontSize: '0.84rem', color: '#475569' }}>
+                      <strong>Personal Note:</strong> {user.precautionNotes}
+                    </div>
+                  )}
+                  <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                    Encrypted at rest in your confidential vault. Automatically caps daily AI workout intensity &amp; calorie deficit within safe non-clinical zones.
+                  </div>
+                </div>
+              ) : (
+                <p className="sub-text" style={{ margin: 0, fontSize: '0.85rem' }}>
+                  No active lifestyle precautions configured. Add optional conditions (e.g. Diabetes, Hypertension, Asthma, Joint Sensitivity) in{' '}
+                  <Link to="/profile/edit" style={{ color: '#ea580c', fontWeight: 600 }}>Edit Profile</Link> to apply automated non-clinical intensity &amp; calorie guardrails.
+                </p>
+              )}
+            </section>
+          )}
+
           {/* Biometric & Demographic Baselines */}
           {!isBusiness && (
             <section className="card">

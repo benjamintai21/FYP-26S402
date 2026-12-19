@@ -6,6 +6,7 @@ import json
 from entities.database import SessionLocal
 from entities.models import ActivityLog, DailyLog, FitnessGoal, Recommendation, User, UserProfile
 from controls.metabolic_control import calculate_daily_metabolic_summary, compute_workout_burn, solve_workout_target
+from controls.pdpa_control import get_sensitive_health_record
 from controls.subscription_store_control import _award_points
 
 
@@ -330,7 +331,8 @@ def metabolic_summary_ctrl(user_id: str):
         acts = db.query(ActivityLog).filter(
             ActivityLog.pseudonym_token == profile.pseudonym_token, ActivityLog.activity_date >= cutoff_acts
         ).all()
-        return calculate_daily_metabolic_summary(profile, logs, acts), 200
+        sensitive = get_sensitive_health_record(db, profile.pseudonym_token)
+        return calculate_daily_metabolic_summary(profile, logs, acts, medical_conditions=sensitive['conditions']), 200
     finally:
         db.close()
 
@@ -347,6 +349,7 @@ def metabolic_solve_target_ctrl(user_id: str, payload):
             .order_by(Recommendation.rec_id.desc()).first()
         ) if profile else None
         plan_level = latest_rec.response_json.get('plan_level') if (latest_rec and isinstance(latest_rec.response_json, dict)) else None
+        sensitive = get_sensitive_health_record(db, profile.pseudonym_token) if profile else {'conditions': []}
         return solve_workout_target(
             modality=str(payload.get('modality') or 'running'),
             target_calories=float(payload.get('target_calories') or 300),
@@ -354,6 +357,7 @@ def metabolic_solve_target_ctrl(user_id: str, payload):
             incline_pct=float(payload.get('incline_pct') or 0.0),
             physiology=profile,
             plan_level=plan_level,
+            medical_conditions=sensitive['conditions'],
         ), 200
     finally:
         db.close()

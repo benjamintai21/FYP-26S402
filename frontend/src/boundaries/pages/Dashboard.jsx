@@ -284,6 +284,45 @@ export default function Dashboard() {
               {latest.explanation}
             </p>
 
+            {latest.safety_guardrails?.has_precautions && (
+              <div
+                style={{
+                  background: '#fff7ed',
+                  border: '1px solid #fdba74',
+                  borderRadius: '10px',
+                  padding: '0.8rem 0.95rem',
+                  marginBottom: '1.15rem',
+                  color: '#7c2d12',
+                  fontSize: '0.86rem',
+                }}
+              >
+                <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                  <Icon name="shield" size={16} /> Active Lifestyle Precaution Guardrail
+                  {latest.safety_guardrails.was_capped && (
+                    <span style={{ background: '#ea580c', color: '#ffffff', fontSize: '0.68rem', padding: '0.12rem 0.5rem', borderRadius: '999px' }}>
+                      INTENSITY CAPPED
+                    </span>
+                  )}
+                </div>
+                {latest.safety_guardrails.summary_notice && (
+                  <div style={{ marginBottom: '0.4rem' }}>{latest.safety_guardrails.summary_notice}</div>
+                )}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                  {(latest.safety_guardrails.active_conditions || []).map((cond) => (
+                    <span
+                      key={cond.code}
+                      style={{ background: '#ffffff', border: '1px solid #fed7aa', color: '#9a3412', padding: '0.15rem 0.55rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}
+                    >
+                      {cond.label} · Max Zone {cond.maxHrZone}
+                    </span>
+                  ))}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#9a3412' }}>
+                  {latest.safety_guardrails.non_clinical_disclaimer}
+                </div>
+              </div>
+            )}
+
             {/* Today's Checked-in Biometrics Snapshot */}
             <div className="biometrics-stat-grid" style={{ background: '#f9fafb', padding: '0.75rem', borderRadius: '10px', border: '1px solid #e5e7eb', marginBottom: '1.15rem' }}>
               <div style={{ padding: '0.25rem' }}>

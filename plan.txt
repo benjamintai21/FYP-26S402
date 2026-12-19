@@ -173,7 +173,11 @@ Complete overhaul of the purchase and subscription process modeled after premier
 
 ## Immediate Next Steps
 
-- [ ] **Phase 2 deployment rollout:** Podman/Docker implementation and container validation remain intentionally deferred until the later deployment phase.
+- [ ] **Phase 23 (Next Active Phase):** Transparent XAI pipeline — 6-factor measurement (adding respiratory/breathing rate & formula-derived composite fatigue), persisted model accuracy metrics (`model.joblib`), step-by-step decision trace, live plugged-in formulas + tolerance factors, and Logical Monitoring Engine.
+- [ ] **Phase 24:** Target-first onboarding flow (`Health Target -> Current Health (BMI + Conditions) -> Current Habits -> Joint Analysis -> AI Outcome`) and Smartwatch Companion Interface (`/watch`) + watch telemetry sync API.
+- [ ] **Phase 25:** Podman/Docker deployment rollout & container validation, Manual UAT execution, and Final Presentation Data-to-Outcome slide spec & visual diagram.
+- [x] **Phase 22 (Completed):** PDPA two-tier Confidential vs. Non-Confidential data split + Fernet-encrypted `sensitive_health_profiles` vault, non-clinical medical precaution guardrails (`diabetes`, `hypertension`, `asthma`, `joint_mobility`, `cardiac_history`, `pregnancy_postpartum`), and PDPA Data Split Inspector UI (**157/157 passing tests**: 62 backend + 95 TDD, 0 ESLint errors, clean production build).
+- [x] **Git Demo Milestone:** Tagged `v1.2.0-demo`, created snapshot branch `release/demo`, and branched `post-demo` (all pushed to `origin`).
 - [x] **Prototype hardening:** Source ESLint is clean, the undefined dashboard feedback call is fixed, and the current backend suite passes 60/60 tests.
 - [x] **1. Real Data Ingestion:** Added `POST /api/import-logs` (JSON array / CSV, idempotent by pseudonym + date, max 500 rows) and an "Import data" flow on `LoggingPage`. Verified with **39 passing backend tests** and a successful `npm run build`.
 - [x] **2. Visual Verification:** Launched the Vite dev server + Flask backend and confirmed 5-tab mobile bar, `/more` hub, typography, and seeded demo data render correctly.
@@ -328,3 +332,47 @@ Complete the Registered User free-tier quota story (`backend/database/userstorie
 - [x] Excluded generated Capacitor and Android build assets from full-project ESLint so `npm run lint` validates source only.
 - [x] Kept Podman/Docker implementation unchanged; deployment remains deferred to the next prototype phase.
 - [x] Verification: **60/60 backend pytest tests pass**, source and full-project frontend ESLint pass with **0 errors and 0 warnings**, and the production frontend build passes with no warnings.
+
+---
+
+## Phase 22: PDPA Confidential/Non-Confidential Split & Medical Precaution Guardrails *(Completed)*
+
+Address 19/12 prototype demo feedback on strict PDPA data separation and factoring medical conditions safely within non-clinical guardrails:
+
+- [x] **Two-Tier PDPA Data Classification & Encryption (`backend/controls/pdpa_control.py`, `backend/entities/models.py`, `backend/database/schema.sql`):**
+  - Formally classified all platform data into **Tier 1 (Confidential / Sensitive)** — identity PII (`users`) and new `sensitive_health_profiles` table storing encrypted-at-rest medical conditions, health precaution notes, and clinician-clearance flags keyed strictly by `pseudonym_token` (zero FK to `users.id`) — vs. **Tier 2 (Non-Confidential / Pseudonymized)** — coarse brackets, activity tiers, aggregate cohort stats, posts, rewards, and catalog.
+  - Implemented authenticated symmetric encryption (`cryptography.fernet.Fernet`, AES-128-CBC + HMAC-SHA256 backed by `PDPA_ENCRYPTION_KEY`) for Tier-1 sensitive health fields, plus `GET /api/privacy/classification`, `GET /api/admin/pdpa-audit`, and serializer-level stripping (`strip_confidential_fields`) so admin/business/public routes never leak Tier-1 confidential attributes.
+- [x] **Non-Clinical Medical Precaution Guardrails (`backend/controls/medical_guardrail_control.py`, `backend/controls/ml/service.py`, `backend/controls/metabolic_control.py`, `backend/controls/recommendation_control.py`, `backend/controls/user_profile_control.py`, `backend/controls/workout_goal_control.py`, `backend/controls/subscription_store_control.py`, `backend/controls/seed_control.py`):**
+  - Supported self-reported lifestyle precaution conditions (`diabetes`, `hypertension`, `asthma`, `joint_mobility`, `cardiac_history`, `pregnancy_postpartum`) persisted in the encrypted `sensitive_health_profiles` table via `/api/profile` and `/api/onboarding`, and seeded demo encrypted vaults for Sofia Reyes (`diabetes`) and Daniel Ong (`hypertension`, `joint_mobility`).
+  - Applied deterministic, transparent post-inference pacing/HR-zone caps, low-impact modality preferences, calorie-deficit safety caps (`-250 kcal` cap for diabetes, deficit disabled for cardiac/pregnancy), and explicit `safety_guardrails` metadata in recommendations, workout/meal plan generators, and metabolic summaries (strictly non-clinical — never diagnosing or prescribing).
+- [x] **Frontend PDPA Classification Inspector & Medical Precautions UI (`PdpaDataSplitInspector.jsx`, `PrivacyPage.jsx`, `AdminPage.jsx`, `ProfileEditPage.jsx`, `ProfilePage.jsx`, `Dashboard.jsx`, `RecommendationCard.jsx`, `App.jsx`, `api.js`):**
+  - Added interactive medical precaution selector & Tier-1 encrypted vault summary in `ProfileEditPage` / `ProfilePage`, surfaced active guardrail notices on `Dashboard` and `RecommendationCard`, rendered a live **PDPA Confidential vs. Non-Confidential Data Architecture Inspector** on `PrivacyPage` and the new Admin `PDPA Data Split` tab, and lazy-loaded `AdminPage` / `BusinessPage` to keep entry chunk < 500 KB.
+- [x] **Verification:** Added `backend/tests/test_pdpa_and_medical_guardrails.py`; verified **157/157 passing tests** (**62/62 backend tests** + **95/95 TDD tests**), **0 ESLint errors/warnings**, and clean zero-warning `npm --prefix frontend run build` (`452.96 kB` entry chunk).
+
+---
+
+## Phase 23: Transparent XAI Pipeline, Formulas, Tolerances, Model Accuracy & Logical Monitoring *(Next Active Phase)*
+
+Address 19/12 feedback on XAI traceability, model accuracy disclosure, explicit formulas & tolerance factors, focused biometric factor measurement (including breathing rate & fatigue derivation), and logical monitoring:
+
+- [ ] **Focused 6-Factor Recovery Measurement (`sleep`, `heartRate`, `breathingRate`, `steps`, `fatigue`, `yesterday_training_load`):** Add optional `breathing_rate` (`DailyLog.breathing_rate`) and transparent composite fatigue derivation formula with graceful fallback when partial sensors are available.
+- [ ] **Model Accuracy Persistence & Decision Trace (`pipeline.py`, `service.py`, `GET /api/model/metrics`):** Persist holdout accuracy, 5-fold CV accuracy, macro F1, per-class precision/recall, and confusion matrix inside `model.joblib`; return 6-stage `decision_trace` + class probability vector + plugged-in `formula_breakdown` and explicit `tolerance_factors`.
+- [ ] **Logical Monitoring Engine (`monitoring_control.py`, `MonitoringAlert`):** Pre-inference plausibility & contradiction checks (instead of silent clamping), multi-day physiological strain alerts on Member Dashboard, and Admin Monitoring tab (anomaly rates, imputation spikes, SLA latency, confidence drift).
+- [ ] **Frontend XAI Trace, Formula/Tolerance Drawer & Monitoring UI:** Surface model accuracy, decision trace stepper, live formulas + tolerance bands, "What We Measure (6 Factors)" breakdown, and logical monitoring alerts.
+
+---
+
+## Phase 24: Target-First Onboarding Revamp & Smartwatch Device Interface *(Planned)*
+
+Address 19/12 feedback on onboarding progression and smartwatch support:
+
+- [ ] **Target-First Onboarding Flow (`OnboardingPage.jsx`, `POST /api/onboarding/assess`):** Restructure into `1. Health Target ("I want to lose weight", etc.) -> 2. Current Health (Height/Weight -> live BMI + Category, Vitals, Medical Precautions) -> 3. Current Habits -> 4. Joint Gap Analysis (Health + Habits vs. Target) -> 5. Explainable AI Outcome`.
+- [ ] **Smartwatch Companion Interface (`/watch`) & Watch Sync API (`POST /api/wearable/devices`, `POST /api/wearable/ingest`):** Build a glanceable circular/compact Wear OS–style watch companion view + demo watch simulator and standardized watch telemetry ingestion (sleep, HR, breathing rate, steps, quick workout sync).
+
+---
+
+## Phase 25: Deployment Rollout, Manual UAT & Final Presentation Assets *(Planned)*
+
+- [ ] **Podman/Docker Production Rollout & Validation:** Add `.dockerignore` (preventing `.env.local` leak), switch backend image to `gunicorn` + `libgomp1`, verify end-to-end `podman-compose up --build` (DB init, backend health, Nginx proxy, APK download).
+- [ ] **Final Presentation Data-to-Outcome Slide & Visual Diagram (`docs/presentation/`):** Create a presentation-ready slide blueprint and worked-example diagram tracing breathing/HR/sleep/BMI/conditions through formulas, tolerances, and XGBoost/SHAP to the final outcome.
+- [ ] **Test Matrix & Manual UAT Sign-Off:** Update automated test suite & `CSIT-26-S4-03_Test_Cases.xlsx` with post-demo coverage and Manual UAT checklist.

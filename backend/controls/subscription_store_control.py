@@ -8,7 +8,9 @@ from entities.models import (
     UserProfile, UserSubscription,
 )
 from controls.bootstrap_control import MEMBER_ROLES, ensure_default_seed_data
+from controls.medical_guardrail_control import evaluate_medical_guardrails
 from controls.ml.config import SHORT_PLANS
+from controls.pdpa_control import get_sensitive_health_record
 
 WORKOUT_TEMPLATES = {
     'walking': {
@@ -328,6 +330,10 @@ def premium_plans_ctrl(user_id: str, method: str, data=None, logger=None):
                     logger.error('Saved recommendation has an invalid recovery level')
                 return {'error': 'Saved recommendation is unavailable; complete a new check-in'}, 409
             prefs = db.query(UserPreference).filter_by(user_id=user.id).first()
+            profile = db.query(UserProfile).filter_by(user_id=user.id).first()
+            sensitive = get_sensitive_health_record(db, profile.pseudonym_token) if profile else {'conditions': []}
+            guardrails = evaluate_medical_guardrails(sensitive['conditions'], raw_plan_level=level)
+            effective_level = guardrails['adjusted_plan_level']
             goals = db.query(FitnessGoal).filter_by(user_id=user.id, status='active').all()
             goal_titles = [goal.title for goal in goals]
             existing_count = db.query(GeneratedPlan).filter_by(user_id=user.id, plan_type=data['type']).count()
@@ -359,10 +365,13 @@ def premium_plans_ctrl(user_id: str, method: str, data=None, logger=None):
                 else:
                     duration = min(minutes, 30)
 
-                routines = WORKOUT_TEMPLATES.get(activity, {}).get(level, WORKOUT_TEMPLATES['walking'][0])
+                routines = WORKOUT_TEMPLATES.get(activity, {}).get(effective_level, WORKOUT_TEMPLATES['walking'][0])
                 routine = routines[existing_count % len(routines)]
+                notes_text = 'General lifestyle ideas, not a medical or exercise prescription. Choose a comfortable pace and stop if uncomfortable.'
+                if guardrails['summary_notice']:
+                    notes_text = f"{guardrails['summary_notice']} {notes_text}"
                 payload = {
-                    'notes': 'General lifestyle ideas, not a medical or exercise prescription. Choose a comfortable pace and stop if uncomfortable.',
+                    'notes': notes_text,
                     'goals': goal_titles, 'preferences': requested, 'minutes': duration,
                     'items': [
                         f'Session 1 ({activity.capitalize()} · {duration} min): {routine["summary"]}',
@@ -374,6 +383,7 @@ def premium_plans_ctrl(user_id: str, method: str, data=None, logger=None):
                     'intensityZone': routine['hr_zone'], 'intensity': routine['intensity'],
                     'focus': routine['focus'], 'warmup': routine['warmup'],
                     'mainBlock': routine['main'], 'cooldown': routine['cooldown'],
+                    'safetyGuardrails': guardrails,
                 }
                 title = f"{routine['title']} ({activity.capitalize()} · {duration}m)"
             else:
@@ -391,10 +401,15 @@ def premium_plans_ctrl(user_id: str, method: str, data=None, logger=None):
                     return {'error': 'Meal ideas support high protein, high vitamins, balanced, vegetarian, and vegan styles only; medical restrictions or allergies cannot be checked safely'}, 400
 
                 diet_type = dietary_input if dietary_input in SUPPORTED_MEAL_STYLES else (dietary[0] if dietary else 'high_protein')
-                meal_sets = GOAL_MEAL_TEMPLATES[diet_type] if diet_type in GOAL_MEAL_TEMPLATES else MEAL_TEMPLATES.get(level, MEAL_TEMPLATES[1])
+                meal_sets = GOAL_MEAL_TEMPLATES[diet_type] if diet_type in GOAL_MEAL_TEMPLATES else MEAL_TEMPLATES.get(effective_level, MEAL_TEMPLATES[1])
                 meal_set = meal_sets[existing_count % len(meal_sets)]
+                meal_notes = 'General meal ideas only. Verify every ingredient and label against your own allergies and dietary needs; this is not nutritional or medical advice.'
+                if guardrails['has_precautions']:
+                    extra_meal_notes = ' '.join(c['mealNote'] for c in guardrails['active_conditions'] if c.get('mealNote'))
+                    if extra_meal_notes:
+                        meal_notes = f'{extra_meal_notes} {meal_notes}'
                 payload = {
-                    'notes': 'General meal ideas only. Verify every ingredient and label against your own allergies and dietary needs; this is not nutritional or medical advice.',
+                    'notes': meal_notes,
                     'goals': goal_titles, 'preferences': dietary,
                     'items': [
                         f'Breakfast: {meal_set["breakfast"]}', f'Lunch: {meal_set["lunch"]}',
@@ -404,10 +419,11 @@ def premium_plans_ctrl(user_id: str, method: str, data=None, logger=None):
                     'dietType': diet_type.replace('_', ' '),
                     'breakfast': meal_set['breakfast'], 'lunch': meal_set['lunch'],
                     'snack': meal_set['snack'], 'dinner': meal_set['dinner'],
+                    'safetyGuardrails': guardrails,
                 }
                 title = f"{meal_set['title']} ({diet_type.replace('_', ' ').title()})"
 
-            payload.update({'recoveryLevel': level, 'recommendationId': recommendation.rec_id, 'recoveryRecommendation': label})
+            payload.update({'recoveryLevel': effective_level, 'recommendationId': recommendation.rec_id, 'recoveryRecommendation': label})
             db.add(GeneratedPlan(user_id=user.id, plan_type=data['type'], title=title, plan_payload_json=payload))
             db.commit()
 

@@ -2,6 +2,8 @@
 from datetime import datetime
 import json
 
+from controls.medical_guardrail_control import evaluate_medical_guardrails
+
 AGE_BRACKET_MIDPOINTS = {'18-29': 25, '30-44': 36, '45-59': 51, '60+': 64}
 MODALITY_METS = {
     'running': 9.8, 'cycling': 7.5, 'walking': 3.8, 'gym': 5.5,
@@ -200,7 +202,10 @@ def _format_pace(speed_kmh):
     return f'{m}:{s:02d} /km'
 
 
-def solve_workout_target(modality='running', target_calories=300, duration_minutes=30, incline_pct=0.0, physiology=None, plan_level=None):
+def solve_workout_target(
+    modality='running', target_calories=300, duration_minutes=30, incline_pct=0.0,
+    physiology=None, plan_level=None, medical_conditions=None,
+):
     """Inverse metabolic solver: compute speed, pace, and HR zone needed to burn target_calories."""
     phys = resolve_user_physiology(physiology)
     weight, age, sex, rhr = phys['weight_kg'], phys['age_years'], phys['sex'], phys['resting_hr']
@@ -238,8 +243,25 @@ def solve_workout_target(modality='running', target_calories=300, duration_minut
             eq_name = 'ACSM Walking' if required_speed_kmh < 8.0 else 'ACSM Running'
             speed_note = f'{eq_name} @ {required_speed_kmh:.1f} km/h ({_format_pace(required_speed_kmh)})'
 
+    guardrails = evaluate_medical_guardrails(medical_conditions, raw_plan_level=plan_level if plan_level is not None else 1)
     safety_notice, recommended_alt = None, None
-    if plan_level == 0 and (hrr_pct > 60 or needed_met > 6.0 or modality in ('running', 'hiit')):
+    if guardrails['has_precautions'] and (
+        (guardrails['max_hrr_pct'] is not None and hrr_pct > guardrails['max_hrr_pct'])
+        or (guardrails['low_impact_only'] and modality in ('running', 'hiit'))
+    ):
+        cap_pct = (guardrails['max_hrr_pct'] or 65) / 100.0
+        safe_hr = round(zones['resting_hr'] + min(0.65, cap_pct) * zones['hr_reserve'])
+        safe_mod = guardrails['recommended_modalities'][0] if guardrails['recommended_modalities'] else 'walking'
+        safe_burn = compute_workout_burn(modality=safe_mod, duration_minutes=mins, physiology=phys, avg_hr=safe_hr)
+        safe_kcal_per_min = max(3.0, safe_burn['calories_burned'] / mins)
+        alt_mins = round(target_kcal / safe_kcal_per_min)
+        cond_names = ', '.join(c['label'] for c in guardrails['active_conditions'])
+        safety_notice = (
+            f'Lifestyle precaution guardrail ({cond_names}): recommended ceiling is Zone {guardrails["max_hr_zone"]} '
+            f'(<= {guardrails["max_hrr_pct"]}% HRR). Target requires ~{hrr_pct}% HRR ({req_hr_clamped} bpm).'
+        )
+        recommended_alt = f'Safer option: ~{alt_mins} min {safe_mod} at ~{safe_hr} bpm (within your precaution zone).'
+    elif plan_level == 0 and (hrr_pct > 60 or needed_met > 6.0 or modality in ('running', 'hiit')):
         safe_hr = round(zones['resting_hr'] + 0.58 * zones['hr_reserve'])
         safe_burn = compute_workout_burn(modality='walking', duration_minutes=mins, physiology=phys, avg_hr=safe_hr)
         safe_kcal_per_min = max(3.5, safe_burn['calories_burned'] / mins)
@@ -262,6 +284,7 @@ def solve_workout_target(modality='running', target_calories=300, duration_minut
         'required_speed_kmh': required_speed_kmh, 'required_pace': _format_pace(required_speed_kmh),
         'speed_formula_note': speed_note, 'target_hr_bpm': req_hr_clamped, 'target_hrr_pct': hrr_pct,
         'target_zone': matched_zone, 'safety_notice': safety_notice, 'recommended_alternative': recommended_alt,
+        'safety_guardrails': guardrails,
         'formula_explanation': (
             f'For {weight:.1f} kg burning {round(target_kcal)} kcal in {round(mins)} min = {needed_kcal_per_min:.1f} kcal/min (~{needed_met:.1f} MET). '
             + (speed_note + f' · ~{req_hr_clamped} bpm ({matched_zone["name"]}).'
@@ -280,7 +303,7 @@ def _ema_smooth(values, alpha=0.35):
     return smoothed
 
 
-def calculate_daily_metabolic_summary(profile, recent_logs=None, recent_activities=None):
+def calculate_daily_metabolic_summary(profile, recent_logs=None, recent_activities=None, medical_conditions=None):
     """Build a transparent metabolic + adaptive TDEE breakdown."""
     phys = resolve_user_physiology(profile)
     bmr_info = calculate_bmr(phys['weight_kg'], phys['height_cm'], phys['age_years'], phys['sex'])
@@ -354,7 +377,11 @@ def calculate_daily_metabolic_summary(profile, recent_logs=None, recent_activiti
 
     effective_tdee = formula_tdee + adaptive['offset_kcal']
     goal_cfg = GOAL_ADJUSTMENTS[phys['calorie_goal_mode']]
-    raw_target = effective_tdee + goal_cfg['delta']
+    guardrails = evaluate_medical_guardrails(
+        medical_conditions, raw_plan_level=1, goal_mode=phys['calorie_goal_mode'], raw_goal_delta=goal_cfg['delta']
+    )
+    applied_goal_delta = guardrails['effective_goal_delta']
+    raw_target = effective_tdee + applied_goal_delta
     safe_floor = max(1200, round(bmr * 0.95))
     recommended_intake = max(safe_floor, raw_target)
     floor_applied = raw_target < safe_floor
@@ -368,10 +395,18 @@ def calculate_daily_metabolic_summary(profile, recent_logs=None, recent_activiti
     ]
     if adaptive['offset_kcal'] != 0:
         drivers.append({'key': 'adaptive', 'label': 'Adaptive Metabolism Calibration', 'kcal': adaptive['offset_kcal'], 'detail': adaptive['explanation']})
-    if goal_cfg['delta'] != 0:
+    if applied_goal_delta != 0 or guardrails['calorie_cap_applied']:
+        if guardrails['calorie_cap_applied'] and applied_goal_delta == 0:
+            goal_detail = 'Calorie deficit paused automatically due to your active lifestyle precautions (maintenance energy prioritized).'
+        elif guardrails['calorie_cap_applied']:
+            goal_detail = f'Deficit capped at {applied_goal_delta} kcal/day (instead of {goal_cfg["delta"]}) for your active lifestyle precautions.'
+        elif floor_applied:
+            goal_detail = f'Safely floored at {safe_floor:,} kcal (≥95% BMR) for non-clinical recovery.'
+        else:
+            goal_detail = 'Sustainable lifestyle energy balance target.'
         drivers.append({
-            'key': 'goal', 'label': goal_cfg['label'], 'kcal': goal_cfg['delta'],
-            'detail': f'Safely floored at {safe_floor:,} kcal (≥95% BMR) for non-clinical recovery.' if floor_applied else 'Sustainable lifestyle energy balance target.',
+            'key': 'goal', 'label': goal_cfg['label'], 'kcal': applied_goal_delta,
+            'detail': goal_detail,
         })
 
     return {
@@ -379,5 +414,6 @@ def calculate_daily_metabolic_summary(profile, recent_logs=None, recent_activiti
         'goal_mode': phys['calorie_goal_mode'], 'goal_label': goal_cfg['label'],
         'recommended_intake_kcal': recommended_intake, 'safe_floor_kcal': safe_floor, 'floor_applied': floor_applied,
         'adaptive_calibration': adaptive, 'karvonen_zones': karvonen, 'drivers': drivers,
+        'safety_guardrails': guardrails,
         'non_clinical_note': NON_CLINICAL_DISCLAIMER,
     }

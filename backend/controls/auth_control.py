@@ -161,7 +161,7 @@ def login_user_ctrl(data, logger=None, platform='web'):
         result = user_payload(user)
         if user.role in MEMBER_ROLES:
             profile_row = db.query(UserProfile).filter_by(user_id=user.id).one()
-            result.update(profile_payload(profile_row))
+            result.update(profile_payload(profile_row, include_confidential=True, db=db))
         return {'token': token, 'user': result}, 200
     except Exception as err:
         db.rollback()
@@ -227,7 +227,7 @@ def get_me_ctrl(user_id: str, logger=None):
                 if logger:
                     logger.error('Profile missing for account')
                 return {'error': 'Account profile unavailable'}, 500
-            result.update(profile_payload(profile))
+            result.update(profile_payload(profile, include_confidential=True, db=db))
         return {'user': result}, 200
     finally:
         db.close()

@@ -3,7 +3,7 @@ import { useWorkout } from '../../controls/context/WorkoutContext';
 import { isNativeApp } from '../../controls/platform';
 import Icon from './Icon';
 
-export default function RecommendationCard({ recommendation, explanation, recommendationId, planLevel = 0 }) {
+export default function RecommendationCard({ recommendation, explanation, recommendationId, planLevel = 0, safetyGuardrails = null }) {
   const { openTrackerPreview } = useWorkout();
   const nativeApp = isNativeApp();
 
@@ -47,6 +47,41 @@ export default function RecommendationCard({ recommendation, explanation, recomm
         <strong>Why this plan? </strong>
         <span>{explanation}</span>
       </div>
+
+      {safetyGuardrails?.has_precautions && (
+        <div
+          style={{
+            marginTop: '0.85rem',
+            padding: '0.8rem 0.95rem',
+            borderRadius: '10px',
+            background: '#fff7ed',
+            border: '1px solid #fdba74',
+            fontSize: '0.84rem',
+            color: '#7c2d12',
+          }}
+        >
+          <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+            <Icon name="shield" size={15} /> Active Non-Clinical Safety Guardrail
+            {safetyGuardrails.was_capped && (
+              <span style={{ background: '#ea580c', color: '#ffffff', fontSize: '0.68rem', padding: '0.1rem 0.45rem', borderRadius: '999px' }}>
+                INTENSITY CAPPED
+              </span>
+            )}
+          </div>
+          {safetyGuardrails.summary_notice && <div style={{ marginBottom: '0.35rem' }}>{safetyGuardrails.summary_notice}</div>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.35rem' }}>
+            {(safetyGuardrails.active_conditions || []).map((cond) => (
+              <span
+                key={cond.code}
+                style={{ background: '#ffffff', border: '1px solid #fed7aa', color: '#9a3412', padding: '0.15rem 0.5rem', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 600 }}
+              >
+                {cond.label} (Max Zone {cond.maxHrZone})
+              </span>
+            ))}
+          </div>
+          <div style={{ fontSize: '0.74rem', color: '#9a3412' }}>{safetyGuardrails.non_clinical_disclaimer}</div>
+        </div>
+      )}
 
       <div style={{ marginTop: '1rem', marginBottom: '0.5rem' }}>
         {nativeApp ? (

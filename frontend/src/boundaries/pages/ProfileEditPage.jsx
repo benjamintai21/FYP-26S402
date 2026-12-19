@@ -12,6 +12,15 @@ const ACTIVITY_LEVELS = [
   { id: 'very_active', label: 'Very Active (5+ intense workouts or physical job)' },
 ];
 
+const DEFAULT_MEDICAL_CONDITIONS = [
+  { code: 'diabetes', label: 'Diabetes (Type 1 / Type 2)', category: 'Metabolic', maxHrZone: 3, guidance: 'Steady-state aerobic pacing (Zone 2–3); caps aggressive deficit at -250 kcal/day.' },
+  { code: 'hypertension', label: 'Hypertension (High Blood Pressure)', category: 'Cardiovascular', maxHrZone: 3, guidance: 'Caps automated intensity at Moderate Cardio (Zone 2–3) to avoid abrupt HR/BP spikes.' },
+  { code: 'asthma', label: 'Asthma / Respiratory Sensitivity', category: 'Respiratory', maxHrZone: 3, guidance: 'Gradual warm-up and paced breathing; avoids abrupt all-out sprints.' },
+  { code: 'joint_mobility', label: 'Joint, Knee, or Back Sensitivity', category: 'Musculoskeletal', maxHrZone: 3, guidance: 'Prioritizes low-impact cycling, yoga, and flat walking over high-impact intervals.' },
+  { code: 'cardiac_history', label: 'Cardiac History / Heart Precaution', category: 'High Precaution', maxHrZone: 2, guidance: 'Strictly caps automated output at Active Recovery (Zone 1–2) & pauses calorie deficit.' },
+  { code: 'pregnancy_postpartum', label: 'Pregnancy / Postpartum Recovery', category: 'Maternal Wellness', maxHrZone: 2, guidance: 'Conversational Zone 1–2 pacing and pauses calorie-deficit targets automatically.' },
+];
+
 export default function ProfileEditPage() {
   const { user, refreshUser } = useApp();
   const navigate = useNavigate();
@@ -38,6 +47,9 @@ export default function ProfileEditPage() {
   const [heartRate, setHeartRate] = useState(user?.baseline?.heartRate || 70);
   const [steps, setSteps] = useState(user?.baseline?.steps || 8000);
   const [fatigue, setFatigue] = useState(user?.baseline?.fatigue || 4.0);
+  const [medicalConditions, setMedicalConditions] = useState(Array.isArray(user?.medicalConditions) ? user.medicalConditions : []);
+  const [precautionNotes, setPrecautionNotes] = useState(user?.precautionNotes || '');
+  const [conditionsCatalog, setConditionsCatalog] = useState(user?.healthPrecautionsMeta?.catalog || DEFAULT_MEDICAL_CONDITIONS);
 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -70,6 +82,11 @@ export default function ProfileEditPage() {
           if (u.baseline.heartRate != null) setHeartRate(u.baseline.heartRate);
           if (u.baseline.steps != null) setSteps(u.baseline.steps);
           if (u.baseline.fatigue != null) setFatigue(u.baseline.fatigue);
+        }
+        if (Array.isArray(u.medicalConditions)) setMedicalConditions(u.medicalConditions);
+        if (typeof u.precautionNotes === 'string') setPrecautionNotes(u.precautionNotes);
+        if (Array.isArray(u.healthPrecautionsMeta?.catalog) && u.healthPrecautionsMeta.catalog.length > 0) {
+          setConditionsCatalog(u.healthPrecautionsMeta.catalog);
         }
       })
       .catch((err) => {
@@ -114,6 +131,8 @@ export default function ProfileEditPage() {
               steps: parseInt(steps, 10),
               fatigue: parseFloat(fatigue),
             },
+            medicalConditions,
+            precautionNotes: precautionNotes.trim(),
           };
 
       await updateProfile(payload);
@@ -393,6 +412,77 @@ export default function ProfileEditPage() {
                     Scale of 1 (Fully Energized) to 10 (Severely Fatigued).
                   </span>
                 </div>
+              </div>
+            </section>
+
+            {/* Tier-1 Confidential Health Precautions & Safety Guardrails */}
+            <section className="card" style={{ border: '1.5px solid #fed7aa' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                <h2 style={{ fontSize: '1.2rem', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name="shield" size={18} /> Health Precautions &amp; Safety Guardrails
+                </h2>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: '#0b1b34', color: '#fdba74', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700 }}>
+                  <Icon name="lock" size={12} /> PDPA Tier-1 Encrypted Vault
+                </span>
+              </div>
+              <p className="sub-text" style={{ fontSize: '0.84rem', marginBottom: '1rem' }}>
+                Optional self-reported lifestyle precautions. Stored encrypted at rest (Fernet AES-128 + HMAC-SHA256) in an isolated table linked only to your pseudonym token — never visible to business partners or admins. Used strictly to apply conservative non-clinical intensity and calorie guardrails.
+              </p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+                {conditionsCatalog.map((item) => {
+                  const checked = medicalConditions.includes(item.code);
+                  return (
+                    <label
+                      key={item.code}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '0.6rem',
+                        padding: '0.75rem',
+                        borderRadius: '10px',
+                        border: checked ? '1.5px solid #f97316' : '1px solid #e2e8f0',
+                        background: checked ? '#fff7ed' : '#f8fafc',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setMedicalConditions((prev) => (
+                            prev.includes(item.code)
+                              ? prev.filter((c) => c !== item.code)
+                              : [...prev, item.code]
+                          ));
+                        }}
+                        style={{ marginTop: '0.2rem', width: 'auto' }}
+                      />
+                      <div style={{ fontSize: '0.83rem', lineHeight: 1.4 }}>
+                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.label}</div>
+                        <div style={{ fontSize: '0.74rem', color: '#9a3412', fontWeight: 600 }}>
+                          {item.category} · Max Zone {item.maxHrZone}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '0.2rem' }}>{item.guidance}</div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="form-group" style={{ margin: 0 }}>
+                <label htmlFor="precautionNotes">Personal Precaution Note (Optional, Encrypted)</label>
+                <input
+                  id="precautionNotes"
+                  type="text"
+                  maxLength={300}
+                  value={precautionNotes}
+                  onChange={(e) => setPrecautionNotes(e.target.value)}
+                  placeholder="e.g. Prefer morning low-impact sessions; following doctor's glucose check routine"
+                />
+                <span className="sub-text" style={{ fontSize: '0.75rem' }}>
+                  Non-clinical lifestyle safety guardrails only. Healthy360 does not provide medical diagnoses or prescriptions.
+                </span>
               </div>
             </section>
           </>

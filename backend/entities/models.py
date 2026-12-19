@@ -48,6 +48,19 @@ class UserProfile(Base):
     calorie_goal_mode = Column(String(20), nullable=True, default='maintain')
 
 
+class SensitiveHealthProfile(Base):
+    """Tier-1 Confidential Vault: encrypted self-reported health precautions isolated by pseudonym_token."""
+    __tablename__ = 'sensitive_health_profiles'
+
+    pseudonym_token = Column(
+        String(36), ForeignKey('user_profiles.pseudonym_token', ondelete='CASCADE'), primary_key=True
+    )
+    encrypted_conditions_blob = Column(Text, nullable=True)
+    data_classification = Column(String(30), nullable=False, default='confidential_tier1')
+    consent_recorded_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class DailyLog(Base):
     __tablename__ = 'daily_logs'
 

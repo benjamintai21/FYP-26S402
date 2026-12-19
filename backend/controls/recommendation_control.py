@@ -11,6 +11,7 @@ from controls.audit_control import add_audit_log, record_audit_log
 from controls.bootstrap_control import DEFAULT_METRICS
 from controls.ml.config import SHORT_PLANS
 from controls.ml.service import InvalidMetricError, RecommendationService
+from controls.pdpa_control import get_sensitive_health_record
 from controls.subscription_store_control import _award_points
 
 recommendation_service = RecommendationService()
@@ -76,7 +77,8 @@ def simulated_wearable_sync_ctrl(user_id: str):
             'steps': profile.baseline_steps or 7500,
             'fatigue': profile.baseline_fatigue or 4,
         }
-        result = recommendation_service.recommend(sample)
+        sensitive = get_sensitive_health_record(db, profile.pseudonym_token)
+        result = recommendation_service.recommend(sample, medical_conditions=sensitive['conditions'])
         log_entry = DailyLog(
             pseudonym_token=profile.pseudonym_token,
             date=datetime.now().date().isoformat(),
@@ -156,6 +158,7 @@ def import_logs_ctrl(user_id: str, req, logger=None):
         if len(rows) > 500:
             return {'error': 'Import is limited to 500 rows per request'}, 400
 
+        sensitive = get_sensitive_health_record(db, profile.pseudonym_token)
         imported = updated = skipped = imputed_rows = 0
         errors = []
         total_latency = 0.0
@@ -177,7 +180,7 @@ def import_logs_ctrl(user_id: str, req, logger=None):
                 errors.append({'row': index + 1, 'error': f'invalid date {log_date!r}'})
                 continue
             try:
-                result = recommendation_service.recommend(metrics)
+                result = recommendation_service.recommend(metrics, medical_conditions=sensitive['conditions'])
                 total_latency += float(result.get('latency_ms') or 0.0)
                 if result.get('imputed_features'):
                     imputed_rows += 1
@@ -300,8 +303,11 @@ def log_metrics_ctrl(user_id: str, payload, logger=None):
             except Exception:
                 pass
 
+        sensitive = get_sensitive_health_record(db, profile.pseudonym_token)
         try:
-            result = recommendation_service.recommend(payload, yesterday_workout=yesterday_workout)
+            result = recommendation_service.recommend(
+                payload, yesterday_workout=yesterday_workout, medical_conditions=sensitive['conditions']
+            )
         except InvalidMetricError as err:
             return {'error': str(err)}, 400
 
@@ -446,8 +452,9 @@ def get_trends_ctrl(user_id: str):
 def what_if_ctrl(payload):
     if not isinstance(payload, dict):
         return {'error': 'Request body must be a JSON object'}, 400
+    raw_conds = payload.get('medicalConditions') if isinstance(payload.get('medicalConditions'), list) else None
     try:
-        result = recommendation_service.recommend(payload)
+        result = recommendation_service.recommend(payload, medical_conditions=raw_conds)
     except InvalidMetricError as err:
         return {'error': str(err)}, 400
     return {'project_id': 'CSIT-26-S4-03', **result}, 200

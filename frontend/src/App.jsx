@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './controls/context/AppContext';
 import { WorkoutProvider } from './controls/context/WorkoutContext';
@@ -19,8 +19,8 @@ import Dashboard from './boundaries/pages/Dashboard';
 import LoggingPage from './boundaries/pages/LoggingPage';
 import CheckInPage from './boundaries/pages/CheckInPage';
 import ExplorerPage from './boundaries/pages/ExplorerPage';
-import BusinessPage from './boundaries/pages/BusinessPage';
-import AdminPage from './boundaries/pages/AdminPage';
+const BusinessPage = lazy(() => import('./boundaries/pages/BusinessPage'));
+const AdminPage = lazy(() => import('./boundaries/pages/AdminPage'));
 import ProfilePage from './boundaries/pages/ProfilePage';
 import ProfileEditPage from './boundaries/pages/ProfileEditPage';
 import DevResetPage from './boundaries/pages/DevResetPage';
@@ -78,6 +78,7 @@ export default function App() {
               </>
             )}
 
+            <Suspense fallback={<div className="loading">Loading...</div>}>
             <Routes>
               <Route path="/" element={<HomeRoute />} />
               <Route path="/about" element={<AboutPage />} />
@@ -109,6 +110,7 @@ export default function App() {
               <Route path="/more" element={<ProtectedRoute roles={['registered', 'premium', 'business', 'admin']} requireOnboarded={false}><MorePage /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to={nativeApp ? (hasMobileAccountHistory() ? '/login' : '/onboarding') : '/'} replace />} />
             </Routes>
+            </Suspense>
             <Footer nativeApp={nativeApp} />
           </div>
         </BrowserRouter>

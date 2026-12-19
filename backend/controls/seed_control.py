@@ -17,6 +17,7 @@ from controls.auth_control import hash_password
 from controls.bootstrap_control import ensure_default_seed_data
 from controls.ml.config import SHORT_PLANS
 from controls.ml.service import RecommendationService
+from controls.pdpa_control import upsert_sensitive_health_record
 from entities.database import SessionLocal
 from entities.models import (
     ActivityLog, BusinessEvent, BusinessPost, BusinessService, Challenge,
@@ -140,6 +141,19 @@ def seed_member(
     )
     db.add(profile)
     db.flush()
+    demo_conditions = []
+    if email == "sofia.reyes@demo.com":
+        demo_conditions = ["diabetes"]
+        upsert_sensitive_health_record(
+            db, profile.pseudonym_token, demo_conditions,
+            precaution_notes="Prefer steady post-meal aerobic walks; monitor glucose per doctor guidance.",
+        )
+    elif email == "daniel.ong@demo.com":
+        demo_conditions = ["hypertension", "joint_mobility"]
+        upsert_sensitive_health_record(
+            db, profile.pseudonym_token, demo_conditions,
+            precaution_notes="Low-impact cycling and flat walking preferred.",
+        )
     db.add(Consent(user_id=user.id, consent_type="pdpa_lifestyle_processing", policy_version="v1.0", is_granted=True))
     db.add(Consent(user_id=user.id, consent_type="cohort_anonymized_sharing", policy_version="v1.0", is_granted=True))
     db.add(UserPreference(
@@ -186,7 +200,7 @@ def seed_member(
         if email == "sofia.reyes@demo.com" and i == 2:
             raw_input.pop("steps", None)
         try:
-            result = service.recommend(raw_input)
+            result = service.recommend(raw_input, medical_conditions=demo_conditions)
         except Exception:
             continue
         rng = random.Random(f"cal:{email}:{day}")

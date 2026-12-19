@@ -1,8 +1,9 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState } from 'react';
 import { useApp } from '../../controls/context/AppContext';
-import { getAdminUsers, getAdminUserDetail, patchAdminUserStatus, getAdminFeedback, patchAdminFeedbackVisibility, getAdminArticles, submitArticle, patchAdminArticleStatus, getPublicPlans, putAdminPlans, getAdminFairnessAudit, getAdminFairnessHistory, getAdminLogs } from '../api';
+import { getAdminUsers, getAdminUserDetail, patchAdminUserStatus, getAdminFeedback, patchAdminFeedbackVisibility, getAdminArticles, submitArticle, patchAdminArticleStatus, getPublicPlans, putAdminPlans, getAdminFairnessAudit, getAdminFairnessHistory, getAdminLogs, getAdminPdpaAudit } from '../api';
 import Icon from '../components/Icon';
+import PdpaDataSplitInspector from '../components/PdpaDataSplitInspector';
 
 const STATUS_STYLE = {
   active: { color: '#16a34a', label: 'Active' },
@@ -27,6 +28,7 @@ export default function AdminPage() {
   const [fairnessDim, setFairnessDim] = useState('age_bracket');
   const [fairnessLoading, setFairnessLoading] = useState(false);
   const [logs, setLogs] = useState([]);
+  const [pdpaAudit, setPdpaAudit] = useState(null);
   const [logPage, setLogPage] = useState(1);
   const [logLevelFilter, setLogLevelFilter] = useState('');
   const [logEventFilter, setLogEventFilter] = useState('');
@@ -92,6 +94,13 @@ export default function AdminPage() {
     } catch (err) { setError(err.message); }
   };
 
+  const fetchPdpaAudit = async () => {
+    try {
+      const data = await getAdminPdpaAudit();
+      setPdpaAudit(data);
+    } catch (err) { setError(err.message); }
+  };
+
   const fetchPlans = async () => {
     try {
       const data = await getPublicPlans();
@@ -129,6 +138,7 @@ export default function AdminPage() {
       fetchFairnessAudit();
     }
     if (tab === 'logs') fetchLogs();
+    if (tab === 'pdpa') fetchPdpaAudit();
   }, [tab, userPage, userRoleFilter, userSearch, feedbackPage, fairnessDim, logPage, logLevelFilter, logEventFilter]);
 
   const viewUserDetail = async (userId) => {
@@ -262,6 +272,7 @@ export default function AdminPage() {
           { id: 'articles', label: 'Expert Articles', icon: 'book' },
           { id: 'plans', label: 'Subscription Plans', icon: 'credit-card' },
           { id: 'fairness', label: 'Fairness Audit', icon: 'sliders' },
+          { id: 'pdpa', label: 'PDPA Data Split', icon: 'lock' },
           { id: 'logs', label: 'Audit Logs', icon: 'activity' },
         ].map((t) => (
           <button
@@ -741,6 +752,25 @@ export default function AdminPage() {
         </div>
       )}
 
+      {tab === 'pdpa' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
+              <h2 style={{ margin: 0 }}>PDPA Confidential vs. Non-Confidential Governance</h2>
+              <p className="sub-text" style={{ margin: '0.2rem 0 0' }}>
+                Live verification of Tier-1 encrypted vault isolation, pseudonymization boundaries, and k-anonymity controls.
+              </p>
+            </div>
+            <button type="button" className="btn-outline btn-sm" onClick={fetchPdpaAudit}>Refresh PDPA Audit</button>
+          </div>
+          {pdpaAudit ? (
+            <PdpaDataSplitInspector data={pdpaAudit} showLiveStats />
+          ) : (
+            <div className="card"><p className="sub-text" style={{ margin: 0 }}>Loading PDPA classification audit...</p></div>
+          )}
+        </div>
+      )}
+
       {tab === 'logs' && (
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
@@ -858,6 +888,9 @@ export default function AdminPage() {
                 })()}
                 {userDetail.created_at && <p><strong>Created:</strong> {new Date(userDetail.created_at).toLocaleString()}</p>}
                 <p><strong>PDPA Consent:</strong> {userDetail.pdpa_consent_at ? new Date(userDetail.pdpa_consent_at).toLocaleString() : 'Granted upon registration'}</p>
+                <p style={{ fontSize: '0.82rem', color: '#475569', background: '#f8fafc', padding: '0.5rem 0.65rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <strong>PDPA Tier Guard:</strong> Viewing Tier-2 Non-Confidential operational metadata only. Tier-1 encrypted health precautions remain owner-only.
+                </p>
               </div>
               {userDetail.profile && (
                 <div className="card">

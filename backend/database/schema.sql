@@ -62,6 +62,16 @@ CREATE TABLE user_profiles (
     CONSTRAINT fk_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Tier-1 Confidential Vault: encrypted health precaution flags isolated strictly by pseudonym_token (PDPA)
+CREATE TABLE sensitive_health_profiles (
+    pseudonym_token CHAR(36) PRIMARY KEY,
+    encrypted_conditions_blob TEXT NULL,
+    data_classification VARCHAR(30) NOT NULL DEFAULT 'confidential_tier1',
+    consent_recorded_at TIMESTAMP NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_sensitive_profile_pseudonym FOREIGN KEY (pseudonym_token) REFERENCES user_profiles(pseudonym_token) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE consents (
     consent_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,

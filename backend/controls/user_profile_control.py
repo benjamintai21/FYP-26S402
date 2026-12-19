@@ -4,8 +4,10 @@ from decimal import Decimal
 from entities.database import SessionLocal
 from entities.models import FitnessGoal, User, UserPreference, UserProfile
 from controls.bootstrap_control import MEMBER_ROLES
+from controls.medical_guardrail_control import list_medical_conditions_catalog, validate_medical_conditions
 from controls.metabolic_control import calculate_daily_metabolic_summary, resolve_user_physiology
 from controls.ml.service import InvalidMetricError, RecommendationService
+from controls.pdpa_control import get_sensitive_health_record, upsert_sensitive_health_record
 
 _shared_rec_service = None
 
@@ -39,9 +41,9 @@ def user_payload(user):
     return payload
 
 
-def profile_payload(profile):
+def profile_payload(profile, include_confidential=False, db=None):
     phys = resolve_user_physiology(profile)
-    return {
+    payload = {
         'ageBracket': profile.age_bracket,
         'activityLevel': profile.activity_tier,
         'displayName': profile.display_name,
@@ -58,6 +60,18 @@ def profile_payload(profile):
             'usingDefaults': phys['using_defaults'],
         },
     }
+    if include_confidential and db is not None:
+        sensitive = get_sensitive_health_record(db, profile.pseudonym_token)
+        payload['medicalConditions'] = sensitive['conditions']
+        payload['precautionNotes'] = sensitive['precautionNotes']
+        payload['clinicianCleared'] = sensitive['clinicianCleared']
+        payload['healthPrecautionsMeta'] = {
+            'encryptedAtRest': sensitive['encryptedAtRest'],
+            'classification': sensitive['classification'],
+            'updatedAt': sensitive['updatedAt'],
+            'catalog': list_medical_conditions_catalog(),
+        }
+    return payload
 
 
 def assess_onboarding_ctrl(data, rec_service=None):
@@ -110,10 +124,15 @@ def assess_onboarding_ctrl(data, rec_service=None):
         fatigue = 5.0
     fatigue = round(min(max(fatigue, 1.0), 10.0), 1)
 
+    try:
+        medical_conditions = validate_medical_conditions(data.get('medicalConditions'))
+    except ValueError as err:
+        return {'error': str(err)}, 400
+
     clean_metrics = {'sleep': sleep, 'heartRate': heart_rate, 'steps': steps, 'fatigue': fatigue}
     svc = rec_service or _get_rec_service()
     try:
-        ml_result = svc.recommend(clean_metrics)
+        ml_result = svc.recommend(clean_metrics, medical_conditions=medical_conditions)
     except InvalidMetricError as err:
         return {'error': str(err)}, 400
 
@@ -144,7 +163,7 @@ def assess_onboarding_ctrl(data, rec_service=None):
         'weight_kg': w_kg, 'height_cm': h_cm, 'sex': sex_val, 'age_years': age_yrs,
         'age_bracket': age_bracket, 'baseline_resting_hr': heart_rate,
         'baseline_steps': steps, 'calorie_goal_mode': goal_mode,
-    })
+    }, medical_conditions=medical_conditions)
 
     roadmaps = {
         0: [
@@ -248,6 +267,14 @@ def complete_onboarding_ctrl(user_id: str, data):
     if bm_err:
         return {'error': bm_err[0]}, bm_err[1]
 
+    has_medical_payload = 'medicalConditions' in data or 'precautionNotes' in data or 'clinicianCleared' in data
+    parsed_conditions = None
+    if 'medicalConditions' in data:
+        try:
+            parsed_conditions = validate_medical_conditions(data.get('medicalConditions'))
+        except ValueError as err:
+            return {'error': str(err)}, 400
+
     db = SessionLocal()
     try:
         user = db.query(User).filter_by(user_id=user_id).one()
@@ -261,6 +288,16 @@ def complete_onboarding_ctrl(user_id: str, data):
         for attr, val in parsed_bm.items():
             setattr(profile, attr, val)
         user.onboarded = True
+
+        if has_medical_payload:
+            current_sens = get_sensitive_health_record(db, profile.pseudonym_token)
+            upsert_sensitive_health_record(
+                db,
+                profile.pseudonym_token,
+                parsed_conditions if parsed_conditions is not None else current_sens['conditions'],
+                precaution_notes=str(data.get('precautionNotes', current_sens['precautionNotes']) or ''),
+                clinician_cleared=bool(data.get('clinicianCleared', current_sens['clinicianCleared'])),
+            )
 
         goals_data = data.get('goals')
         if isinstance(goals_data, dict):
@@ -286,7 +323,7 @@ def complete_onboarding_ctrl(user_id: str, data):
                     ))
 
         db.commit()
-        return {'user': {**user_payload(user), **profile_payload(profile)}}, 200
+        return {'user': {**user_payload(user), **profile_payload(profile, include_confidential=True, db=db)}}, 200
     finally:
         db.close()
 
@@ -368,11 +405,31 @@ def profile_ctrl(user_id: str, method: str, data=None):
                     for attr, val in parsed_bm.items():
                         setattr(profile_obj, attr, val)
 
+                if any(k in data for k in ('medicalConditions', 'precautionNotes', 'clinicianCleared')):
+                    current_sens = get_sensitive_health_record(db, profile_obj.pseudonym_token)
+                    next_conditions = current_sens['conditions']
+                    if 'medicalConditions' in data:
+                        try:
+                            next_conditions = validate_medical_conditions(data.get('medicalConditions'))
+                        except ValueError as err:
+                            return {'error': str(err)}, 400
+                    next_notes = (
+                        str(data['precautionNotes']) if 'precautionNotes' in data and data['precautionNotes'] is not None
+                        else current_sens['precautionNotes']
+                    )
+                    next_cleared = (
+                        bool(data['clinicianCleared']) if 'clinicianCleared' in data
+                        else current_sens['clinicianCleared']
+                    )
+                    upsert_sensitive_health_record(
+                        db, profile_obj.pseudonym_token, next_conditions, next_notes, next_cleared
+                    )
+
             db.commit()
 
         result = user_payload(user)
         if profile_obj and user.role in MEMBER_ROLES:
-            result.update(profile_payload(profile_obj))
+            result.update(profile_payload(profile_obj, include_confidential=True, db=db))
         if user.role == 'business':
             result['businessName'] = user.name
         return {'user': result}, 200

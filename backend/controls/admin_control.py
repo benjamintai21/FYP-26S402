@@ -19,6 +19,7 @@ from entities.models import (
 )
 from controls.audit_control import add_audit_log, resolve_user_pk
 from controls.bootstrap_control import MEMBER_ROLES
+from controls.pdpa_control import pdpa_classification_ctrl, strip_confidential_fields
 from controls.subscription_store_control import _article_payload
 from controls.user_profile_control import profile_payload, user_payload
 
@@ -39,9 +40,10 @@ def admin_users_ctrl(args):
         total = query.count()
         users = query.order_by(User.created_at.desc()).offset((page - 1) * per_page).limit(per_page).all()
         return {
-            'users': [user_payload(u) for u in users],
+            'users': [strip_confidential_fields(user_payload(u)) for u in users],
             'page': page, 'per_page': per_page, 'total': total,
             'total_pages': (total + per_page - 1) // per_page,
+            'pdpaAccessTier': 'tier_2_non_confidential',
         }, 200
     finally:
         db.close()
@@ -58,7 +60,10 @@ def admin_user_detail_ctrl(user_id: str):
         if user.role in MEMBER_ROLES:
             profile = db.query(UserProfile).filter_by(user_id=user.id).first()
             if profile:
-                result.update(profile_payload(profile))
+                result.update(profile_payload(profile, include_confidential=False))
+        result = strip_confidential_fields(result)
+        result['pdpaAccessTier'] = 'tier_2_non_confidential'
+        result['confidentialHealthVault'] = 'encrypted_owner_only'
         subscriptions = db.query(UserSubscription).filter_by(user_id=user.id).order_by(UserSubscription.subscription_id.desc()).all()
         result['subscriptions'] = [{
             'plan': s.plan.tier_code if s.plan else None, 'status': s.status,
@@ -435,3 +440,8 @@ def admin_logs_ctrl(args):
         }, 200
     finally:
         db.close()
+
+
+def admin_pdpa_audit_ctrl():
+    """Return the PDPA Two-Tier classification plus live aggregate governance counts (no PII/conditions)."""
+    return pdpa_classification_ctrl(include_live_stats=True)

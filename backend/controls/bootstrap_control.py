@@ -5,7 +5,7 @@ from decimal import Decimal
 from sqlalchemy import inspect, text
 
 from entities.database import SessionLocal, engine, init_db
-from entities.models import Challenge, PointTransaction, Product, SubscriptionPlan, User
+from entities.models import Challenge, PointTransaction, Product, SensitiveHealthProfile, SubscriptionPlan, User
 
 DEFAULT_METRICS = {'sleep': 6.5, 'heartRate': 72, 'steps': 7500, 'fatigue': 5}
 MEMBER_ROLES = ('registered', 'premium')
@@ -430,6 +430,11 @@ def ensure_column_migrations(logger=None):
     except Exception as exc:
         if logger:
             logger.warning('Could not verify point_transactions table: %s', exc)
+    try:
+        SensitiveHealthProfile.__table__.create(bind=engine, checkfirst=True)
+    except Exception as exc:
+        if logger:
+            logger.warning('Could not verify sensitive_health_profiles table: %s', exc)
 
 
 def run_startup_once(flask_app):
